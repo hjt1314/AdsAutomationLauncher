@@ -1,0 +1,31 @@
+# Build output and local release archives
+[Bb]in/
+[Oo]bj/
+/publish/
+/releases/
+/backups/
+/artifacts/
+
+# IDE and user-specific settings
+.vs/
+.idea/
+*.user
+*.suo
+
+# Runtime configuration, credentials, and their backup variants
+services.json*
+sftp-profiles.json*
+settings.json*
+appsettings*.json
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+id_rsa*
+id_ed25519*
+
+# Local runtime and build logs
+*.log
+.ads-launcher-build-backups/
