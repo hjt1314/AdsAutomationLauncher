@@ -207,3 +207,4 @@
 - 验证计划与边界：检查待提交文件列表、忽略规则、常见凭据特征、UTF-8 和暂存差异空白，推送后核对私有可见性与远端提交；本次没有改动业务代码，不重复构建，不将历史测试结果表述为本次运行结果。
 - 当前状态：私有仓库与 Issue #1 已建立，本地 Git 已初始化；完成文件检查后提交、推送并创建关联 PR，最终远端结果以 GitHub 提交和 PR 为准。
 - 提交前验证结果：20 个待提交文件通过严格 UTF-8 读取和常见凭据特征扫描；预期本地目录、运行配置、个人文件与私钥样例均被忽略。.gitignore 和 project.md 的暂存差异空白检查通过；全量首次入库检查发现原有 Services/UpdateManager.cs 第 242 行注释带行尾空格，按源码原样入库范围保留，未修改业务文件。
+- 远端入库结果：源码提交 c4f3626 已推送至 origin/feature/initialize-private-repository；GitHub 返回仓库可见性 PRIVATE。已建立关联 PR #2：https://github.com/hjt1314/AdsAutomationLauncher/pull/2，关联 Issue #1。提交后本地工作区干净；本条补充记录随 PR 一并入库，随后将初始化 PR 合并到 main 并核对远端状态。
