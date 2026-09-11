@@ -259,3 +259,4 @@
 - 可追溯基线：c3b1c0e；修改前 ZIP 为 backups/before-sftp-tabs-20260911-160931.zip。Issue #7；独立分支 feature/sftp-service-tabs，PR 以 feature/remote-only-actions 为基线并依赖 PR #6。
 - 验证产物保留：C:\Users\EDY\AppData\Local\Temp\AdsLauncherTabsVerify-20260911，含构建产物、隔离测试源码及默认/全部/最小窗口截图。按用户禁止永久删除规则保留，没有清理或覆盖既有交付。
 - 当前项目状态：SFTP 分组 Tab 源码与本地验证完成，后续提交并建立关联 PR；真实服务端行为未改变。
+- GitHub 交付结果：源码提交 5938979 已推送至 origin/feature/sftp-service-tabs；PR #8：https://github.com/hjt1314/AdsAutomationLauncher/pull/8，关联 Issue #7，以 feature/remote-only-actions 为基线，等待审查，未合并。推送前已只读核实 origin 对应同名 PRIVATE 仓库及当前账号 ADMIN 权限。
