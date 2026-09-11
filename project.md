@@ -224,3 +224,13 @@
 - 验证产物保留：`C:\Users\EDY\AppData\Local\Temp\AdsLauncherRestartVerify-20260911`，包含隔离测试源码、脚本、构建输出、截图和测试记录；测试 Fixture 已停止。按用户规则保留文件，无永久删除。
 - 当前状态：功能源码及本地验证完成。自动审批拒绝向 releases 目录打包新版，理由为当前确认未明确授权发布产物；拒绝的命令未执行，旧 EXE 保留。生成新版 EXE 待用户单独批准，不执行真实服务器重启。
 - GitHub 交付结果：源码提交 d042948 已推送；关联 PR #4：https://github.com/hjt1314/AdsAutomationLauncher/pull/4，等待审查，未合并 main。
+
+### 2026-09-11 用户确认后打包远端重启版本
+- 修改时间：2026-09-11 16:01:47 +08:00；用户明确回复“确认打包”，此前发布产物审批阻塞已解除。
+- 产物：releases/20260911-remote-restart/AdsAutomationLauncher.exe，Windows x64 自包含单文件，121932664 字节。
+- 修改范围与原因：仅生成新版 EXE 并追加 project.md，便于使用已实现的远端重启按钮；业务源码、依赖和配置无新增修改。
+- 验证：dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true 成功；SHA256：558CD08FD549C532A83AF97C52F3D62B0D78BA8CFE83B294914D19F9A89FB451。
+- 基线与影响：基于提交 84463a6（功能源码 d042948）；独立交付目录原先不存在，旧版本全部保留，未连接或重启真实服务器。源码既有测试结果及隔离限制沿用上一条记录，不将其表述为本次重新执行。
+- Git Diff 摘要：仅追加本条项目日志，EXE 按现有忽略规则保留在本地；继续关联 Issue #3 和 PR #4。
+- 中间构建产物保留于 C:\Users\EDY\AppData\Local\Temp\AdsLauncherRestartPackage-20260911，未执行删除或清理。
+- 当前状态：新版 EXE 已生成，可直接使用；PR #4 等待审查，真实服务器联调尚未执行。
