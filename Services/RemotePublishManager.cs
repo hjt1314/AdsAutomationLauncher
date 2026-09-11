@@ -182,7 +182,7 @@ public static class RemotePublishManager
         Func<string, bool> trustHost, Action<string> log)
         => Execute(svc, packageDirectory, trustHost, log, restartOnly: false);
 
-    /// <summary>使用远端现有文件重启唯一匹配的 .NET 实例；不构建或上传业务文件，结果未知时不自动重试。</summary>
+    /// <summary>使用远端现有文件启动未运行的 .NET 程序或重启唯一匹配实例；不构建或上传业务文件，结果未知时不自动重试。</summary>
     public static RemotePublishResult Restart(ServiceConfig svc, Func<string, bool> trustHost, Action<string> log)
         => Execute(svc, "", trustHost, log, restartOnly: true);
 
@@ -751,7 +751,7 @@ try {
         }'
         Add-Type -TypeDefinition $nativeCode
         $oldProcesses = @(Find-Targets $true)
-        if ($restartOnly -and $oldProcesses.Count -ne 1) { throw ('直接重启要求唯一运行实例，当前匹配 ' + $oldProcesses.Count + ' 个；请先核对服务器进程。') }
+        if ($restartOnly -and $oldProcesses.Count -gt 1) { throw ('发现多个匹配实例，无法直接重启，当前匹配 ' + $oldProcesses.Count + ' 个；请先核对服务器进程。') }
         foreach ($old in $oldProcesses) {
             $ownerService = @(Get-CimInstance Win32_Service -Filter ("ProcessId=" + $old.ProcessId))
             if ($ownerService.Count -gt 0) { throw '目标由 Windows 服务托管；当前发布模式适用于独立 dotnet 程序，已中止且未停止服务。' }
@@ -759,9 +759,13 @@ try {
         # 先确认两个操作所需的 WMI 类存在；实际调用失败仍会中止或回滚。
         Get-CimClass Win32_ProcessStartup | Out-Null
         Initialize-CapturedLaunch
-        $stopAttempted = $true
-        Report ('停止指定 .NET 程序，匹配实例：' + $oldProcesses.Count)
-        Stop-ExactProcesses $oldProcesses
+        if ($restartOnly -and $oldProcesses.Count -eq 0) {
+            Report '目标程序未运行，将使用服务器现有文件直接启动并保存运行记录。'
+        } else {
+            $stopAttempted = $true
+            Report ('停止指定 .NET 程序，匹配实例：' + $oldProcesses.Count)
+            Stop-ExactProcesses $oldProcesses
+        }
         if (@(Find-Targets $false).Count -gt 0) { throw '停止后仍有目标实例运行，可能存在自动拉起程序，已中止更新。' }
     }
 
@@ -801,7 +805,10 @@ try {
         } else { Report ('进程与 HTTP 健康检查通过，PID：' + $newProcess.ProcessId) }
     }
     $completed = '发布完成。旧文件备份、发布包和执行记录保留在：' + $runDirectory
-    if ($restartOnly) { $completed = '远端 .NET 重启完成，执行记录保留在：' + $runDirectory }
+    if ($restartOnly) {
+        if ($oldProcesses.Count -eq 0) { $completed = '远端 .NET 启动完成，执行记录保留在：' + $runDirectory }
+        else { $completed = '远端 .NET 重启完成，执行记录保留在：' + $runDirectory }
+    }
     Report $completed
     Save-State 'Succeeded' $completed
 } catch {
