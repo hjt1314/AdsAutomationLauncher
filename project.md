@@ -234,3 +234,14 @@
 - Git Diff 摘要：仅追加本条项目日志，EXE 按现有忽略规则保留在本地；继续关联 Issue #3 和 PR #4。
 - 中间构建产物保留于 C:\Users\EDY\AppData\Local\Temp\AdsLauncherRestartPackage-20260911，未执行删除或清理。
 - 当前状态：新版 EXE 已生成，可直接使用；PR #4 等待审查，真实服务器联调尚未执行。
+
+### 2026-09-11 精简主界面本机操作入口
+- 修改时间：2026-09-11 16:07:16 +08:00；用户确认已列出的 MainForm.cs 与 project.md 修改范围，并沿用本会话明确确认的打包授权。
+- 修改文件：MainForm.cs、project.md；新增本地交付 releases/20260911-remote-only-actions/AdsAutomationLauncher.exe。
+- 原因与内容：移除行内本机启动、本机停止、更新文件、本地打包四列及对应点击分支；移除工具栏启动全部、停止全部、本地源码打包、打包发布包、更新服务文件五个入口及多余分隔符。同步主窗体摘要注释。
+- 影响范围：仅主界面入口。远程发布、远端重启、运行日志、编辑页发布构建配置与底层方法保留；未修改配置结构、依赖和业务执行逻辑。
+- 验证：隔离配置主窗体成功渲染，实际列和工具栏列表符合范围，默认窗口截图已目视检查；Release 编译和 win-x64 自包含单文件打包成功，git diff --check 通过。未连接或启停真实服务器，未重复执行此前的远端流程测试。
+- Git Diff 摘要：MainForm.cs +1/-67，项目日志仅追加。Issue #5；独立分支 feature/remote-only-actions 基于 be26bf4，后续 PR 以 feature/remote-dotnet-restart 为基线，仅展示本次精简改动，依赖 PR #4。
+- 可追溯与产物：修改前 MainForm.cs 和 project.md 已存入 backups 下 before-remote-only-actions 时间戳 ZIP；新交付目录原先不存在，旧 EXE 全部保留。SHA256：01D4BE8D58A2D94EB2B80CEAE164EDB78B29F30361ED151E266A742B1017C55B。
+- 隔离验证及中间产物保留：C:\Users\EDY\AppData\Local\Temp\AdsLauncherRemoteOnlyVerify-20260911；未删除或清理文件。
+- 当前状态：已完成界面精简、验证和新版打包，待 PR 审查。
