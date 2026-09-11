@@ -223,3 +223,4 @@
 - 可追溯基线：4039d8f；修改前备份 `backups/before-remote-restart-20260911-114839.zip`。Issue #3，分支 `feature/remote-dotnet-restart`；完成验证后提交并创建关联 PR。
 - 验证产物保留：`C:\Users\EDY\AppData\Local\Temp\AdsLauncherRestartVerify-20260911`，包含隔离测试源码、脚本、构建输出、截图和测试记录；测试 Fixture 已停止。按用户规则保留文件，无永久删除。
 - 当前状态：功能源码及本地验证完成。自动审批拒绝向 releases 目录打包新版，理由为当前确认未明确授权发布产物；拒绝的命令未执行，旧 EXE 保留。生成新版 EXE 待用户单独批准，不执行真实服务器重启。
+- GitHub 交付结果：源码提交 d042948 已推送；关联 PR #4：https://github.com/hjt1314/AdsAutomationLauncher/pull/4，等待审查，未合并 main。
