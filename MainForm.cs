@@ -4,7 +4,7 @@ using AdsAutomationLauncher.Services;
 namespace AdsAutomationLauncher;
 
 /// <summary>
-/// 主窗体：展示服务列表，提供远程发布、重启和运行日志入口，
+/// 主窗体：按 SFTP 连接分组展示服务，提供远程发布、重启和运行日志入口，
 /// 定时刷新运行状态（未运行 / 运行中 / 多开）。
 /// </summary>
 public class MainForm : Form
@@ -12,6 +12,9 @@ public class MainForm : Form
     private readonly List<ServiceConfig> _services;
     private DataGridView _grid = null!;
     private ToolStrip _toolbar = null!;
+    private TabControl _serviceTabs = null!;
+    private bool _rebuildingTabs;
+    private readonly record struct SftpGroupKey(string Host, int Port, string Username);
     private System.Windows.Forms.Timer _refreshTimer = null!;
     private ToolStripStatusLabel _statusLabel = null!;
     private readonly Dictionary<string, (string Key, RemoteRuntimeStatus Status)> _remoteStatuses = new();
@@ -132,7 +135,12 @@ public class MainForm : Form
         _statusLabel = new ToolStripStatusLabel("就绪");
         statusStrip.Items.Add(_statusLabel);
 
-        Controls.Add(_grid);
+        _serviceTabs = new TabControl { Dock = DockStyle.Fill, ShowToolTips = true };
+        _serviceTabs.SelectedIndexChanged += (_, _) =>
+        {
+            if (!_rebuildingTabs) RefreshVisibleServices();
+        };
+        Controls.Add(_serviceTabs);
         Controls.Add(_toolbar);
         Controls.Add(statusStrip);
 
@@ -155,10 +163,66 @@ public class MainForm : Form
 
     // ---------- 数据 ----------
 
+    private static SftpGroupKey GetSftpGroup(ServiceConfig service)
+    {
+        var settings = service.Publish;
+        return string.IsNullOrWhiteSpace(settings?.Host)
+            ? new SftpGroupKey("", 0, "")
+            : new SftpGroupKey(settings.Host.Trim().ToUpperInvariant(), settings.Port, settings.Username.Trim());
+    }
+
     private void RefreshGrid()
     {
+        var hadTabs = _serviceTabs.TabCount > 0;
+        var previousGroup = _serviceTabs.SelectedTab?.Tag as SftpGroupKey?;
+        _rebuildingTabs = true;
+        _serviceTabs.SuspendLayout();
+        try
+        {
+            // 表格复用，先移出旧页，避免释放页签时一并释放表格。
+            _grid.Parent = null;
+            var oldPages = _serviceTabs.TabPages.Cast<TabPage>().ToArray();
+            _serviceTabs.TabPages.Clear();
+            foreach (var page in oldPages) page.Dispose();
+
+            var groups = _services.GroupBy(GetSftpGroup).OrderBy(group => group.Key.Host.Length == 0);
+            foreach (var group in groups)
+            {
+                var connection = group.First().Publish;
+                var label = group.Key.Host.Length == 0 ? "未配置 SFTP"
+                    : $"{group.Key.Username}@{connection.Host.Trim()}:{group.Key.Port}";
+                _serviceTabs.TabPages.Add(new TabPage($"{label}（{group.Count()}）")
+                {
+                    Tag = group.Key, ToolTipText = label, UseVisualStyleBackColor = true,
+                });
+            }
+            var allPage = new TabPage($"全部（{_services.Count}）") { UseVisualStyleBackColor = true };
+            _serviceTabs.TabPages.Add(allPage);
+            _serviceTabs.SelectedTab = hadTabs && previousGroup == null ? allPage
+                : _serviceTabs.TabPages.Cast<TabPage>().FirstOrDefault(page =>
+                    page.Tag is SftpGroupKey key && key == previousGroup) ?? _serviceTabs.TabPages[0];
+        }
+        finally
+        {
+            _serviceTabs.ResumeLayout();
+            _rebuildingTabs = false;
+        }
+        RefreshVisibleServices();
+        _nextRemoteStatusCheck = DateTime.MinValue;
+    }
+
+    private void RefreshVisibleServices()
+    {
+        var page = _serviceTabs.SelectedTab;
+        if (page == null) return;
+        var selectedId = (_grid.CurrentRow?.Tag as ServiceConfig)?.Id;
+        var sortColumn = _grid.SortedColumn;
+        var sortDirection = _grid.SortOrder == SortOrder.Descending
+            ? System.ComponentModel.ListSortDirection.Descending : System.ComponentModel.ListSortDirection.Ascending;
+        page.Controls.Add(_grid);
+        var group = page.Tag as SftpGroupKey?;
         _grid.Rows.Clear();
-        foreach (var svc in _services)
+        foreach (var svc in _services.Where(service => group == null || GetSftpGroup(service) == group))
         {
             var idx = _grid.Rows.Add(
                 svc.Name,
@@ -178,8 +242,16 @@ public class MainForm : Form
             ApplyStatusColor(idx);
         }
 
-        _nextRemoteStatusCheck = DateTime.MinValue;
-        _statusLabel.Text = $"共 {_services.Count} 个服务  |  服务器状态每 10 秒检查  |  配置文件：{ConfigStore.ConfigPath}";
+        if (sortColumn != null) _grid.Sort(sortColumn, sortDirection);
+        var selectedRow = _grid.Rows.Cast<DataGridViewRow>()
+            .FirstOrDefault(row => (row.Tag as ServiceConfig)?.Id == selectedId);
+        if (selectedRow != null)
+        {
+            _grid.ClearSelection();
+            _grid.CurrentCell = selectedRow.Cells[0];
+            selectedRow.Selected = true;
+        }
+        _statusLabel.Text = $"当前 {_grid.Rows.Count} / 全部 {_services.Count} 个服务  |  服务器状态每 10 秒检查  |  配置文件：{ConfigStore.ConfigPath}";
     }
 
     private void RefreshStatusOnly()
@@ -277,7 +349,7 @@ public class MainForm : Form
         });
         if (form.ShowDialog(this) == DialogResult.OK)
         {
-            _services[idx] = form.Result!;
+            _services[_services.IndexOf(svc)] = form.Result!;
             ConfigStore.Save(_services);
             RefreshGrid();
             _statusLabel.Text = $"已保存服务：{form.Result!.Name}";
@@ -299,7 +371,7 @@ public class MainForm : Form
             MessageBoxIcon.Warning);
         if (confirm != DialogResult.Yes) return;
 
-        _services.RemoveAt(idx);
+        _services.Remove(svc);
         ConfigStore.Save(_services);
         RefreshGrid();
         _statusLabel.Text = $"已删除服务：{svc.Name}";

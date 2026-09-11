@@ -245,3 +245,29 @@
 - 可追溯与产物：修改前 MainForm.cs 和 project.md 已存入 backups 下 before-remote-only-actions 时间戳 ZIP；新交付目录原先不存在，旧 EXE 全部保留。SHA256：01D4BE8D58A2D94EB2B80CEAE164EDB78B29F30361ED151E266A742B1017C55B。
 - 隔离验证及中间产物保留：C:\Users\EDY\AppData\Local\Temp\AdsLauncherRemoteOnlyVerify-20260911；未删除或清理文件。
 - 当前状态：已完成界面精简、验证和新版打包，待 PR 审查。
+
+### 2026-09-11 按 SFTP 连接分组展示服务 Tab
+- 修改时间：2026-09-11 16:13:55 +08:00；用户已确认 MainForm.cs 与 project.md 范围，要求“全部”放最后，默认选择第一个服务器分组。
+- 修改文件：MainForm.cs、project.md。
+- 修改原因与内容：主列表增加 SFTP 分组 Tab，以服务保存的地址、端口与账号分组；地址比较忽略大小写并去除首尾空格，账号保持大小写区分。已配置分组优先，未配置 SFTP（存在时）随后，全部固定最后，各页显示数量，状态栏区分当前与全部服务数；不新增连接绑定字段或改写真实配置。
+- 交互与兼容：切换 Tab 筛选列表，刷新保留分组、排序及仍可见的选中服务；编辑连接后重新分组，原分组消失时选择首个可用页。零服务显示“全部（0）”。复用同一表格并释放旧页，行内操作继续使用行 Tag；编辑与删除改用真实服务对象在全量列表中定位，避免筛选、排序后错改其他服务。
+- 当前基线核对：起始分支 feature/remote-only-actions、提交 c3b1c0e，工作区干净，项目日志已记录移除本机操作入口。保留这个最新界面，不重新增加先前方案中的批量本机启停按钮；仅增加分组展示和关联定位修正。昨日 Git 初始化和今日变更均已有记录。
+- 影响范围：主窗体列表呈现、编辑/删除定位及项目记录；远程发布、重启、运行日志、全量后台状态监控、导入导出行为保持原有范围，配置结构、凭据、依赖版本及构建设置未修改。
+- 验证结果：dotnet build -c Release 使用独立 --artifacts-path 成功，产品 0 警告、0 错误。19 项隔离 WinForms 检查通过，覆盖地址大小写、端口/账号隔离、Tab 顺序和默认选中、筛选刷新、连接变更、排序选中、编辑/删除及取消删除、全部/空列表/仅未配置列表、静态文件重启禁用、最小窗口可见性。测试替身阻断真实配置存取、编辑弹框、删除确认和联网定时器；测试工程有两条可空引用静态警告，不属于产品代码。默认窗口和最小窗口截图已目视核对，布局及全部置后符合要求。
+- 验证限制：未读写真实服务配置，未连接、发布或启停真实服务器，未将隔离状态展示作为真实服务器结果；本次未重新打包交付 EXE。
+- Git Diff 摘要：MainForm.cs +79/-7，project.md 仅追加。严格 UTF-8、替代字符与 git diff --check 检查通过。
+- 可追溯基线：c3b1c0e；修改前 ZIP 为 backups/before-sftp-tabs-20260911-160931.zip。Issue #7；独立分支 feature/sftp-service-tabs，PR 以 feature/remote-only-actions 为基线并依赖 PR #6。
+- 验证产物保留：C:\Users\EDY\AppData\Local\Temp\AdsLauncherTabsVerify-20260911，含构建产物、隔离测试源码及默认/全部/最小窗口截图。按用户禁止永久删除规则保留，没有清理或覆盖既有交付。
+- 当前项目状态：SFTP 分组 Tab 源码与本地验证完成，后续提交并建立关联 PR；真实服务端行为未改变。
+- GitHub 交付结果：源码提交 5938979 已推送至 origin/feature/sftp-service-tabs；PR #8：https://github.com/hjt1314/AdsAutomationLauncher/pull/8，关联 Issue #7，以 feature/remote-only-actions 为基线，等待审查，未合并。推送前已只读核实 origin 对应同名 PRIVATE 仓库及当前账号 ADMIN 权限。
+
+### 2026-09-11 用户授权打包 SFTP Tab 版本
+- 修改时间：2026-09-11 16:18:15 +08:00；用户明确要求“打包exe”。
+- 修改范围：新增本地交付 releases/20260911-sftp-tabs/AdsAutomationLauncher.exe，仅追加 project.md；业务源码、配置及依赖未修改。
+- 修改原因与内容：将已验证的 SFTP 分组 Tab 功能生成 Windows x64 自包含单文件 EXE，服务器页优先、全部页最后，默认首个服务器分组。
+- 版本与可追溯基线：提交 1d39c6c，功能源码提交 5938979；沿用 Issue #7、PR #8、feature/sftp-service-tabs 分支。追加前项目记录已备份到 backups/project-before-tabs-package-20260911-161747.md。
+- 验证结果：dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true 成功，独立输出目录仅包含 AdsAutomationLauncher.exe，121944952 字节；SHA256：81453130017C7BED57AC30345145165A38CD3F4EA0CD5DF366DAE35165684EA8。
+- 影响与验证边界：新增交付目录此前不存在，旧版 EXE 全部保留；未启动真实配置下的程序，未连接或启停真实服务器。前次 19 项隔离检查及界面核对结果仍适用于未修改的源码，不表述为本轮重跑。
+- Git Diff 摘要：仅追加本条项目日志，EXE 按既有忽略规则保留在本地；无源码差异。
+- 中间产物保留：C:\Users\EDY\AppData\Local\Temp\AdsLauncherTabsPackage-20260911-161747；按用户规则未删除或清理。
+- 当前状态：SFTP Tab 新版 EXE 已打包完成，可供用户使用；远程联调边界不变。
