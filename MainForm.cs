@@ -157,6 +157,11 @@ public class MainForm : Form
         });
         _grid.Columns.Add(new DataGridViewButtonColumn
         {
+            Name = "colRestartRemote", HeaderText = "远程重启", Text = "重启远端 .NET",
+            UseColumnTextForButtonValue = true, MinimumWidth = 115, FillWeight = 12,
+        });
+        _grid.Columns.Add(new DataGridViewButtonColumn
+        {
             Name = "colLogs", HeaderText = "远程日志", Text = "运行日志",
             UseColumnTextForButtonValue = true, MinimumWidth = 85, FillWeight = 10,
         });
@@ -204,6 +209,12 @@ public class MainForm : Form
             _grid.Rows[idx].Cells["colPublishKind"].Value = svc.Publish?.Kind == PublishKind.StaticFiles ? "前端" : ".NET";
             _grid.Rows[idx].Cells["colPublish"].ToolTipText = $"{svc.Publish?.Host} → {svc.Publish?.RemoteDirectory}";
 
+            if (svc.Publish?.Kind == PublishKind.StaticFiles)
+                _grid.Rows[idx].Cells["colRestartRemote"] = new DataGridViewTextBoxCell
+                { Value = "不适用", Style = new DataGridViewCellStyle { ForeColor = SystemColors.GrayText } };
+            else
+                _grid.Rows[idx].Cells["colRestartRemote"].ToolTipText = "使用服务器现有 DLL 重启，不构建或更新业务文件。";
+            _grid.Rows[idx].Cells["colRestartRemote"].ReadOnly = true;
             ApplyStatusColor(idx);
         }
 
@@ -255,6 +266,11 @@ public class MainForm : Form
         var selected = GetServiceForRow(e.RowIndex);
         var columnName = _grid.Columns[e.ColumnIndex].Name;
         if (columnName == "colLogs") { if (selected != null) ShowRuntimeLogs(selected); return; }
+        if (columnName == "colRestartRemote")
+        {
+            if (selected?.Publish?.Kind == PublishKind.DotNet) PublishService(selected, restartOnly: true);
+            return;
+        }
         if (columnName == "colPublish") { if (selected != null) PublishService(selected); return; }
         if (selected?.Publish?.Kind == PublishKind.StaticFiles && columnName is "colStart" or "colStop" or "colLocalPkg" or "colUpdate")
         { _statusLabel.Text = "前端静态文件请使用本行的“发布”按钮。"; return; }
@@ -1272,7 +1288,7 @@ public class MainForm : Form
         var updated = service.Publish.Copy();
         if (!RemoteRuntimeMonitor.ApplyPublishedProcess(updated, published, outcome))
         {
-            log.AppendText("发布成功，但未获得可回写的进程身份或配置已变更；请在服务器状态中确认。" + Environment.NewLine);
+            log.AppendText("远程操作成功，但未获得可回写的进程身份或配置已变更；请在服务器状态中确认。" + Environment.NewLine);
             return;
         }
         try
@@ -1290,7 +1306,7 @@ public class MainForm : Form
         }
         catch (Exception ex)
         {
-            log.AppendText("服务器发布已成功，但新进程信息保存失败：" + ex.Message + "；PID " + outcome.ApplicationPid + Environment.NewLine);
+            log.AppendText("服务器操作已成功，但新进程信息保存失败：" + ex.Message + "；PID " + outcome.ApplicationPid + Environment.NewLine);
         }
     }
 
@@ -1307,13 +1323,14 @@ public class MainForm : Form
         }
     }
 
-    private void PublishService(ServiceConfig svc)
+    private void PublishService(ServiceConfig svc, bool restartOnly = false)
     {
-        var errors = RemotePublishManager.Validate(svc);
+        var operation = restartOnly ? "重启" : "发布";
+        var errors = RemotePublishManager.Validate(svc, restartOnly: restartOnly);
         if (errors.Count > 0)
         {
             MessageBox.Show(this, string.Join(Environment.NewLine, errors) + "\n\n请在“编辑服务”的远程连接和发布设置中完善配置。",
-                "发布配置未完成", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                $"{operation}配置未完成", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
         var snapshot = System.Text.Json.JsonSerializer.Deserialize<ServiceConfig>(
@@ -1324,7 +1341,7 @@ public class MainForm : Form
             : settings.PackageOutputDir;
         using var progressForm = new Form
         {
-            Text = $"发布「{svc.Name}」",
+            Text = $"{operation}「{svc.Name}」",
             Size = new Size(900, 540),
             StartPosition = FormStartPosition.CenterParent,
             MinimizeBox = false,
@@ -1334,14 +1351,15 @@ public class MainForm : Form
         {
             Dock = DockStyle.Top, Height = 64, Padding = new Padding(12, 8, 12, 4),
             Text = $"{(snapshot.Publish.Kind == PublishKind.StaticFiles ? "前端静态文件" : ".NET 后端")}  |  {snapshot.Publish.Host}:{snapshot.Publish.Port}\n" +
-                $"{(snapshot.Publish.BuildBeforePublish ? "源码构建：" + snapshot.LocalSourceDir : "已有文件：" + snapshot.Publish.LocalDirectory)}  →  {snapshot.Publish.RemoteDirectory}",
+                (restartOnly ? $"服务器现有文件：{snapshot.Publish.RemoteDirectory}  |  {snapshot.Publish.DllPath}" :
+                $"{(snapshot.Publish.BuildBeforePublish ? "源码构建：" + snapshot.LocalSourceDir : "已有文件：" + snapshot.Publish.LocalDirectory)}  →  {snapshot.Publish.RemoteDirectory}"),
         };
         var logBox = new TextBox
         {
             Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Both,
             WordWrap = false, Font = new Font("Microsoft YaHei UI", 9F),
         };
-        var close = new Button { Text = "发布中…", Dock = DockStyle.Bottom, Height = 38, Enabled = false };
+        var close = new Button { Text = operation + "中…", Dock = DockStyle.Bottom, Height = 38, Enabled = false };
         var finished = false;
         close.Click += (_, _) => progressForm.Close();
         progressForm.FormClosing += (_, e) => { if (!finished) e.Cancel = true; };
@@ -1365,11 +1383,12 @@ public class MainForm : Form
         {
             try
             {
-                _statusLabel.Text = $"正在发布「{svc.Name}」…";
-                var outcome = await Task.Run(() => RemotePublishManager.Publish(snapshot, packageDirectory, TrustHost,
-                    text => ((IProgress<string>)progress).Report(text)));
-                _statusLabel.Text = outcome.Success ? $"「{svc.Name}」发布完成" :
-                    outcome.Pending ? $"「{svc.Name}」结果待确认，请检查远程发布记录" : $"「{svc.Name}」发布未完成";
+                _statusLabel.Text = $"正在{operation}「{svc.Name}」…";
+                var outcome = await Task.Run(() => restartOnly
+                    ? RemotePublishManager.Restart(snapshot, TrustHost, text => ((IProgress<string>)progress).Report(text))
+                    : RemotePublishManager.Publish(snapshot, packageDirectory, TrustHost, text => ((IProgress<string>)progress).Report(text)));
+                _statusLabel.Text = outcome.Success ? $"「{svc.Name}」{operation}完成" :
+                    outcome.Pending ? $"「{svc.Name}」结果待确认，请检查远程发布记录" : $"「{svc.Name}」{operation}未完成";
                 progressForm.Text = _statusLabel.Text;
                 if (outcome.Success && snapshot.Publish.Kind == PublishKind.DotNet) SavePublishedProcess(svc, snapshot.Publish, outcome, logBox);
                 _nextRemoteStatusCheck = DateTime.MinValue;
@@ -1379,8 +1398,8 @@ public class MainForm : Form
             }
             catch (Exception ex)
             {
-                logBox.AppendText("发布任务异常：" + ex.Message + Environment.NewLine);
-                _statusLabel.Text = $"「{svc.Name}」发布未完成";
+                logBox.AppendText(operation + "任务异常：" + ex.Message + Environment.NewLine);
+                _statusLabel.Text = $"「{svc.Name}」{operation}未完成";
             }
             finally
             {

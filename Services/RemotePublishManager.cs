@@ -30,7 +30,7 @@ public class RemoteProcessInfo
 }
 
 /// <summary>
-/// 本地源码构建或已有产物的 Windows 远程发布。文件使用 SFTP，命令使用 SSH；
+/// Windows 远程发布与独立 .NET 重启。文件使用 SFTP，命令使用 SSH；
 /// 后端由独立 WMI 进程完成切换，前端在 SSH 会话执行；断线后不重复发布或宣称成功。
 /// </summary>
 public static class RemotePublishManager
@@ -70,7 +70,7 @@ public static class RemotePublishManager
         return true;
     }
 
-    public static List<string> Validate(ServiceConfig svc, bool forPublish = true)
+    public static List<string> Validate(ServiceConfig svc, bool forPublish = true, bool restartOnly = false)
     {
         var p = svc.Publish ?? new RemotePublishSettings();
         var errors = new List<string>();
@@ -86,8 +86,12 @@ public static class RemotePublishManager
             !Regex.IsMatch(p.HostKeyFingerprint.Trim(), @"^SHA256:[A-Za-z0-9+/]{43}=?$"))
             errors.Add("服务器指纹应为 SHA256: 开头的完整指纹。");
         if (!forPublish) return errors;
-        if (p.BuildBeforePublish) errors.AddRange(LocalBuildManager.ValidatePublishSource(svc));
-        else if (!Directory.Exists(p.LocalDirectory)) errors.Add("已有文件目录不存在；从源码发布请在“本地构建”选择“先构建源码再发布”。");
+        if (restartOnly && p.Kind != PublishKind.DotNet) errors.Add("只有 .NET 后端支持远端重启。");
+        if (!restartOnly)
+        {
+            if (p.BuildBeforePublish) errors.AddRange(LocalBuildManager.ValidatePublishSource(svc));
+            else if (!Directory.Exists(p.LocalDirectory)) errors.Add("已有文件目录不存在；从源码发布请在“本地构建”选择“先构建源码再发布”。");
+        }
         try
         {
             if (!Regex.IsMatch(p.RemoteDirectory ?? "", @"^[A-Za-z]:[\\/]") ||
@@ -176,65 +180,77 @@ public static class RemotePublishManager
     /// <summary>同步执行供后台任务调用。trustHost 仅用于首次指纹确认，已保存指纹不允许自动替换。</summary>
     public static RemotePublishResult Publish(ServiceConfig svc, string packageDirectory,
         Func<string, bool> trustHost, Action<string> log)
+        => Execute(svc, packageDirectory, trustHost, log, restartOnly: false);
+
+    /// <summary>使用远端现有文件重启唯一匹配的 .NET 实例；不构建或上传业务文件，结果未知时不自动重试。</summary>
+    public static RemotePublishResult Restart(ServiceConfig svc, Func<string, bool> trustHost, Action<string> log)
+        => Execute(svc, "", trustHost, log, restartOnly: true);
+
+    private static RemotePublishResult Execute(ServiceConfig svc, string packageDirectory,
+        Func<string, bool> trustHost, Action<string> log, bool restartOnly)
     {
+        var operation = restartOnly ? "重启" : "发布";
         var result = new RemotePublishResult();
         var started = false;
         try
         {
-            var errors = Validate(svc);
+            var errors = Validate(svc, restartOnly: restartOnly);
             if (errors.Count > 0) throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
             var p = svc.Publish;
             var runId = DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N")[..12];
-            var sourceDirectory = p.BuildBeforePublish ? svc.LocalSourceDir : p.LocalDirectory;
-            var sourceRoot = Path.GetFullPath(sourceDirectory).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
-            var outputRoot = Path.GetFullPath(packageDirectory).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
-            if (outputRoot.StartsWith(sourceRoot, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("打包保存目录不能位于本地打包目录内，请在设置中选择其他保存目录。");
-            if (p.Kind == PublishKind.DotNet)
-            {
-                log("正在预检后端 SSH / SFTP 与 WMI 查询权限，尚未构建或上传。");
-                try { log(TestConnection(p, trustHost)); }
-                catch (Exception ex)
-                {
-                    throw new InvalidOperationException("后端发布预检未通过，未开始本地构建、打包或上传。\n" + ex.Message, ex);
-                }
-            }
-            Directory.CreateDirectory(packageDirectory);
-            var safeName = string.Concat(svc.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
-            result.LocalPackagePath = Path.Combine(packageDirectory, $"{safeName}-{runId}.zip");
-            UpdateResult package;
-            if (p.BuildBeforePublish)
-            {
-                var built = LocalBuildManager.BuildPublishPackage(svc, result.LocalPackagePath, log);
-                if (!built.Success)
-                    throw new InvalidOperationException("本地构建或打包失败，未上传文件：\n" + string.Join("\n", built.Errors));
-                package = new UpdateResult { Copied = built.Copied, Skipped = built.Skipped, Failed = built.Failed };
-            }
-            else
-            {
-                log("正在打包已构建目录：" + p.LocalDirectory);
-                package = UpdateManager.CreatePackage(p.LocalDirectory, result.LocalPackagePath, svc, forRemotePublish: true);
-                if (package.Failed > 0) throw new InvalidOperationException("打包失败，未上传文件：\n" + string.Join("\n", package.Errors));
-                if (package.Copied == 0)
-                    throw new InvalidOperationException($"发布包为空，跳过 {package.Skipped} 个文件。当前是直接打包已有文件模式；如需从源码构建，请在“本地构建”选择“先构建源码再发布”。");
-            }
             var files = new List<PackageFile>();
-            using (var archive = ZipFile.OpenRead(result.LocalPackagePath))
+            var packageHash = "";
+            if (!restartOnly)
             {
-                foreach (var entry in archive.Entries)
+                var sourceDirectory = p.BuildBeforePublish ? svc.LocalSourceDir : p.LocalDirectory;
+                var sourceRoot = Path.GetFullPath(sourceDirectory).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+                var outputRoot = Path.GetFullPath(packageDirectory).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+                if (outputRoot.StartsWith(sourceRoot, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("打包保存目录不能位于本地打包目录内，请在设置中选择其他保存目录。");
+                if (p.Kind == PublishKind.DotNet)
                 {
-                    if (!IsSafeRelativePath(entry.FullName)) throw new InvalidOperationException("不支持的发布文件路径：" + entry.FullName);
-                    using var entryStream = entry.Open();
-                    files.Add(new PackageFile(entry.FullName, Convert.ToHexString(SHA256.HashData(entryStream)), entry.Length));
+                    log("正在预检后端 SSH / SFTP 与 WMI 查询权限，尚未构建或上传。");
+                    try { log(TestConnection(p, trustHost)); }
+                    catch (Exception ex)
+                    {
+                        throw new InvalidOperationException("后端发布预检未通过，未开始本地构建、打包或上传。\n" + ex.Message, ex);
+                    }
                 }
+                Directory.CreateDirectory(packageDirectory);
+                var safeName = string.Concat(svc.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+                result.LocalPackagePath = Path.Combine(packageDirectory, $"{safeName}-{runId}.zip");
+                UpdateResult package;
+                if (p.BuildBeforePublish)
+                {
+                    var built = LocalBuildManager.BuildPublishPackage(svc, result.LocalPackagePath, log);
+                    if (!built.Success)
+                        throw new InvalidOperationException("本地构建或打包失败，未上传文件：\n" + string.Join("\n", built.Errors));
+                    package = new UpdateResult { Copied = built.Copied, Skipped = built.Skipped, Failed = built.Failed };
+                }
+                else
+                {
+                    log("正在打包已构建目录：" + p.LocalDirectory);
+                    package = UpdateManager.CreatePackage(p.LocalDirectory, result.LocalPackagePath, svc, forRemotePublish: true);
+                    if (package.Failed > 0) throw new InvalidOperationException("打包失败，未上传文件：\n" + string.Join("\n", package.Errors));
+                    if (package.Copied == 0)
+                        throw new InvalidOperationException($"发布包为空，跳过 {package.Skipped} 个文件。当前是直接打包已有文件模式；如需从源码构建，请在“本地构建”选择“先构建源码再发布”。");
+                }
+                using (var archive = ZipFile.OpenRead(result.LocalPackagePath))
+                {
+                    foreach (var entry in archive.Entries)
+                    {
+                        if (!IsSafeRelativePath(entry.FullName)) throw new InvalidOperationException("不支持的发布文件路径：" + entry.FullName);
+                        using var entryStream = entry.Open();
+                        files.Add(new PackageFile(entry.FullName, Convert.ToHexString(SHA256.HashData(entryStream)), entry.Length));
+                    }
+                }
+                if (p.Kind == PublishKind.DotNet &&
+                    !files.Any(f => f.Path.Equals(p.DllPath.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase)))
+                    throw new InvalidOperationException("发布包中没有配置的目标 DLL：" + p.DllPath);
+                using (var packageStream = File.OpenRead(result.LocalPackagePath))
+                    packageHash = Convert.ToHexString(SHA256.HashData(packageStream));
+                log($"打包完成：{package.Copied} 个文件，跳过 {package.Skipped}；发布包保留在 {result.LocalPackagePath}");
             }
-            if (p.Kind == PublishKind.DotNet &&
-                !files.Any(f => f.Path.Equals(p.DllPath.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException("发布包中没有配置的目标 DLL：" + p.DllPath);
-            string packageHash;
-            using (var packageStream = File.OpenRead(result.LocalPackagePath))
-                packageHash = Convert.ToHexString(SHA256.HashData(packageStream));
-            log($"打包完成：{package.Copied} 个文件，跳过 {package.Skipped}；发布包保留在 {result.LocalPackagePath}");
 
             using var connection = new RemoteConnection(p, trustHost);
             connection.Connect();
@@ -260,28 +276,29 @@ public static class RemotePublishManager
                 throw new InvalidOperationException("SFTP 路径与 Windows 目录不对应，请配置“目标父目录的 SFTP 路径”。服务器临时目录：" + runDirectory);
             var request = new
             {
-                RemoteDirectory = target, Backend = p.Kind == PublishKind.DotNet, Files = files,
+                RemoteDirectory = target, Backend = p.Kind == PublishKind.DotNet, RestartOnly = restartOnly, Files = files,
                 ExpectedPackageHash = packageHash, p.DotNetPath, p.DllPath, p.Arguments, p.HealthCheckUrl,
                 p.InitialProcessId, p.InitialProcessCreatedUtc
             };
             var lastPercent = -10;
-            using (var uploadStream = File.OpenRead(result.LocalPackagePath))
-            {
-                var length = uploadStream.Length;
-                connection.Sftp.UploadFile(uploadStream, sftpRun + "/package.zip", false, sent =>
+            if (!restartOnly)
+                using (var uploadStream = File.OpenRead(result.LocalPackagePath))
                 {
-                    var percent = (int)(sent * 100 / (ulong)Math.Max(1, length));
-                    if (percent >= lastPercent + 10 || percent == 100 && lastPercent != 100)
+                    var length = uploadStream.Length;
+                    connection.Sftp.UploadFile(uploadStream, sftpRun + "/package.zip", false, sent =>
                     {
-                        lastPercent = percent;
-                        log($"上传发布包：{percent}%");
-                    }
-                });
-            }
+                        var percent = (int)(sent * 100 / (ulong)Math.Max(1, length));
+                        if (percent >= lastPercent + 10 || percent == 100 && lastPercent != 100)
+                        {
+                            lastPercent = percent;
+                            log($"上传发布包：{percent}%");
+                        }
+                    });
+                }
             UploadText(connection.Sftp, sftpRun + "/request.json", JsonSerializer.Serialize(request));
             // Windows PowerShell 5.1 用 BOM 识别中文脚本；请求 JSON 使用显式 UTF-8 读取。
             UploadText(connection.Sftp, sftpRun + "/deploy.ps1", PathHelpers + RemoteProcessLogging.Script + WorkerScript, withBom: true);
-            log("上传完成；服务器将校验、预解压，再开始备份更新。");
+            log(restartOnly ? "重启请求已准备；仅上传执行脚本和请求记录，使用服务器现有文件。" : "上传完成；服务器将校验、预解压，再开始备份更新。");
             var workerScript = BuildWorkerLaunchScript(p.Kind, runDirectory);
             using var frontendWorker = p.Kind == PublishKind.StaticFiles
                 ? CreatePowerShellCommand(connection.Ssh, workerScript, TimeSpan.FromMinutes(20))
@@ -302,10 +319,10 @@ public static class RemotePublishManager
                 try { commandResult = RunPowerShell(connection.Ssh, workerScript); }
                 catch (RemoteCommandException ex)
                 {
-                    throw new RemoteCommandException("后端 WMI 独立发布任务启动失败：" + ex.Message +
+                    throw new RemoteCommandException("后端 WMI 独立任务启动失败：" + ex.Message +
                         "\n查询通过不代表具有创建或停止进程的权限；请检查服务器账号权限和远程记录目录。");
                 }
-                log("远程发布任务已启动，PID：" + commandResult.Trim());
+                log($"远程{operation}任务已启动，PID：" + commandResult.Trim());
             }
             var seenLines = 0;
             var frontendExitObserved = false;
@@ -350,18 +367,18 @@ public static class RemotePublishManager
             }
 
             result.Pending = true;
-            result.Message = "等待结果超时。远程任务可能仍在执行或已中断，请检查 " + Path.Combine(runDirectory, "status.json") + "，不要据此重复发布。";
+            result.Message = "等待结果超时。远程任务可能仍在执行或已中断，请检查 " + Path.Combine(runDirectory, "status.json") + "，不要据此重复操作。";
         }
         catch (RemoteCommandException ex)
         {
-            result.Message = "服务器拒绝发布命令：" + ex.Message;
+            result.Message = $"服务器拒绝{operation}命令：" + ex.Message;
         }
         catch (Exception ex)
         {
             result.Pending = started;
             result.Message = started
-                ? "连接或结果读取中断，远程任务可能仍在执行或已中断，文件可能已部分更新；请检查 " + Path.Combine(result.RemoteRunDirectory, "status.json") + "。原因：" + ex.Message
-                : "发布未完成：" + ex.Message;
+                ? $"连接或结果读取中断，远程{operation}结果未知，请勿重复操作；请检查 " + Path.Combine(result.RemoteRunDirectory, "status.json") + "。原因：" + ex.Message
+                : operation + "未完成：" + ex.Message;
         }
         log(result.Message);
         return result;
@@ -552,6 +569,7 @@ $newProcess = $null
 $stopAttempted = $false
 $updatesStarted = $false
 $request = $null
+$restartOnly = $false
 
 function Save-State([string]$state, [string]$message) {
     $data = @{ State = $state; Message = $message; Lines = @($script:lines.ToArray()); WorkerPid = $PID; ApplicationPid = $(if ($null -ne $script:newProcess) { [int]$script:newProcess.ProcessId } else { 0 }); ApplicationCreatedUtc = $(if ($null -ne $script:newProcess) { $script:newProcess.CreationDate.ToUniversalTime().ToString('o') } else { '' }); UpdatedUtc = [DateTime]::UtcNow.ToString('o') }
@@ -658,9 +676,11 @@ function Find-Targets([bool]$requireSelection) {
 }
 
 try {
-    Report '开始校验发布包；此时尚未停止程序。'
+    Report '开始检查远程任务；此时尚未停止程序。'
     Assert-SafeTree $runDirectory
     $request = Get-Content -LiteralPath (Join-Path $runDirectory 'request.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $restartOnly = $request.PSObject.Properties.Name -contains 'RestartOnly' -and [bool]$request.RestartOnly
+    if ($restartOnly -and !$request.Backend) { throw '只有 .NET 后端支持远端重启。' }
     $target = [IO.Path]::GetFullPath([string]$request.RemoteDirectory).TrimEnd('\')
     if ($target -eq [IO.Path]::GetPathRoot($target).TrimEnd('\')) { throw '目标不能是磁盘根目录。' }
     Assert-SafeTree $target
@@ -671,45 +691,49 @@ try {
     # 文件句柄锁跨客户端生效，进程退出后自动释放；不删除锁文件或任何历史发布文件。
     try { $lockHandle = [IO.File]::Open((Join-Path $stageRoot 'deploy.lock'), 'OpenOrCreate', 'ReadWrite', 'None') }
     catch { throw '该远程目录已有发布任务执行中，请等待完成后重试。' }
-    $package = Join-Path $runDirectory 'package.zip'
-    if ((Get-Sha256 $package) -ne $request.ExpectedPackageHash) { throw '上传包 SHA256 校验失败。' }
-    $payload = Join-Path $runDirectory 'payload'
-    $backup = Join-Path $runDirectory 'backup'
-    [IO.Directory]::CreateDirectory($payload) | Out-Null
-    $manifest = @{}
-    foreach ($file in @($request.Files)) {
-        $relativePath = [string]$file.Path
-        Resolve-PackagePath $target $relativePath | Out-Null
-        Resolve-PackagePath $payload $relativePath | Out-Null
-        if ($manifest.ContainsKey($relativePath)) { throw ('重复的包路径：' + $relativePath) }
-        $manifest[$relativePath] = $file
-    }
-    if ($manifest.Count -eq 0) { throw '发布包为空。' }
-    Add-Type -AssemblyName System.IO.Compression
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
-    $zip = [IO.Compression.ZipFile]::OpenRead($package)
-    try {
-        if ($zip.Entries.Count -ne $manifest.Count) { throw '包内容与清单数量不一致。' }
-        $seen = @{}
-        foreach ($entry in $zip.Entries) {
-            $name = $entry.FullName
-            if (!$manifest.ContainsKey($name) -or $seen.ContainsKey($name)) { throw ('包包含未声明或重复的路径：' + $name) }
-            $seen[$name] = $true
-            $output = Resolve-PackagePath $payload $name
-            [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($output)) | Out-Null
-            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $output, $false)
-            if ($entry.Length -ne $manifest[$name].Size -or
-                (Get-Sha256 $output) -ne $manifest[$name].Hash) {
-                throw ('预解压文件校验失败：' + $name)
-            }
+    if (!$restartOnly) {
+        $package = Join-Path $runDirectory 'package.zip'
+        if ((Get-Sha256 $package) -ne $request.ExpectedPackageHash) { throw '上传包 SHA256 校验失败。' }
+        $payload = Join-Path $runDirectory 'payload'
+        $backup = Join-Path $runDirectory 'backup'
+        [IO.Directory]::CreateDirectory($payload) | Out-Null
+        $manifest = @{}
+        foreach ($file in @($request.Files)) {
+            $relativePath = [string]$file.Path
+            Resolve-PackagePath $target $relativePath | Out-Null
+            Resolve-PackagePath $payload $relativePath | Out-Null
+            if ($manifest.ContainsKey($relativePath)) { throw ('重复的包路径：' + $relativePath) }
+            $manifest[$relativePath] = $file
         }
-    } finally { $zip.Dispose() }
-    Report ('上传包和 ' + $manifest.Count + ' 个文件校验通过。')
+        if ($manifest.Count -eq 0) { throw '发布包为空。' }
+        Add-Type -AssemblyName System.IO.Compression
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $zip = [IO.Compression.ZipFile]::OpenRead($package)
+        try {
+            if ($zip.Entries.Count -ne $manifest.Count) { throw '包内容与清单数量不一致。' }
+            $seen = @{}
+            foreach ($entry in $zip.Entries) {
+                $name = $entry.FullName
+                if (!$manifest.ContainsKey($name) -or $seen.ContainsKey($name)) { throw ('包包含未声明或重复的路径：' + $name) }
+                $seen[$name] = $true
+                $output = Resolve-PackagePath $payload $name
+                [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($output)) | Out-Null
+                [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $output, $false)
+                if ($entry.Length -ne $manifest[$name].Size -or
+                    (Get-Sha256 $output) -ne $manifest[$name].Hash) {
+                    throw ('预解压文件校验失败：' + $name)
+                }
+            }
+        } finally { $zip.Dispose() }
+        Report ('上传包和 ' + $manifest.Count + ' 个文件校验通过。')
+    }
 
     if ($request.Backend) {
         Import-Module (Join-Path $PSHOME 'Modules\CimCmdlets\CimCmdlets.psd1') -ErrorAction Stop
         $dllFull = Resolve-PackagePath $target ([string]$request.DllPath)
-        if (!$manifest.ContainsKey(([string]$request.DllPath).Replace('\','/'))) { throw '清单中缺少目标 DLL。' }
+        if ($restartOnly) {
+            if (!(Test-Path -LiteralPath $dllFull -PathType Leaf)) { throw '服务器目标 DLL 不存在，未停止程序。' }
+        } elseif (!$manifest.ContainsKey(([string]$request.DllPath).Replace('\','/'))) { throw '清单中缺少目标 DLL。' }
         $dotnet = (Get-Command -Name ([string]$request.DotNetPath) -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
         if ([IO.Path]::GetFileName($dotnet) -ne 'dotnet.exe') { throw '启动程序必须是 dotnet.exe。' }
         # 采用 Windows 原生命令行解析，避免把参数中的相似 DLL 或相同 PID 当作目标。
@@ -727,6 +751,7 @@ try {
         }'
         Add-Type -TypeDefinition $nativeCode
         $oldProcesses = @(Find-Targets $true)
+        if ($restartOnly -and $oldProcesses.Count -ne 1) { throw ('直接重启要求唯一运行实例，当前匹配 ' + $oldProcesses.Count + ' 个；请先核对服务器进程。') }
         foreach ($old in $oldProcesses) {
             $ownerService = @(Get-CimInstance Win32_Service -Filter ("ProcessId=" + $old.ProcessId))
             if ($ownerService.Count -gt 0) { throw '目标由 Windows 服务托管；当前发布模式适用于独立 dotnet 程序，已中止且未停止服务。' }
@@ -740,32 +765,34 @@ try {
         if (@(Find-Targets $false).Count -gt 0) { throw '停止后仍有目标实例运行，可能存在自动拉起程序，已中止更新。' }
     }
 
-    Report ('正在备份将被覆盖的文件：' + $backup)
-    foreach ($file in @($request.Files)) {
-        $destination = Resolve-PackagePath $target ([string]$file.Path)
-        $backupFile = Resolve-PackagePath $backup ([string]$file.Path)
-        $exists = Test-Path -LiteralPath $destination
-        if ($exists -and !(Test-Path -LiteralPath $destination -PathType Leaf)) { throw ('目标路径被目录占用：' + $file.Path) }
-        $oldHash = ''
-        if ($exists) {
-            $oldHash = (Get-Sha256 $destination)
-            Copy-Checked $destination $backupFile $oldHash
+    if (!$restartOnly) {
+        Report ('正在备份将被覆盖的文件：' + $backup)
+        foreach ($file in @($request.Files)) {
+            $destination = Resolve-PackagePath $target ([string]$file.Path)
+            $backupFile = Resolve-PackagePath $backup ([string]$file.Path)
+            $exists = Test-Path -LiteralPath $destination
+            if ($exists -and !(Test-Path -LiteralPath $destination -PathType Leaf)) { throw ('目标路径被目录占用：' + $file.Path) }
+            $oldHash = ''
+            if ($exists) {
+                $oldHash = (Get-Sha256 $destination)
+                Copy-Checked $destination $backupFile $oldHash
+            }
+            $originals.Add([pscustomobject]@{ Path=$file.Path; Exists=$exists; Hash=$oldHash })
         }
-        $originals.Add([pscustomobject]@{ Path=$file.Path; Exists=$exists; Hash=$oldHash })
-    }
-    [IO.File]::WriteAllText((Join-Path $runDirectory 'backup-manifest.json'),
-        (ConvertTo-Json -InputObject @($originals.ToArray()) -Depth 6), [Text.UTF8Encoding]::new($false))
-    Report '备份校验完成，正在更新目标目录。'
-    $updatesStarted = $true
-    # 前端入口放在资源之后替换，旧哈希资源保留，避免入口提前引用尚未上传的文件。
-    $ordered = @($request.Files | Sort-Object @{Expression={ if ([IO.Path]::GetFileName($_.Path) -ieq 'index.html') {1} else {0} }}, Path)
-    foreach ($file in $ordered) {
-        $applied.Add($file)
-        Copy-Checked (Resolve-PackagePath $payload ([string]$file.Path)) (Resolve-PackagePath $target ([string]$file.Path)) ([string]$file.Hash)
+        [IO.File]::WriteAllText((Join-Path $runDirectory 'backup-manifest.json'),
+            (ConvertTo-Json -InputObject @($originals.ToArray()) -Depth 6), [Text.UTF8Encoding]::new($false))
+        Report '备份校验完成，正在更新目标目录。'
+        $updatesStarted = $true
+        # 前端入口放在资源之后替换，旧哈希资源保留，避免入口提前引用尚未上传的文件。
+        $ordered = @($request.Files | Sort-Object @{Expression={ if ([IO.Path]::GetFileName($_.Path) -ieq 'index.html') {1} else {0} }}, Path)
+        foreach ($file in $ordered) {
+            $applied.Add($file)
+            Copy-Checked (Resolve-PackagePath $payload ([string]$file.Path)) (Resolve-PackagePath $target ([string]$file.Path)) ([string]$file.Hash)
+        }
     }
     if ($request.Backend) {
         if (@(Find-Targets $false).Count -gt 0) { throw '更新期间出现了目标实例，已拒绝重复启动。' }
-        Report '文件更新完成，正在后台启动 dotnet 程序。'
+        Report '正在后台启动 dotnet 程序。'
         $command = '"' + $dotnet + '" "' + $dllFull + '" ' + [string]$request.Arguments
         $newProcess = New-DetachedProcess $command $target
         Check-Started $newProcess ([string]$request.HealthCheckUrl)
@@ -774,6 +801,7 @@ try {
         } else { Report ('进程与 HTTP 健康检查通过，PID：' + $newProcess.ProcessId) }
     }
     $completed = '发布完成。旧文件备份、发布包和执行记录保留在：' + $runDirectory
+    if ($restartOnly) { $completed = '远端 .NET 重启完成，执行记录保留在：' + $runDirectory }
     Report $completed
     Save-State 'Succeeded' $completed
 } catch {
@@ -831,6 +859,7 @@ try {
         }
     } catch { $recovery = '自动恢复未全部完成：' + $_.Exception.Message + '。请检查备份目录和进程状态。' }
     $message = '发布失败：' + $failure + '；' + $recovery + ' 记录目录：' + $runDirectory
+    if ($restartOnly) { $message = '远端 .NET 重启失败：' + $failure + '；' + $recovery + ' 记录目录：' + $runDirectory }
     $lines.Add($message)
     Save-State 'Failed' $message
 } finally {
