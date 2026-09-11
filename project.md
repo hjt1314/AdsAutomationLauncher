@@ -271,3 +271,16 @@
 - Git Diff 摘要：仅追加本条项目日志，EXE 按既有忽略规则保留在本地；无源码差异。
 - 中间产物保留：C:\Users\EDY\AppData\Local\Temp\AdsLauncherTabsPackage-20260911-161747；按用户规则未删除或清理。
 - 当前状态：SFTP Tab 新版 EXE 已打包完成，可供用户使用；远程联调边界不变。
+
+### 2026-09-11 远端重启支持未运行时直接启动
+- 修改时间：2026-09-11 16:26:21 +08:00；用户明确确认 RemotePublishManager.cs 与 project.md 范围，沿用本会话打包授权。
+- 修改文件：Services/RemotePublishManager.cs、project.md；新增本地交付 releases/20260911-start-if-stopped/AdsAutomationLauncher.exe。
+- 原因与内容：零匹配实例时直接启动服务器现有 DLL，一个实例时先停后启；零实例路径不尝试停止进程，并记录“目标程序未运行，将直接启动”。成功消息区分启动完成与重启完成。两种路径共用 stdout/stderr、process.json、执行状态、健康检查以及成功 PID/创建时间回写。
+- 保护与兼容：多个匹配实例、身份不明确、DLL 缺失和锁占用仍拒绝；首次启动失败不声称恢复旧进程。普通发布入口和配置结构未改，当前 SFTP 分组及此前界面精简保留。
+- 当前基线：dc5ca76，feature/sftp-service-tabs，工作区起始干净；最新 SFTP 分组及打包已有项目记录，与实际状态一致。
+- 验证：22 项本地隔离真实 Fixture 检查通过，包括未运行时启动、新 PID/创建时间、日志文件、业务文件不变、首次启动失败无残留、既有重启/恢复、多实例拒绝、锁、DLL 缺失及相对路径身份校验；测试进程已停止。编译与 win-x64 自包含单文件打包成功，UTF-8 与 git diff --check 通过。
+- 验证边界：沿用隔离测试脚本的进程枚举范围限制和去除 breakaway 标志适配，产品标志未改；未连接或启停真实服务器，真实 SSH/SFTP/WMI 及健康 URL 联调未验证。
+- Git Diff 摘要：RemotePublishManager.cs +13/-6；project.md 仅追加。Issue #9；独立分支 fix/remote-start-if-stopped 基于 feature/sftp-service-tabs，PR 将以该分支为基线并依赖 PR #8。
+- 可追溯：修改前备份 backups/before-start-if-stopped-20260911-162342.zip；新交付目录原先不存在，全部旧版保留。EXE SHA256：33EA318615A77BEDDE33F20D42260C5D5A6FC728DF73C19F6EFA797ED1221B3F。
+- 临时产物保留：C:\Users\EDY\AppData\Local\Temp\AdsLauncherStartIfStoppedVerify-20260911；无永久删除或清理。
+- 当前状态：调整、验证和新版 EXE 已完成，待审查与用户服务器验证。
