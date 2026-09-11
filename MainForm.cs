@@ -4,7 +4,7 @@ using AdsAutomationLauncher.Services;
 namespace AdsAutomationLauncher;
 
 /// <summary>
-/// 主窗体：展示服务列表，每个服务带「启动」「停止」按钮，
+/// 主窗体：展示服务列表，提供远程发布、重启和运行日志入口，
 /// 定时刷新运行状态（未运行 / 运行中 / 多开）。
 /// </summary>
 public class MainForm : Form
@@ -54,9 +54,6 @@ public class MainForm : Form
         _toolbar.Items.Add(new ToolStripButton("✏️ 编辑服务", null, (_, _) => EditService()));
         _toolbar.Items.Add(new ToolStripButton("🗑️ 删除服务", null, (_, _) => DeleteService()));
         _toolbar.Items.Add(new ToolStripSeparator());
-        _toolbar.Items.Add(new ToolStripButton("▶️ 启动全部", null, (_, _) => StartAll()));
-        _toolbar.Items.Add(new ToolStripButton("⏹️ 停止全部", null, (_, _) => StopAll()));
-        _toolbar.Items.Add(new ToolStripSeparator());
         _toolbar.Items.Add(new ToolStripButton("🔄 刷新", null, (_, _) => RefreshGrid()));
         _toolbar.Items.Add(new ToolStripButton("🔍 检测诊断", null, (_, _) => ShowDiagnostics()));
         _toolbar.Items.Add(new ToolStripButton("📂 打开配置目录", null, (_, _) => OpenConfigDir()));
@@ -64,10 +61,6 @@ public class MainForm : Form
         _toolbar.Items.Add(new ToolStripButton("📤 导出配置", null, (_, _) => ExportConfig()));
         _toolbar.Items.Add(new ToolStripButton("📥 导入配置", null, (_, _) => ImportConfig()));
         _toolbar.Items.Add(new ToolStripButton("⚙️ 设置", null, (_, _) => ShowSettings()));
-        _toolbar.Items.Add(new ToolStripSeparator());
-        _toolbar.Items.Add(new ToolStripButton("📂 本地源码打包", null, (_, _) => LocalSourcePackage()));
-        _toolbar.Items.Add(new ToolStripButton("📦 打包发布包", null, (_, _) => CreatePackage()));
-        _toolbar.Items.Add(new ToolStripButton("📦 更新服务文件", null, (_, _) => UpdateServiceFiles()));
 
         // 数据表格
         _grid = new DataGridView
@@ -113,39 +106,6 @@ public class MainForm : Form
             FillWeight = 12,
             ReadOnly = true,
         });
-        _grid.Columns.Add(new DataGridViewButtonColumn
-        {
-            Name = "colStart",
-            HeaderText = "操作",
-            Text = "▶ 本机启动",
-            UseColumnTextForButtonValue = true,
-            FillWeight = 12,
-        });
-        _grid.Columns.Add(new DataGridViewButtonColumn
-        {
-            Name = "colStop",
-            HeaderText = "操作",
-            Text = "⏹ 本机停止",
-            UseColumnTextForButtonValue = true,
-            FillWeight = 10,
-        });
-        _grid.Columns.Add(new DataGridViewButtonColumn
-        {
-            Name = "colUpdate",
-            HeaderText = "更新",
-            Text = "📦 更新文件",
-            UseColumnTextForButtonValue = true,
-            FillWeight = 12,
-        });
-        _grid.Columns.Add(new DataGridViewButtonColumn
-        {
-            Name = "colLocalPkg",
-            HeaderText = "打包",
-            Text = "📂 本地打包",
-            UseColumnTextForButtonValue = true,
-            FillWeight = 12,
-        });
-
         _grid.Columns.Add(new DataGridViewTextBoxColumn
         {
             Name = "colPublishKind", HeaderText = "发布类型", FillWeight = 10, ReadOnly = true,
@@ -272,33 +232,7 @@ public class MainForm : Form
             return;
         }
         if (columnName == "colPublish") { if (selected != null) PublishService(selected); return; }
-        if (selected?.Publish?.Kind == PublishKind.StaticFiles && columnName is "colStart" or "colStop" or "colLocalPkg" or "colUpdate")
-        { _statusLabel.Text = "前端静态文件请使用本行的“发布”按钮。"; return; }
 
-        var colStart = _grid.Columns["colStart"];
-        var colStop = _grid.Columns["colStop"];
-        var colUpdate = _grid.Columns["colUpdate"];
-        var colLocalPkg = _grid.Columns["colLocalPkg"];
-        if (colStart != null && e.ColumnIndex == colStart.Index)
-        {
-            var svc = GetServiceForRow(e.RowIndex);
-            if (svc != null) StartService(svc);
-        }
-        else if (colStop != null && e.ColumnIndex == colStop.Index)
-        {
-            var svc = GetServiceForRow(e.RowIndex);
-            if (svc != null) StopService(svc);
-        }
-        else if (colUpdate != null && e.ColumnIndex == colUpdate.Index)
-        {
-            var svc = GetServiceForRow(e.RowIndex);
-            if (svc != null) UpdateServiceFiles(svc);
-        }
-        else if (colLocalPkg != null && e.ColumnIndex == colLocalPkg.Index)
-        {
-            var svc = GetServiceForRow(e.RowIndex);
-            if (svc != null) LocalSourcePackage(svc);
-        }
     }
 
     // ---------- 服务操作 ----------
