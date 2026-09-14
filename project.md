@@ -388,3 +388,4 @@
 - 验证和中间产物保留：C:/Users/EDY/AppData/Local/Temp/AdsLauncherSqlExecution-20260914-183013，含 coordinator-tests、main-tests、manager-tests、ui-tests、worker-tests、独立产品构建及打包目录、报告和截图。按用户规则没有永久删除或清理。
 - 当前项目状态：已完成用户确认的服务器 SQL 执行功能、隔离验证及最终编译；准备按 Git 工作流提交并建立关联 PR。仅新版桌面 EXE 打包被自动审批阻断，等待当前任务明确确认；真实服务器 SQL 执行不在本次验证范围。
 - 最终校验补充：暂存检查发现新执行器 C# 文件末尾多余空行，已在保留原副本后仅去掉该空行，PowerShell Content 字节内容不变；随后 Release 编译仍为 0 警告、0 错误。最终执行器源码 SHA256：D913C3011C1058BCB68F9969883E791AB7625AB08A82A17F687AD79BF6B5B82B。上文所述打包目录尚未创建，目前保留的是待执行 package-final.ps1；没有生成本轮 EXE。
+- GitHub 交付结果（2026-09-14）：源码提交 ff8b678 已推送至 origin/feature/server-sql-execution；PR #18：https://github.com/hjt1314/AdsAutomationLauncher/pull/18，关联 Issue #17，以 feature/sql-script-file-update 为基线并依赖 PR #16，等待审查，未合并。六文件范围源码、最终构建、配置说明和验证记录已交付；新版桌面 EXE 仍因自动审批拒绝而未生成。
