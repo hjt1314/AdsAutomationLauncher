@@ -344,3 +344,15 @@
 - 当前状态：四文件范围实现、产品构建及隔离验证完成，准备提交并创建关联 PR；新版 EXE 打包与真实服务器联调尚未执行。
 - GitHub 交付结果（2026-09-14）：源码提交 61dfc5a 已推送至 origin/feature/sql-script-file-update；PR #16：https://github.com/hjt1314/AdsAutomationLauncher/pull/16，关联 Issue #15，以 feature/batch-publish-progress 为基线，依赖 PR #14，等待审查，未合并。
 - 最终状态：四文件范围实现、产品 Release 构建及隔离验证已完成并建立 PR；主窗 9 项、新窗体 37 项、文件适配器 53 项和原 Worker 4 场景/57 项断言通过，1 项文件符号链接 Fixture 因权限跳过。全部源码与验证哈希已留档，新版 EXE 与真实服务器联调尚未执行。
+
+### 2026-09-14 最新版 EXE 桌面交付及默认打包规则
+- 用户授权：用户明确要求“打包一个最新的给我”，随后补充“每次改动默认打包最新的到桌面”。
+- 后续默认规则：本项目每次程序代码改动完成且相关验证通过后，自动生成 Windows x64 自包含单文件 EXE 并复制到系统桌面，无需再次询问是否打包。桌面文件名使用 AdsAutomationLauncher-yyyyMMdd-HHmmss.exe，保留旧版，避免覆盖；仅追加文档记录不会重复触发打包。代码修改确认、Git 流程与真实服务器操作的授权边界保持原规则。
+- 修改时间：2026-09-14 18:33 +08:00；修改范围仅新增交付 EXE、桌面副本并追加 project.md，无业务源码、配置或依赖变化。
+- 最新基线核对：本次打包前 HEAD 为 40ac8aa、分支 feature/sql-script-file-update，工作区干净；最新 project.md 已记录 SQL 脚本文件更新（源码 61dfc5a、PR #16），与代码一致。用户要求最新版本，因此包内包含该功能及此前批量发布、后台进度、成功自动关闭和运行日志功能，没有退回旧分支。
+- 交付文件：releases/20260914-183050-batch-publish/AdsAutomationLauncher.exe；桌面副本 C:/Users/EDY/Desktop/AdsAutomationLauncher-20260914-183050.exe。两个路径均为新文件，原发布目录和桌面旧文件保留。
+- 打包验证：dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true 成功，独立中间输出 C:/Users/EDY/AppData/Local/Temp/AdsLauncherPackage-20260914-183050；EXE 为 122055544 字节，发布目录仅包含一个 EXE。桌面副本与源文件 SHA256 均为 1CB2F654CF094AA92C4D9E76784057EDC36E4C11F73059A26DB4360068C3F302。
+- 验证边界：本轮重新执行了单文件打包和交付哈希校验，未重新运行前两项功能的业务/窗体测试，不将历史检查表述为本轮重跑；未启动读取真实配置的 EXE，未连接或启停真实服务器，未执行 SQL。
+- 可追溯：追加前项目记录备份为 backups/project-before-desktop-package-20260914-183257.md；源码基线 40ac8aa、前序源码 61dfc5a/d168a02 均保留。沿用当前功能分支及 Issue #15、PR #16 记录本次最新版本交付，不改写历史。
+- Git Diff 摘要：仅追加本条中文项目记录，EXE 根据已有忽略规则保留本地；严格 UTF-8、替代字符与 git diff --check 检查通过。临时输出均保留，没有永久删除或清理。
+- 当前状态：最新版已打包并交付桌面；以后程序改动完成默认打包到桌面的流程已记录。真实服务器联调边界不变。
