@@ -342,3 +342,5 @@
 - Git Diff 摘要：MainForm.cs +30/-1；RemoteScriptUpdateForm.cs 新增 410 行；RemoteScriptUpdateManager.cs 新增 320 行；project.md 仅追加。严格 UTF-8、替代字符、CRLF 末尾和差异空白检查通过；四文件范围外无修改。
 - 验证产物保留：C:/Users/EDY/AppData/Local/Temp/AdsLauncherScriptUpdate-20260914-174107，含 manager-tests、ui-tests、main-tests、worker-tests、product-build-final、源码哈希及报告/截图。按用户规则未永久删除或清理。
 - 当前状态：四文件范围实现、产品构建及隔离验证完成，准备提交并创建关联 PR；新版 EXE 打包与真实服务器联调尚未执行。
+- GitHub 交付结果（2026-09-14）：源码提交 61dfc5a 已推送至 origin/feature/sql-script-file-update；PR #16：https://github.com/hjt1314/AdsAutomationLauncher/pull/16，关联 Issue #15，以 feature/batch-publish-progress 为基线，依赖 PR #14，等待审查，未合并。
+- 最终状态：四文件范围实现、产品 Release 构建及隔离验证已完成并建立 PR；主窗 9 项、新窗体 37 项、文件适配器 53 项和原 Worker 4 场景/57 项断言通过，1 项文件符号链接 Fixture 因权限跳过。全部源码与验证哈希已留档，新版 EXE 与真实服务器联调尚未执行。
