@@ -16,7 +16,7 @@ public record RemoteLogBatch(string Id, int ProcessId, string CreatedUtc, string
 public record RemoteLogText(string Text, long FileBytes, bool Truncated, string EncodingName = "UTF-8");
 public record RemoteLogSnapshot(RemoteLogText Output, RemoteLogText Error);
 
-/// <summary>仅按固定指纹连接 SFTP，读取所选 DLL 的启动记录和有界日志末尾；不会启动或停止程序。</summary>
+/// <summary>仅按固定指纹连接 SFTP，读取所选 DLL 的启动记录，支持有界尾读与按字节增量续读；不会启动或停止程序。</summary>
 public sealed class RemoteRuntimeLogReader : IDisposable
 {
     internal const int TailBytes = 256 * 1024;
@@ -137,6 +137,52 @@ public sealed class RemoteRuntimeLogReader : IDisposable
         if (!Client.Exists(path)) return new("", 0, false);
         using var stream = Client.OpenRead(path);
         return ReadTail(stream, fallbackCodePage);
+    }
+
+    internal LocalLogChunk? ReadIncrement(string batchId, string channel, LocalLogCursor? cursor)
+    {
+        if (!IsBatchId(batchId) || channel is not ("stdout" or "stderr"))
+            throw new InvalidOperationException("日志批次或输出通道无效。");
+        _checkedPaths.Clear();
+        var path = _sftpRoot + "/" + batchId + "/" + channel + ".log";
+        CheckPath(path);
+        if (!Client.Exists(path)) return null;
+        using var stream = Client.OpenRead(path);
+        return ReadIncrement(stream, cursor);
+    }
+
+    /// <summary>首次取文件末尾，后续从已落盘的字节位置续读；边界样本变化时建立新段，保留本地旧段。</summary>
+    internal static LocalLogChunk ReadIncrement(Stream stream, LocalLogCursor? cursor)
+    {
+        var length = stream.Length;
+        byte[] ReadAt(long position, int count)
+        {
+            stream.Seek(position, SeekOrigin.Begin);
+            var bytes = new byte[count];
+            var read = 0;
+            while (read < count)
+            {
+                var actual = stream.Read(bytes, read, count - read);
+                if (actual == 0) throw new IOException("日志读取期间文件发生变化，请重新读取。");
+                read += actual;
+            }
+            return bytes;
+        }
+        var reset = cursor != null && (length < cursor.Offset ||
+            !ReadAt(0, cursor.Prefix.Length).AsSpan().SequenceEqual(cursor.Prefix) ||
+            !ReadAt(cursor.Offset - cursor.Anchor.Length, cursor.Anchor.Length).AsSpan().SequenceEqual(cursor.Anchor));
+        var start = reset ? 0 : cursor?.Offset ?? Math.Max(0, length - TailBytes);
+        var count = (int)Math.Min(TailBytes, length - start);
+        var data = ReadAt(start, count);
+        var end = start + count;
+        var next = new LocalLogCursor(reset || cursor == null ? Guid.NewGuid().ToString("N") : cursor.Generation,
+            end, ReadAt(0, (int)Math.Min(64, end)), ReadAt(Math.Max(0, end - 64), (int)Math.Min(64, end)));
+        if (cursor != null && !reset)
+            next = next with { CodePage = cursor.CodePage, Pending = cursor.Pending, SkipFirstLine = cursor.SkipFirstLine };
+        var overlap = Math.Min(data.Length, next.Anchor.Length);
+        if (stream.Length < end || (overlap > 0 && !data.AsSpan(data.Length - overlap).SequenceEqual(next.Anchor.AsSpan(next.Anchor.Length - overlap))))
+            throw new IOException("日志读取期间文件发生变化，本次内容未保存。");
+        return new(next, start, data, length, reset, cursor == null && start > 0);
     }
 
     /// <summary>固定本次读取长度；跨 UTF-8 字符边界时跳过开头残片并等待末尾字符写完整。</summary>
