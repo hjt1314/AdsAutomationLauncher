@@ -21,7 +21,7 @@ public sealed class ScriptUpdatePlan
     }
 }
 
-/// <summary>将明确选择的文件按原字节交给已有静态文件发布链路，不连接数据库或执行所选脚本。</summary>
+/// <summary>校验并上传所选文件；执行入口另在服务器读取独立配置，按确认顺序运行 SQL。</summary>
 public static class RemoteScriptUpdateManager
 {
     /// <summary>多个文件平铺到远端目录，按 Windows 不区分大小写规则拒绝重名，不自动包含相邻文件。</summary>
@@ -107,7 +107,7 @@ public static class RemoteScriptUpdateManager
             };
             var errors = RemotePublishManager.Validate(service);
             if (errors.Count > 0) throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
-            log($"已准备 {plan.Files.Count} 个文件；再次校验后上传，服务器会先备份待覆盖文件。不会执行 SQL。");
+            log($"已准备 {plan.Files.Count} 个文件；再次校验后上传，服务器会先备份待覆盖文件；当前阶段仅更新文件。");
             ValidateSnapshot(plan);
             ValidatePreparedFiles(plan, sourceDirectory);
             publishInvoked = true;
@@ -128,6 +128,81 @@ public static class RemoteScriptUpdateManager
         }
     }
 
+    /// <summary>
+    /// 先检查服务器独立配置，再上传并执行本批次 payload 中明确选中的 SQL；
+    /// 上传失败或待确认时不发送 SQL，执行结果未知时保留记录并禁止自动重试。
+    /// </summary>
+    public static RemoteSqlExecutionResult UpdateAndExecute(ScriptUpdatePlan plan,
+        IReadOnlyList<string> orderedSqlPaths, RemotePublishSettings settings, string configurationPath,
+        string workDirectory, Func<string, bool> trustHost, Action<string> log)
+    {
+        var executionInvoked = false;
+        try
+        {
+            ArgumentNullException.ThrowIfNull(plan);
+            ArgumentNullException.ThrowIfNull(orderedSqlPaths);
+            ArgumentNullException.ThrowIfNull(settings);
+            ArgumentNullException.ThrowIfNull(trustHost);
+            ArgumentNullException.ThrowIfNull(log);
+            var publish = settings.Copy();
+            ValidateOutputDirectory(plan, NormalizePath(workDirectory));
+            ValidateSnapshot(plan);
+            var selected = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var relativePath in orderedSqlPaths)
+            {
+                if (string.IsNullOrWhiteSpace(relativePath) || !IsSafeRelativePath(relativePath) ||
+                    !relativePath.EndsWith(".sql", StringComparison.OrdinalIgnoreCase) ||
+                    !plan.Files.Any(file => file.RelativePath.Equals(relativePath, StringComparison.Ordinal)) ||
+                    !selected.Add(relativePath.Replace('\\', '/')))
+                    throw new InvalidOperationException("执行清单必须是所选文件中不重复的 SQL 文件，请重新核对执行顺序。");
+            }
+            if (selected.Count == 0) throw new InvalidOperationException("请至少勾选一个要执行的 SQL 文件。");
+            var configuration = NormalizePath(configurationPath);
+            var target = NormalizePath(publish.RemoteDirectory);
+            if (target.StartsWith(@"\\", StringComparison.Ordinal) || configuration.StartsWith(@"\\", StringComparison.Ordinal) ||
+                Path.GetDirectoryName(target) is not string parent)
+                throw new InvalidOperationException("服务器目录和配置文件须使用带盘符的普通完整路径，目标不能是磁盘根目录。");
+            var stage = Path.Combine(parent, "." + Path.GetFileName(target) + ".ads-publish");
+            // 独立配置必须在整棵更新目录之外，防止文件包替换配置或其祖先目录。
+            if (PathsOverlap(configuration, target) || PathsOverlap(configuration, stage))
+                throw new InvalidOperationException("服务器独立配置文件必须放在脚本更新目录及其暂存目录之外，避免上传覆盖连接配置。");
+            if (RemoteSqlExecutionManager.LoadPending(workDirectory).Count > 0)
+                throw new InvalidOperationException("存在 SQL 执行结果待确认的记录，请先查询原任务或核查后解除限制。");
+
+            var preflight = RemoteSqlExecutionManager.Preflight(publish, configuration, trustHost, log);
+            if (!preflight.Success || preflight.Pending) return preflight;
+            if (preflight.ConfigurationHash.Length != 64 || !preflight.ConfigurationHash.All(Uri.IsHexDigit) ||
+                string.IsNullOrWhiteSpace(preflight.HostKeyFingerprint))
+                throw new InvalidOperationException("服务器预检未返回有效的配置校验值或主机指纹，本次未上传或执行 SQL。");
+            publish.HostKeyFingerprint = preflight.HostKeyFingerprint;
+            var upload = Update(plan, publish, workDirectory, trustHost, log);
+            if (!upload.Success || upload.Pending)
+                return new RemoteSqlExecutionResult
+                {
+                    Success = false, Pending = upload.Pending, RemoteRunDirectory = upload.RemoteRunDirectory,
+                    Message = (upload.Pending ? "文件更新结果待确认；本次尚未发送 SQL 执行请求。" : "文件更新失败；本次未执行 SQL。") + upload.Message,
+                    Files = orderedSqlPaths.Select(path => new RemoteSqlExecutionFileResult
+                        { RelativePath = path, State = "NotStarted", Message = "未发送 SQL 执行请求" }).ToList()
+                };
+            log("文件更新已确认成功，开始执行本批次已校验的 SQL 副本。");
+            executionInvoked = true;
+            return RemoteSqlExecutionManager.Execute(plan, orderedSqlPaths, publish, upload.RemoteRunDirectory,
+                configuration, workDirectory, trustHost, log, preflight.ConfigurationHash);
+        }
+        catch (Exception ex)
+        {
+            return new RemoteSqlExecutionResult
+            {
+                Success = false, Pending = executionInvoked,
+                Message = executionInvoked
+                    ? "SQL 执行结果待确认，请查询原任务，勿重复执行：" + ex.Message
+                    : "本次未发送 SQL 执行请求：" + ex.Message
+            };
+        }
+    }
+
+    private static bool PathsOverlap(string first, string second)
+        => first.Equals(second, StringComparison.OrdinalIgnoreCase) || IsInside(first, second) || IsInside(second, first);
     private static IEnumerable<ScriptUpdateFile> OrderFiles(IEnumerable<ScriptUpdateFile> files)
         => files.OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase)
             .ThenBy(file => file.RelativePath, StringComparer.Ordinal);
