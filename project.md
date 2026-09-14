@@ -302,3 +302,6 @@
 - Git Diff 摘要：RemoteLogsForm.cs 增加采集/本地查询分离、分页、搜索与补读队列；RemoteRuntimeLogReader.cs 增加有界增量读取并保留原接口；LocalRuntimeLogStore.cs 新增本地持久化与查询；project.md 仅追加。严格 UTF-8、替代字符与 git diff --check 检查通过。
 - 验证产物保留：C:/Users/EDY/AppData/Local/Temp/AdsLauncherLocalLogs-20260914-154444，包含独立 build、tests、perf-review、失败恢复样本、报告和截图；按用户规则未执行永久删除或清理。
 - 当前状态：源码、隔离验证和性能核对完成，准备按项目工作流提交并创建关联 PR；真实服务器联调及新版 EXE 打包尚未执行。
+- GitHub 交付结果（2026-09-14）：源码提交 ac3952b 已推送至 origin/feature/local-runtime-log-cache；PR #12：https://github.com/hjt1314/AdsAutomationLauncher/pull/12，关联 Issue #11，以 fix/remote-start-if-stopped 为基线，依赖 PR #10，等待审查，未合并。
+- 推送审批记录：首次组合推送/PR命令因目的地信任依据不足被自动审批拒绝，命令未执行。随后只读验证当前登录用户 hjt1314 与仓库所有者一致，仓库 PRIVATE、非 fork、账号 ADMIN，远端基线与 73ebdd5 一致；补充证据后推送与 PR 创建获准并完成。
+- 最终状态：四文件范围的功能源码与项目记录已交付 PR；34 个日志场景和 65 项窗体检查通过，工作仅涉及日志功能。新版 EXE 和真实服务器联调仍未执行。
