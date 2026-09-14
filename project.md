@@ -325,3 +325,34 @@
 - 当前状态：确认范围内的功能及本地验证已完成，准备提交并创建关联 PR；本次不包含新版 EXE 交付或真实服务器发布。
 - GitHub 交付结果（2026-09-14）：源码提交 d168a02 已推送至 origin/feature/batch-publish-progress；PR #14：https://github.com/hjt1314/AdsAutomationLauncher/pull/14，关联 Issue #13，以 feature/local-runtime-log-cache 为基线，依赖 PR #12，等待审查，未合并。
 - 最终状态：四文件范围实现、产品构建及隔离验证完成，GitHub PR 已建立；新版 EXE 打包和真实服务器联调仍未执行。验证产物与历史文件均保留。
+
+### 2026-09-14 SQL 脚本文件与目录的服务器更新入口
+- 修改时间：2026-09-14 17:58 +08:00。用户已确认先前列出的四文件范围，并明确只上传更新服务器上的 SQL 文件，不执行 SQL。
+- 修改文件：MainForm.cs、project.md；新增 RemoteScriptUpdateForm.cs、Services/RemoteScriptUpdateManager.cs。
+- 修改原因：需要在统一位置手动选择本地 SQL 文件或整个文件夹，预览后一次更新到指定服务器目录，避免逐个手工上传。
+- 窗口与操作：工具栏增加“SQL 脚本更新”，读取已有 SFTP 方案，选择多个文件或整个文件夹，填写 Windows 目标目录及可编辑的 SFTP 父目录映射；显示文件数量、大小、原路径和服务器路径，更新前确认连接、目录、数量及覆盖前备份。文件夹包含全部配套文件并保留内部相对目录，不额外增加所选根目录名，空目录不上传；多文件平铺到目标目录并拒绝大小写重名，原父目录的其他文件不会入包。
+- 文件完整性：预览保存只读文件清单与 SHA256；更新前及复制后复核来源内容、目录清单和暂存副本，变化时提示重新选择。复制保持原始字节与编码，读取期间保持只读共享句柄；拒绝源文件/目录及祖先重解析点、路径越界、设备名称、相对路径和工作目录位于来源内部。每次在当前用户 LocalAppData/AdsAutomationLauncher/ScriptUpdates 的独立 Guid 批次下保留 source 与 packages，无自动清理。
+- 上传与保护：临时 ServiceConfig 明确使用 StaticFiles、关闭源码构建及默认/自定义过滤，并清空应用启动、进程身份和健康检查字段；复用原 RemotePublishManager 的 SSH/SFTP、指纹验证、校验、目录锁、覆盖前备份与失败恢复。原服务配置和 SFTP 方案不被该入口保存或覆盖；首次新指纹由用户确认，只记入当前窗口会话。窗口实际可编辑并展示目标父目录的 SFTP 映射，换目标后提示核对。
+- 状态与交互：文件预览在后台执行，取消和版本号防旧结果覆盖；更新期间锁定来源/目标及关闭入口，显示持续日志。成功、失败和结果待确认分开；本地准备失败明确未开始上传，调用远端执行器后意外异常按 Pending 处理且不自动重试。待确认时需手工核查并明确解除限制，历史记录仍保留。同一个模态窗口跨关闭重开保留选择、日志与待确认状态。管理连接异常在窗口内提示。
+- 与现有任务兼容：发布/重启任务尚未结束或存在未核查 Pending 时，脚本入口提示先处理；脚本更新 Pending 反向阻止创建新的发布/重启任务，避免绕过未知结果保护。保留现有批量发布队列、SFTP 分组、运行日志、配置结构、依赖版本和构建设置。
+- 验证结果：最终产品 Release 构建 0 警告、0 错误，输出隔离至 product-build-final。53 项适配器检查、37 项新窗体检查、9 项主窗入口/状态保护检查通过。适配器测试直接使用真实 UpdateManager 产 ZIP 和现有路径/参数校验，远端 Publish 使用无网络替身；覆盖单/多文件、目录/附件/编码、同名碰撞、源或清单变化、复制期间变化、真实目录联接点、错误与 Pending 不重试。窗体验证覆盖映射、预览取消及新旧结果、成功/失败/Pending/异常、核查确认、运行时关闭保护及重复模态打开。默认 1000×680 客户区、最小 800×600 窗口及主窗口截图已目视核对，文件清单和底部按钮可见。
+- 原执行器验证：从当前源码原样提取 PathHelpers、RemoteProcessLogging.Script、WorkerScript，在 Windows PowerShell 5.1.22621.4391 下执行 Backend=false，4 个场景、57 项断言通过。验证 UTF-8 BOM/GBK/UTF-16 SQL、多层目录及配套文件原字节、旧文件备份、未选文件保持、上传 PS1/BAT 内容仅复制未执行、包/文件哈希失败不更新，以及实际文件占用后旧文件恢复、新文件移入 failed-files 保留。产品脚本无测试适配；前两轮仅修正 Fixture ZIP 分隔符和 JSON 数组计数，全部旧测试产物保留。
+- 验证限制：普通文件符号链接 Fixture 因当前 Windows 账号无创建权限跳过 1 项；根/祖先/后代/输出目录联接点均已实测拒绝。新窗体的上传、文件选择和系统确认框按隔离测试替身验证；主窗测试副本使用空服务列表、阻断定时查询并记录提示框调用。未读写真实配置文件、连接真实 SSH/SFTP、执行数据库 SQL、启停业务进程或打包交付 EXE，不将本地 Worker 场景表述为真实服务器联调。
+- 可追溯基线：f26e759，起始 feature/batch-publish-progress 工作区干净，与刚完成的批量发布记录一致；未覆盖或混入其他任务的未提交改动。修改前备份：backups/before-sql-script-update-20260914-174107.zip。Issue #15；独立分支 feature/sql-script-file-update，PR 以 feature/batch-publish-progress 为基线，依赖 PR #14。
+- Git Diff 摘要：MainForm.cs +30/-1；RemoteScriptUpdateForm.cs 新增 410 行；RemoteScriptUpdateManager.cs 新增 320 行；project.md 仅追加。严格 UTF-8、替代字符、CRLF 末尾和差异空白检查通过；四文件范围外无修改。
+- 验证产物保留：C:/Users/EDY/AppData/Local/Temp/AdsLauncherScriptUpdate-20260914-174107，含 manager-tests、ui-tests、main-tests、worker-tests、product-build-final、源码哈希及报告/截图。按用户规则未永久删除或清理。
+- 当前状态：四文件范围实现、产品构建及隔离验证完成，准备提交并创建关联 PR；新版 EXE 打包与真实服务器联调尚未执行。
+- GitHub 交付结果（2026-09-14）：源码提交 61dfc5a 已推送至 origin/feature/sql-script-file-update；PR #16：https://github.com/hjt1314/AdsAutomationLauncher/pull/16，关联 Issue #15，以 feature/batch-publish-progress 为基线，依赖 PR #14，等待审查，未合并。
+- 最终状态：四文件范围实现、产品 Release 构建及隔离验证已完成并建立 PR；主窗 9 项、新窗体 37 项、文件适配器 53 项和原 Worker 4 场景/57 项断言通过，1 项文件符号链接 Fixture 因权限跳过。全部源码与验证哈希已留档，新版 EXE 与真实服务器联调尚未执行。
+
+### 2026-09-14 最新版 EXE 桌面交付及默认打包规则
+- 用户授权：用户明确要求“打包一个最新的给我”，随后补充“每次改动默认打包最新的到桌面”。
+- 后续默认规则：本项目每次程序代码改动完成且相关验证通过后，自动生成 Windows x64 自包含单文件 EXE 并复制到系统桌面，无需再次询问是否打包。桌面文件名使用 AdsAutomationLauncher-yyyyMMdd-HHmmss.exe，保留旧版，避免覆盖；仅追加文档记录不会重复触发打包。代码修改确认、Git 流程与真实服务器操作的授权边界保持原规则。
+- 修改时间：2026-09-14 18:33 +08:00；修改范围仅新增交付 EXE、桌面副本并追加 project.md，无业务源码、配置或依赖变化。
+- 最新基线核对：本次打包前 HEAD 为 40ac8aa、分支 feature/sql-script-file-update，工作区干净；最新 project.md 已记录 SQL 脚本文件更新（源码 61dfc5a、PR #16），与代码一致。用户要求最新版本，因此包内包含该功能及此前批量发布、后台进度、成功自动关闭和运行日志功能，没有退回旧分支。
+- 交付文件：releases/20260914-183050-batch-publish/AdsAutomationLauncher.exe；桌面副本 C:/Users/EDY/Desktop/AdsAutomationLauncher-20260914-183050.exe。两个路径均为新文件，原发布目录和桌面旧文件保留。
+- 打包验证：dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true 成功，独立中间输出 C:/Users/EDY/AppData/Local/Temp/AdsLauncherPackage-20260914-183050；EXE 为 122055544 字节，发布目录仅包含一个 EXE。桌面副本与源文件 SHA256 均为 1CB2F654CF094AA92C4D9E76784057EDC36E4C11F73059A26DB4360068C3F302。
+- 验证边界：本轮重新执行了单文件打包和交付哈希校验，未重新运行前两项功能的业务/窗体测试，不将历史检查表述为本轮重跑；未启动读取真实配置的 EXE，未连接或启停真实服务器，未执行 SQL。
+- 可追溯：追加前项目记录备份为 backups/project-before-desktop-package-20260914-183257.md；源码基线 40ac8aa、前序源码 61dfc5a/d168a02 均保留。沿用当前功能分支及 Issue #15、PR #16 记录本次最新版本交付，不改写历史。
+- Git Diff 摘要：仅追加本条中文项目记录，EXE 根据已有忽略规则保留本地；严格 UTF-8、替代字符与 git diff --check 检查通过。临时输出均保留，没有永久删除或清理。
+- 当前状态：最新版已打包并交付桌面；以后程序改动完成默认打包到桌面的流程已记录。真实服务器联调边界不变。

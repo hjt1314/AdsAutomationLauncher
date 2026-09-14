@@ -4,7 +4,7 @@ using AdsAutomationLauncher.Services;
 namespace AdsAutomationLauncher;
 
 /// <summary>
-/// 主窗体：按 SFTP 连接分组展示服务，提供远程发布、重启和运行日志入口，
+/// 主窗体：按 SFTP 连接分组展示服务，提供远程发布、重启、运行日志和 SQL 文件更新入口，
 /// 定时刷新运行状态（未运行 / 运行中 / 多开）。
 /// </summary>
 public class MainForm : Form
@@ -28,6 +28,7 @@ public class MainForm : Form
     private ToolStripLabel _taskSummary = null!;
     private bool _schedulingPublishTasks;
     private bool _exitAfterPublishTasks;
+    private RemoteScriptUpdateForm? _scriptUpdateForm;
     private const int MaximumPublishTasks = 2;
 
     private sealed class PublishTaskState
@@ -54,6 +55,7 @@ public class MainForm : Form
         BuildUi();
         RefreshGrid();
         StartRefreshTimer();
+        Disposed += (_, _) => _scriptUpdateForm?.Dispose();
     }
 
     private void ShowSftpProfiles()
@@ -64,6 +66,27 @@ public class MainForm : Form
             manager.ShowDialog(this);
         }
         catch (Exception ex) { MessageBox.Show(this, "SFTP 配置读取失败：" + ex.Message, "SFTP 配置", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+    }
+
+    private void ShowScriptUpdate()
+    {
+        if (_publishTasks.Any(task => !task.Finished))
+        {
+            MessageBox.Show(this, "请先等待发布和重启任务结束，再更新 SQL 脚本文件。", "任务进行中", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        if (_publishTasks.Any(task => task.Pending && !task.PendingAcknowledged))
+        {
+            MessageBox.Show(this, "有发布任务结果待确认，请先从任务菜单核查服务器结果并解除等待限制。", "结果待确认", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        try
+        {
+            // 保留同一窗口的选择和待确认结果，关闭后重开不会绕过未知结果保护。
+            if (_scriptUpdateForm == null || _scriptUpdateForm.IsDisposed) _scriptUpdateForm = new RemoteScriptUpdateForm();
+            _scriptUpdateForm.ShowDialog(this);
+        }
+        catch (Exception ex) { MessageBox.Show(this, "脚本更新窗口打开失败：" + ex.Message, "SQL 脚本更新", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
     }
 
     // ---------- UI ----------
@@ -79,6 +102,7 @@ public class MainForm : Form
         // 工具栏
         _toolbar = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden };
         _toolbar.Items.Add(new ToolStripButton("SFTP 配置", null, (_, _) => ShowSftpProfiles()));
+        _toolbar.Items.Add(new ToolStripButton("SQL 脚本更新", null, (_, _) => ShowScriptUpdate()));
         _toolbar.Items.Add(new ToolStripSeparator());
         _toolbar.Items.Add(new ToolStripButton("➕ 添加服务", null, (_, _) => AddService()));
         _toolbar.Items.Add(new ToolStripButton("✏️ 编辑服务", null, (_, _) => EditService()));
@@ -1471,6 +1495,11 @@ public class MainForm : Form
     private bool TryQueuePublish(ServiceConfig service, bool restartOnly, out string error)
     {
         error = "";
+        if (_scriptUpdateForm?.HasPendingResult == true)
+        {
+            error = "SQL 脚本更新结果待确认，请先打开“SQL 脚本更新”核查服务器结果并解除等待限制。";
+            return false;
+        }
         try
         {
             if (_publishTasks.Any(task => task.Snapshot.Id == service.Id && !task.Finished))
