@@ -20,6 +20,33 @@ public class MainForm : Form
     private readonly Dictionary<string, (string Key, RemoteRuntimeStatus Status)> _remoteStatuses = new();
     private bool _remoteStatusBusy;
     private DateTime _nextRemoteStatusCheck = DateTime.MinValue;
+    private readonly HashSet<string> _checkedServices = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<PublishTaskState> _publishTasks = new();
+    private readonly SemaphoreSlim _hostTrustGate = new(1, 1);
+    private ToolStripButton _publishSelectedButton = null!;
+    private ToolStripDropDownButton _tasksButton = null!;
+    private ToolStripLabel _taskSummary = null!;
+    private bool _schedulingPublishTasks;
+    private bool _exitAfterPublishTasks;
+    private const int MaximumPublishTasks = 2;
+
+    private sealed class PublishTaskState
+    {
+        public required ServiceConfig Snapshot { get; init; }
+        public required string PackageDirectory { get; init; }
+        public required bool RestartOnly { get; init; }
+        public required PublishProgressForm Form { get; set; }
+        public List<string> Log { get; } = new();
+        public string Operation => RestartOnly ? "重启" : "发布";
+        public string Status { get; set; } = "排队中";
+        public string Message { get; set; } = "";
+        public bool Running { get; set; }
+        public bool Finished { get; set; }
+        public bool Success { get; set; }
+        public bool Pending { get; set; }
+        public bool HasWarning { get; set; }
+        public bool PendingAcknowledged { get; set; }
+    }
 
     public MainForm()
     {
@@ -75,30 +102,35 @@ public class MainForm : Form
             ReadOnly = true,
             RowHeadersVisible = false,
             SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-            MultiSelect = false,
+            MultiSelect = true,
             BackgroundColor = SystemColors.Window,
             BorderStyle = BorderStyle.None,
             AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
         };
 
+        _grid.Columns.Add(new DataGridViewCheckBoxColumn
+        {
+            Name = "colSelected", HeaderText = "选择", Width = 48,
+            AutoSizeMode = DataGridViewAutoSizeColumnMode.None, ReadOnly = true,
+        });
         _grid.Columns.Add(new DataGridViewTextBoxColumn
         {
             Name = "colName",
-            HeaderText = "服务名",
+            HeaderText = "服务名", MinimumWidth = 120,
             FillWeight = 18,
             ReadOnly = true,
         });
         _grid.Columns.Add(new DataGridViewTextBoxColumn
         {
             Name = "colDir",
-            HeaderText = "工作目录",
+            HeaderText = "工作目录", MinimumWidth = 120,
             FillWeight = 28,
             ReadOnly = true,
         });
         _grid.Columns.Add(new DataGridViewTextBoxColumn
         {
             Name = "colCmd",
-            HeaderText = "命令",
+            HeaderText = "命令", MinimumWidth = 140,
             FillWeight = 32,
             ReadOnly = true,
         });
@@ -111,11 +143,11 @@ public class MainForm : Form
         });
         _grid.Columns.Add(new DataGridViewTextBoxColumn
         {
-            Name = "colPublishKind", HeaderText = "发布类型", FillWeight = 10, ReadOnly = true,
+            Name = "colPublishKind", HeaderText = "发布类型", MinimumWidth = 66, FillWeight = 10, ReadOnly = true,
         });
         _grid.Columns.Add(new DataGridViewButtonColumn
         {
-            Name = "colPublish", HeaderText = "远程发布", Text = "↑ 发布",
+            Name = "colPublish", HeaderText = "远程发布", Text = "↑ 发布", MinimumWidth = 75,
             UseColumnTextForButtonValue = true, FillWeight = 10,
         });
         _grid.Columns.Add(new DataGridViewButtonColumn
@@ -128,7 +160,40 @@ public class MainForm : Form
             Name = "colLogs", HeaderText = "远程日志", Text = "运行日志",
             UseColumnTextForButtonValue = true, MinimumWidth = 85, FillWeight = 10,
         });
+        _grid.Columns.Add(new DataGridViewButtonColumn
+        {
+            Name = "colTask", HeaderText = "任务状态", MinimumWidth = 100, FillWeight = 12,
+            UseColumnTextForButtonValue = false, ReadOnly = true,
+        });
+        _grid.Columns["colTask"]!.DisplayIndex = 2;
+        _grid.Columns["colSelected"]!.Frozen = true;
+        _grid.Columns["colName"]!.Frozen = true;
+        _grid.RowTemplate.Height = 32;
+        _grid.ColumnHeadersHeight = 34;
         _grid.CellClick += OnGridCellClick;
+        _grid.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode != Keys.Space || _grid.CurrentRow?.Tag is not ServiceConfig service) return;
+            TogglePublishSelection(service);
+            e.Handled = e.SuppressKeyPress = true;
+        };
+
+        var publishToolbar = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden, Dock = DockStyle.Top };
+        _publishSelectedButton = new ToolStripButton("发布已选（0）", null, (_, _) => PublishSelectedServices()) { Enabled = false };
+        publishToolbar.Items.Add(_publishSelectedButton);
+        publishToolbar.Items.Add(new ToolStripButton("全选当前页", null, (_, _) =>
+        {
+            foreach (DataGridViewRow row in _grid.Rows)
+                if (row.Tag is ServiceConfig service) _checkedServices.Add(service.Id);
+            RefreshPublishSelection();
+        }));
+        publishToolbar.Items.Add(new ToolStripButton("清空选择", null, (_, _) => { _checkedServices.Clear(); RefreshPublishSelection(); }));
+        publishToolbar.Items.Add(new ToolStripSeparator());
+        _tasksButton = new ToolStripDropDownButton("任务（0）");
+        _tasksButton.DropDownOpening += (_, _) => BuildPublishTaskMenu();
+        publishToolbar.Items.Add(_tasksButton);
+        _taskSummary = new ToolStripLabel("勾选服务后批量发布 · 最多同时执行 2 个") { ForeColor = SystemColors.GrayText };
+        publishToolbar.Items.Add(_taskSummary);
 
         // 状态栏
         var statusStrip = new StatusStrip();
@@ -141,6 +206,7 @@ public class MainForm : Form
             if (!_rebuildingTabs) RefreshVisibleServices();
         };
         Controls.Add(_serviceTabs);
+        Controls.Add(publishToolbar);
         Controls.Add(_toolbar);
         Controls.Add(statusStrip);
 
@@ -224,11 +290,12 @@ public class MainForm : Form
         _grid.Rows.Clear();
         foreach (var svc in _services.Where(service => group == null || GetSftpGroup(service) == group))
         {
-            var idx = _grid.Rows.Add(
-                svc.Name,
-                svc.WorkingDirectory,
-                svc.Command,
-                ServerStatus(svc).Text);
+            var idx = _grid.Rows.Add();
+            _grid.Rows[idx].Cells["colSelected"].Value = _checkedServices.Contains(svc.Id);
+            _grid.Rows[idx].Cells["colName"].Value = svc.Name;
+            _grid.Rows[idx].Cells["colDir"].Value = svc.WorkingDirectory;
+            _grid.Rows[idx].Cells["colCmd"].Value = svc.Command;
+            _grid.Rows[idx].Cells["colStatus"].Value = ServerStatus(svc).Text;
             _grid.Rows[idx].Tag = svc;
             _grid.Rows[idx].Cells["colPublishKind"].Value = svc.Publish?.Kind == PublishKind.StaticFiles ? "前端" : ".NET";
             _grid.Rows[idx].Cells["colPublish"].ToolTipText = $"{svc.Publish?.Host} → {svc.Publish?.RemoteDirectory}";
@@ -251,6 +318,8 @@ public class MainForm : Form
             _grid.CurrentCell = selectedRow.Cells[0];
             selectedRow.Selected = true;
         }
+        RefreshPublishSelection();
+        RefreshPublishTaskState();
         _statusLabel.Text = $"当前 {_grid.Rows.Count} / 全部 {_services.Count} 个服务  |  服务器状态每 10 秒检查  |  配置文件：{ConfigStore.ConfigPath}";
     }
 
@@ -297,6 +366,13 @@ public class MainForm : Form
         if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
         var selected = GetServiceForRow(e.RowIndex);
         var columnName = _grid.Columns[e.ColumnIndex].Name;
+        if (columnName == "colSelected") { if (selected != null) TogglePublishSelection(selected); return; }
+        if (columnName == "colTask")
+        {
+            var task = _publishTasks.LastOrDefault(item => item.Snapshot.Id == selected?.Id);
+            if (task != null) ShowPublishTask(task);
+            return;
+        }
         if (columnName == "colLogs") { if (selected != null) ShowRuntimeLogs(selected); return; }
         if (columnName == "colRestartRemote")
         {
@@ -334,6 +410,8 @@ public class MainForm : Form
         var svc = GetServiceForRow(idx);
         if (svc == null) return;
 
+        if (IsPublishing(svc)) return;
+
         // 完整携带原配置（含本地源码目录、项目路径、跳过规则等），编辑时才能看到/保留
         var form = new ServiceEditForm(new ServiceConfig
         {
@@ -362,6 +440,8 @@ public class MainForm : Form
         var idx = _grid.CurrentRow.Index;
         var svc = GetServiceForRow(idx);
         if (svc == null) return;
+
+        if (IsPublishing(svc)) return;
 
         var confirm = MessageBox.Show(
             this,
@@ -1214,6 +1294,11 @@ public class MainForm : Form
     /// <summary>从 JSON 文件导入配置（替换当前配置）。</summary>
     private void ImportConfig()
     {
+        if (_publishTasks.Any(task => !task.Finished))
+        {
+            MessageBox.Show(this, "仍有任务执行或排队，请全部结束后再导入配置。", "任务进行中", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
         using var ofd = new OpenFileDialog
         {
             Title = "导入配置",
@@ -1289,13 +1374,13 @@ public class MainForm : Form
         finally { _remoteStatusBusy = false; _nextRemoteStatusCheck = DateTime.UtcNow.AddSeconds(10); }
     }
 
-    private void SavePublishedProcess(ServiceConfig service, RemotePublishSettings published, RemotePublishResult outcome, TextBox log)
+    private bool SavePublishedProcess(ServiceConfig service, RemotePublishSettings published, RemotePublishResult outcome, Action<string> log)
     {
         var updated = service.Publish.Copy();
         if (!RemoteRuntimeMonitor.ApplyPublishedProcess(updated, published, outcome))
         {
-            log.AppendText("远程操作成功，但未获得可回写的进程身份或配置已变更；请在服务器状态中确认。" + Environment.NewLine);
-            return;
+            log("远程操作成功，但未获得可回写的进程身份或配置已变更；请在服务器状态中确认。" + Environment.NewLine);
+            return false;
         }
         try
         {
@@ -1308,11 +1393,13 @@ public class MainForm : Form
             service.Publish = updated;
             try { ConfigStore.Save(_services); }
             catch { service.Publish = previous; throw; }
-            log.AppendText("已自动保存服务器进程：PID " + updated.InitialProcessId + "；创建时间 " + updated.InitialProcessCreatedUtc + "。后续发布将使用此记录。" + Environment.NewLine);
+            log("已自动保存服务器进程：PID " + updated.InitialProcessId + "；创建时间 " + updated.InitialProcessCreatedUtc + "。后续发布将使用此记录。");
+            return true;
         }
         catch (Exception ex)
         {
-            log.AppendText("服务器操作已成功，但新进程信息保存失败：" + ex.Message + "；PID " + outcome.ApplicationPid + Environment.NewLine);
+            log("服务器操作已成功，但新进程信息保存失败：" + ex.Message + "；PID " + outcome.ApplicationPid);
+            return false;
         }
     }
 
@@ -1329,91 +1416,364 @@ public class MainForm : Form
         }
     }
 
+    private void TogglePublishSelection(ServiceConfig service)
+    {
+        if (!_checkedServices.Remove(service.Id)) _checkedServices.Add(service.Id);
+        RefreshPublishSelection();
+    }
+
+    private void RefreshPublishSelection()
+    {
+        _checkedServices.IntersectWith(_services.Select(service => service.Id));
+        foreach (DataGridViewRow row in _grid.Rows)
+            if (row.Tag is ServiceConfig service) row.Cells["colSelected"].Value = _checkedServices.Contains(service.Id);
+        _publishSelectedButton.Text = $"发布已选（{_checkedServices.Count}）";
+        _publishSelectedButton.Enabled = _checkedServices.Count > 0;
+    }
+
+    private bool IsPublishing(ServiceConfig service)
+    {
+        var task = _publishTasks.LastOrDefault(item => item.Snapshot.Id == service.Id && !item.Finished);
+        if (task == null) return false;
+        ShowPublishTask(task);
+        MessageBox.Show(this, $"「{service.Name}」正在执行或排队，请结束后再编辑、删除。", "任务进行中", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        return true;
+    }
+
+    private void PublishSelectedServices()
+    {
+        var selected = _services.Where(service => _checkedServices.Contains(service.Id)).ToArray();
+        var errors = new List<string>();
+        foreach (var service in selected)
+        {
+            if (TryQueuePublish(service, false, out var error)) _checkedServices.Remove(service.Id);
+            else if (!string.IsNullOrEmpty(error)) errors.Add($"{service.Name}：{error}");
+        }
+        RefreshPublishSelection();
+        SchedulePublishTasks();
+        if (errors.Count > 0)
+            MessageBox.Show(this, string.Join("\n\n", errors), "部分服务未加入队列", MessageBoxButtons.OK, MessageBoxIcon.Information);
+    }
+
     private void PublishService(ServiceConfig svc, bool restartOnly = false)
     {
-        var operation = restartOnly ? "重启" : "发布";
-        var errors = RemotePublishManager.Validate(svc, restartOnly: restartOnly);
-        if (errors.Count > 0)
+        var existing = _publishTasks.LastOrDefault(task => task.Snapshot.Id == svc.Id && !task.Finished);
+        if (existing != null) { ShowPublishTask(existing); return; }
+        if (!TryQueuePublish(svc, restartOnly, out var error))
         {
-            MessageBox.Show(this, string.Join(Environment.NewLine, errors) + "\n\n请在“编辑服务”的远程连接和发布设置中完善配置。",
-                $"{operation}配置未完成", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, error, "未创建任务", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
-        var snapshot = System.Text.Json.JsonSerializer.Deserialize<ServiceConfig>(
-            System.Text.Json.JsonSerializer.Serialize(svc))!;
-        var settings = AppSettingsStore.Load();
-        var packageDirectory = string.IsNullOrWhiteSpace(settings.PackageOutputDir)
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AdsAutomationLauncher", "Packages")
-            : settings.PackageOutputDir;
-        using var progressForm = new Form
+        ShowPublishTask(_publishTasks[^1]);
+        SchedulePublishTasks();
+    }
+
+    private bool TryQueuePublish(ServiceConfig service, bool restartOnly, out string error)
+    {
+        error = "";
+        try
         {
-            Text = $"{operation}「{svc.Name}」",
-            Size = new Size(900, 540),
-            StartPosition = FormStartPosition.CenterParent,
-            MinimizeBox = false,
-            ShowInTaskbar = false,
-        };
-        var targetLabel = new Label
-        {
-            Dock = DockStyle.Top, Height = 64, Padding = new Padding(12, 8, 12, 4),
-            Text = $"{(snapshot.Publish.Kind == PublishKind.StaticFiles ? "前端静态文件" : ".NET 后端")}  |  {snapshot.Publish.Host}:{snapshot.Publish.Port}\n" +
-                (restartOnly ? $"服务器现有文件：{snapshot.Publish.RemoteDirectory}  |  {snapshot.Publish.DllPath}" :
-                $"{(snapshot.Publish.BuildBeforePublish ? "源码构建：" + snapshot.LocalSourceDir : "已有文件：" + snapshot.Publish.LocalDirectory)}  →  {snapshot.Publish.RemoteDirectory}"),
-        };
-        var logBox = new TextBox
-        {
-            Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Both,
-            WordWrap = false, Font = new Font("Microsoft YaHei UI", 9F),
-        };
-        var close = new Button { Text = operation + "中…", Dock = DockStyle.Bottom, Height = 38, Enabled = false };
-        var finished = false;
-        close.Click += (_, _) => progressForm.Close();
-        progressForm.FormClosing += (_, e) => { if (!finished) e.Cancel = true; };
-        progressForm.Controls.Add(logBox);
-        progressForm.Controls.Add(targetLabel);
-        progressForm.Controls.Add(close);
-        var progress = new Progress<string>(message =>
-        {
-            if (!logBox.IsDisposed) logBox.AppendText(message + Environment.NewLine);
-        });
-        bool TrustHost(string fingerprint)
-        {
-            if (progressForm.InvokeRequired) return (bool)progressForm.Invoke(() => TrustHost(fingerprint));
-            if (MessageBox.Show(progressForm, $"首次连接 {snapshot.Publish.Host}:{snapshot.Publish.Port}\n服务器指纹：\n{fingerprint}\n\n请与服务器提供的指纹核对。信任并保存？",
-                "确认服务器身份", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return false;
-            svc.Publish.HostKeyFingerprint = fingerprint;
-            ConfigStore.Save(_services);
+            if (_publishTasks.Any(task => task.Snapshot.Id == service.Id && !task.Finished))
+            {
+                error = "已有执行或排队中的任务，可在任务菜单查看。";
+                return false;
+            }
+            var errors = RemotePublishManager.Validate(service, restartOnly: restartOnly);
+            if (errors.Count > 0) { error = string.Join("\n", errors); return false; }
+            var snapshot = System.Text.Json.JsonSerializer.Deserialize<ServiceConfig>(
+                System.Text.Json.JsonSerializer.Serialize(service))!;
+            if (_publishTasks.Any(task => task.Pending && !task.PendingAcknowledged && RemoteTargetsOverlap(task.Snapshot, snapshot)))
+            {
+                error = "同一服务器目标存在结果待确认的任务，请先在任务菜单核查并确认上次结果。";
+                return false;
+            }
+            var settings = AppSettingsStore.Load();
+            var packageDirectory = string.IsNullOrWhiteSpace(settings.PackageOutputDir)
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AdsAutomationLauncher", "Packages")
+                : settings.PackageOutputDir;
+            var task = new PublishTaskState
+            {
+                Snapshot = snapshot, PackageDirectory = packageDirectory, RestartOnly = restartOnly,
+                Form = new PublishProgressForm(snapshot.Name, restartOnly ? "重启" : "发布", PublishTargetDescription(snapshot, restartOnly)),
+            };
+            AttachPublishForm(task);
+            _publishTasks.Add(task);
+            AddPublishLog(task, "任务已加入队列，等待可用执行位置；最多同时执行 2 个任务。" );
+            RefreshPublishTaskState();
             return true;
         }
-        progressForm.Shown += async (_, _) =>
+        catch (Exception ex) { error = ex.Message; return false; }
+    }
+
+    private static string PublishTargetDescription(ServiceConfig snapshot, bool restartOnly)
+        => $"{(snapshot.Publish.Kind == PublishKind.StaticFiles ? "前端静态文件" : ".NET 后端")}  |  {snapshot.Publish.Host}:{snapshot.Publish.Port}\n" +
+            (restartOnly ? $"服务器现有文件：{snapshot.Publish.RemoteDirectory}  |  {snapshot.Publish.DllPath}"
+            : $"{(snapshot.Publish.BuildBeforePublish ? "源码构建：" + snapshot.LocalSourceDir : "已有文件：" + snapshot.Publish.LocalDirectory)}\n发布到：{snapshot.Publish.RemoteDirectory}");
+
+    private void AttachPublishForm(PublishTaskState task)
+    {
+        task.Form.Owner = this;
+        task.Form.SetQueued(!task.Running && !task.Finished);
+        task.Form.CancelQueuedRequested += (_, _) => CancelQueuedPublish(task);
+    }
+
+    private void ShowPublishTask(PublishTaskState task)
+    {
+        if (task.Form.IsDisposed)
         {
-            try
+            // 成功窗口自动释放后仍能查看本次结果，重开不重新执行发布。
+            task.Form = new PublishProgressForm(task.Snapshot.Name, task.Operation, PublishTargetDescription(task.Snapshot, task.RestartOnly))
+            { AutoCloseOnSuccess = false };
+            AttachPublishForm(task);
+            foreach (var line in task.Log) task.Form.AppendLog(line);
+            task.Form.Complete(task.Success, task.Pending, task.Message, task.HasWarning);
+        }
+        task.Form.ShowProgress(this);
+    }
+
+    private static string NormalizePublishPath(string path)
+        => Path.GetFullPath(path.Replace('/', '\\')).TrimEnd('\\');
+
+    private static bool PathsOverlap(string first, string second)
+    {
+        var a = NormalizePublishPath(first);
+        var b = NormalizePublishPath(second);
+        return string.Equals(a, b, StringComparison.OrdinalIgnoreCase)
+            || a.StartsWith(b + "\\", StringComparison.OrdinalIgnoreCase)
+            || b.StartsWith(a + "\\", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool RemoteTargetsOverlap(ServiceConfig first, ServiceConfig second)
+        => string.Equals(first.Publish.Host.Trim().TrimEnd('.'), second.Publish.Host.Trim().TrimEnd('.'), StringComparison.OrdinalIgnoreCase)
+            && first.Publish.Port == second.Publish.Port
+            && PathsOverlap(first.Publish.RemoteDirectory, second.Publish.RemoteDirectory);
+
+    private static string LocalPublishSource(PublishTaskState task)
+        => task.RestartOnly ? "" : task.Snapshot.Publish.BuildBeforePublish ? task.Snapshot.LocalSourceDir : task.Snapshot.Publish.LocalDirectory;
+
+    private static bool PublishTasksConflict(PublishTaskState first, PublishTaskState second)
+    {
+        if (RemoteTargetsOverlap(first.Snapshot, second.Snapshot)) return true;
+        var firstSource = LocalPublishSource(first);
+        var secondSource = LocalPublishSource(second);
+        if (string.IsNullOrEmpty(firstSource) || string.IsNullOrEmpty(secondSource)) return false;
+        // 前端会移动并重建输出；其他任务读取相同树内的已有文件时也必须等待。
+        var frontendWriter = !first.RestartOnly && first.Snapshot.Publish.Kind == PublishKind.StaticFiles && first.Snapshot.Publish.BuildBeforePublish
+            || !second.RestartOnly && second.Snapshot.Publish.Kind == PublishKind.StaticFiles && second.Snapshot.Publish.BuildBeforePublish;
+        return frontendWriter && PathsOverlap(firstSource, secondSource);
+    }
+
+    private void SchedulePublishTasks()
+    {
+        if (_schedulingPublishTasks || IsDisposed) return;
+        _schedulingPublishTasks = true;
+        try
+        {
+            foreach (var task in _publishTasks.Where(task => !task.Finished && !task.Running).ToArray())
             {
-                _statusLabel.Text = $"正在{operation}「{svc.Name}」…";
-                var outcome = await Task.Run(() => restartOnly
-                    ? RemotePublishManager.Restart(snapshot, TrustHost, text => ((IProgress<string>)progress).Report(text))
-                    : RemotePublishManager.Publish(snapshot, packageDirectory, TrustHost, text => ((IProgress<string>)progress).Report(text)));
-                _statusLabel.Text = outcome.Success ? $"「{svc.Name}」{operation}完成" :
-                    outcome.Pending ? $"「{svc.Name}」结果待确认，请检查远程发布记录" : $"「{svc.Name}」{operation}未完成";
-                progressForm.Text = _statusLabel.Text;
-                if (outcome.Success && snapshot.Publish.Kind == PublishKind.DotNet) SavePublishedProcess(svc, snapshot.Publish, outcome, logBox);
-                _nextRemoteStatusCheck = DateTime.MinValue;
-                _ = RefreshRemoteStatusAsync();
-                if (!string.IsNullOrEmpty(outcome.RemoteRunDirectory))
-                    logBox.AppendText("\n远程记录目录：" + outcome.RemoteRunDirectory + Environment.NewLine);
+                if (_publishTasks.Any(previous => previous.Pending && !previous.PendingAcknowledged && RemoteTargetsOverlap(previous.Snapshot, task.Snapshot)))
+                {
+                    FinishPublishTask(task, new RemotePublishResult { Message = "未执行：同一目标的前一任务结果待确认，请检查服务器记录。" });
+                    continue;
+                }
+                var source = LocalPublishSource(task);
+                if (!string.IsNullOrEmpty(source) && LocalBuildManager.HasUncertainBuild(source))
+                {
+                    FinishPublishTask(task, new RemotePublishResult { Message = "未执行：本地构建结束状态不明，请确认构建进程已停止后重开启动器。" });
+                    continue;
+                }
+                if (_publishTasks.Count(item => item.Running) >= MaximumPublishTasks)
+                {
+                    task.Status = "排队中";
+                    task.Form.SetStatus("排队中 · 等待执行位置");
+                    continue;
+                }
+                // 不越过前面有目录冲突的排队任务，避免父目录任务持续被后来的子目录任务插队。
+                if (_publishTasks.TakeWhile(previous => previous != task)
+                    .Any(previous => !previous.Finished && PublishTasksConflict(previous, task))
+                    || _publishTasks.Any(previous => previous.Running && PublishTasksConflict(previous, task)))
+                {
+                    task.Status = "等待目录";
+                    task.Form.SetStatus("排队中 · 等待目录占用结束");
+                    continue;
+                }
+                task.Running = true;
+                task.Status = task.Operation + "中";
+                task.Form.SetQueued(false);
+                task.Form.SetStatus(task.Status);
+                _ = ExecutePublishTaskAsync(task);
             }
-            catch (Exception ex)
-            {
-                logBox.AppendText(operation + "任务异常：" + ex.Message + Environment.NewLine);
-                _statusLabel.Text = $"「{svc.Name}」{operation}未完成";
-            }
-            finally
-            {
-                finished = true;
-                close.Text = "关闭";
-                close.Enabled = true;
-            }
+        }
+        finally { _schedulingPublishTasks = false; RefreshPublishTaskState(); }
+    }
+
+    private async Task ExecutePublishTaskAsync(PublishTaskState task)
+    {
+        var progress = new Progress<string>(message => AddPublishLog(task, message));
+        bool TrustHost(string fingerprint)
+        {
+            if (!InvokeRequired) return ConfirmPublishHost(task, fingerprint);
+            // 两个后台任务首次连接时只展示一个指纹确认，避免模态对话框重入和配置竞争。
+            _hostTrustGate.Wait();
+            try { return (bool)Invoke(new Func<bool>(() => ConfirmPublishHost(task, fingerprint))); }
+            finally { _hostTrustGate.Release(); }
+        }
+        RemotePublishResult outcome;
+        try
+        {
+            outcome = await Task.Run(() => task.RestartOnly
+                ? RemotePublishManager.Restart(task.Snapshot, TrustHost, text => ((IProgress<string>)progress).Report(text))
+                : RemotePublishManager.Publish(task.Snapshot, task.PackageDirectory, TrustHost, text => ((IProgress<string>)progress).Report(text)));
+        }
+        catch (Exception ex) { outcome = new RemotePublishResult { Message = task.Operation + "任务异常：" + ex.Message }; }
+        FinishPublishTask(task, outcome);
+        SchedulePublishTasks();
+        _nextRemoteStatusCheck = DateTime.MinValue;
+        _ = RefreshRemoteStatusAsync();
+        if (_exitAfterPublishTasks && _publishTasks.All(item => item.Finished))
+        {
+            _exitAfterPublishTasks = false;
+            if (_publishTasks.All(item => item.Success && !item.Pending && !item.HasWarning)) Close();
+        }
+    }
+
+    private bool ConfirmPublishHost(PublishTaskState task, string fingerprint)
+    {
+        var service = _services.FirstOrDefault(item => item.Id == task.Snapshot.Id);
+        if (service == null || RemoteRuntimeMonitor.ConfigurationKey(service.Publish) != RemoteRuntimeMonitor.ConfigurationKey(task.Snapshot.Publish))
+            throw new InvalidOperationException("服务连接配置已变化，本次任务不能保存服务器指纹。");
+        if (!string.IsNullOrWhiteSpace(service.Publish.HostKeyFingerprint))
+            return string.Equals(service.Publish.HostKeyFingerprint.Trim().TrimEnd('='), fingerprint, StringComparison.Ordinal);
+        ShowPublishTask(task);
+        if (MessageBox.Show(task.Form, $"首次连接 {task.Snapshot.Publish.Host}:{task.Snapshot.Publish.Port}\n服务器指纹：\n{fingerprint}\n\n请与服务器提供的指纹核对。信任并保存？",
+            "确认服务器身份", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return false;
+        var previous = service.Publish.HostKeyFingerprint;
+        service.Publish.HostKeyFingerprint = fingerprint;
+        try { ConfigStore.Save(_services); }
+        catch { service.Publish.HostKeyFingerprint = previous; throw; }
+        task.Snapshot.Publish.HostKeyFingerprint = fingerprint;
+        return true;
+    }
+
+    private void AddPublishLog(PublishTaskState task, string message)
+    {
+        task.Log.Add(message);
+        if (task.Form.IsDisposed) return;
+        task.Form.AppendLog(message);
+        if (!task.Running || task.Finished) return;
+        var phase = message switch
+        {
+            var line when line.StartsWith("正在预检") => "预检服务器连接",
+            var line when line.StartsWith("正在构建") => "构建源码",
+            var line when line.StartsWith("正在打包") => "打包文件",
+            var line when line.StartsWith("上传发布包：") => line,
+            var line when line.StartsWith("上传完成") => "服务器校验与更新",
+            var line when line.Contains("远程发布任务已启动") || line.Contains("远程重启任务已启动") => "等待服务器执行结果",
+            _ => "",
         };
-        progressForm.ShowDialog(this);
+        if (phase.Length > 0) task.Form.SetStatus(phase);
+    }
+
+    private void FinishPublishTask(PublishTaskState task, RemotePublishResult outcome)
+    {
+        if (task.Finished) return;
+        task.Running = false;
+        task.Finished = true;
+        task.Success = outcome.Success && !outcome.Pending;
+        task.Pending = outcome.Pending;
+        task.Message = string.IsNullOrWhiteSpace(outcome.Message)
+            ? task.Success ? task.Operation + "完成" : task.Pending ? "结果待确认，请检查服务器记录。" : task.Operation + "未完成"
+            : outcome.Message;
+        AddPublishLog(task, task.Message);
+        if (!string.IsNullOrEmpty(outcome.LocalPackagePath)) AddPublishLog(task, "本地发布包：" + outcome.LocalPackagePath);
+        if (!string.IsNullOrEmpty(outcome.RemoteRunDirectory)) AddPublishLog(task, "远程记录目录：" + outcome.RemoteRunDirectory);
+        if (task.Success && task.Snapshot.Publish.Kind == PublishKind.DotNet)
+        {
+            var service = _services.FirstOrDefault(item => item.Id == task.Snapshot.Id);
+            task.HasWarning = service == null || !SavePublishedProcess(service, task.Snapshot.Publish, outcome, line => AddPublishLog(task, line));
+            if (service == null) AddPublishLog(task, "服务器操作成功，但服务配置已不存在，未保存新进程身份。");
+            if (task.HasWarning) task.Message += "\n服务器操作成功，但进程信息需要确认，请查看日志。";
+        }
+        task.Status = task.Pending ? "结果待确认" : task.Success ? task.HasWarning ? "成功·有提醒" : "已成功" : "未完成";
+        if (!task.Success || task.Pending || task.HasWarning) _exitAfterPublishTasks = false;
+        task.Form.SetQueued(false);
+        task.Form.Complete(task.Success, task.Pending, task.Message, task.HasWarning);
+        RefreshPublishTaskState();
+    }
+
+    private void CancelQueuedPublish(PublishTaskState task)
+    {
+        if (task.Running || task.Finished) return;
+        FinishPublishTask(task, new RemotePublishResult { Message = "已取消排队，未执行构建、上传或服务器操作。" });
+        task.Status = "已取消";
+        SchedulePublishTasks();
+    }
+
+    private void RefreshPublishTaskState()
+    {
+        var running = _publishTasks.Count(task => task.Running);
+        var waiting = _publishTasks.Count(task => !task.Running && !task.Finished);
+        var attention = _publishTasks.Count(task => task.Finished && (!task.Success || task.Pending || task.HasWarning));
+        _tasksButton.Text = $"任务（{_publishTasks.Count}）";
+        _taskSummary.Text = _publishTasks.Count == 0 ? "勾选服务后批量发布 · 最多同时执行 2 个"
+            : $"执行 {running} / 2 · 排队 {waiting} · 需查看 {attention}" + (_exitAfterPublishTasks ? " · 全部成功后退出" : "");
+        foreach (DataGridViewRow row in _grid.Rows)
+        {
+            if (row.Tag is not ServiceConfig service) continue;
+            var task = _publishTasks.LastOrDefault(item => item.Snapshot.Id == service.Id);
+            row.Cells["colTask"].Value = task?.Status ?? "—";
+            row.Cells["colTask"].ToolTipText = task == null ? "暂无任务" : task.Operation + " · " + task.Status + "，点击查看详情";
+            row.Cells["colTask"].Style.ForeColor = task == null ? SystemColors.GrayText
+                : !task.Finished ? Color.RoyalBlue : task.Success && !task.HasWarning ? Color.ForestGreen : Color.Firebrick;
+        }
+    }
+
+    private void BuildPublishTaskMenu()
+    {
+        var oldItems = _tasksButton.DropDownItems.Cast<ToolStripItem>().ToArray();
+        _tasksButton.DropDownItems.Clear();
+        foreach (var item in oldItems) item.Dispose();
+        foreach (var task in _publishTasks.AsEnumerable().Reverse())
+        {
+            var menu = new ToolStripMenuItem($"{task.Snapshot.Name} · {task.Operation} · {task.Status}");
+            menu.DropDownItems.Add(new ToolStripMenuItem(task.Finished ? "查看结果" : "查看进度", null, (_, _) => ShowPublishTask(task)));
+            if (!task.Running && !task.Finished)
+                menu.DropDownItems.Add(new ToolStripMenuItem("取消排队", null, (_, _) => CancelQueuedPublish(task)));
+            if (task.Pending && !task.PendingAcknowledged)
+                menu.DropDownItems.Add(new ToolStripMenuItem("已核查服务器结果…", null, (_, _) => AcknowledgePendingPublish(task)));
+            _tasksButton.DropDownItems.Add(menu);
+        }
+        if (_publishTasks.Count == 0) _tasksButton.DropDownItems.Add(new ToolStripMenuItem("暂无任务") { Enabled = false });
+    }
+
+    private void AcknowledgePendingPublish(PublishTaskState task)
+    {
+        if (!task.Pending || task.PendingAcknowledged) return;
+        if (MessageBox.Show(this, $"「{task.Snapshot.Name}」上次任务结果待确认。\n请核对远程记录和服务状态，确认服务器任务已经结束。\n\n是否解除此目标的等待限制，允许之后手动创建新任务？",
+            "确认已核查服务器结果", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+        task.PendingAcknowledged = true;
+        AddPublishLog(task, "用户确认已核查服务器结果，已允许手动创建后续任务；本次历史结果仍为待确认。" );
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        if (_publishTasks.Any(task => !task.Finished))
+        {
+            e.Cancel = true;
+            if (e.CloseReason == CloseReason.UserClosing && !_exitAfterPublishTasks)
+            {
+                var waitForCompletion = MessageBox.Show(this, "仍有任务执行或排队，退出会中断连接。\n是否等待全部成功后自动退出？\n任一任务失败或结果待确认时将保留窗口。",
+                    "任务进行中", MessageBoxButtons.YesNo, MessageBoxIcon.Information, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+                // 确认框也会处理 UI 消息；最后一个任务可能已在用户答复前结束。
+                _exitAfterPublishTasks = waitForCompletion && !_publishTasks.Any(task => task.Finished && (!task.Success || task.Pending || task.HasWarning));
+                if (_exitAfterPublishTasks && _publishTasks.All(task => task.Finished))
+                {
+                    _exitAfterPublishTasks = false;
+                    BeginInvoke(new Action(Close));
+                }
+                RefreshPublishTaskState();
+            }
+        }
+        base.OnFormClosing(e);
     }
 }
