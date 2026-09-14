@@ -20,6 +20,29 @@ public class BuildResult
 /// <summary>从本地源码构建并打包，构建产物与旧前端产物均保留，不依赖 Git。</summary>
 public static class LocalBuildManager
 {
+    // 未确认子进程结束时保留源码锁至启动器退出，避免后续任务更换仍在写入的前端产物。
+    private static readonly Dictionary<string, FileStream> UncertainFrontendBuilds = new(StringComparer.OrdinalIgnoreCase);
+    private const string UncertainBuildMessage = "此源码目录的前端构建尚未确认结束；请确认构建进程已停止后重新打开启动器，再执行操作。";
+
+    /// <summary>是否与本进程中尚未确认结束的前端构建源码目录相同或存在父子重叠。</summary>
+    internal static bool HasUncertainBuild(string sourceDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(sourceDirectory)) return false;
+        var source = Path.TrimEndingDirectorySeparator(Path.GetFullPath(sourceDirectory));
+        static string WithSeparator(string path) => Path.EndsInDirectorySeparator(path) ? path : path + Path.DirectorySeparatorChar;
+        lock (UncertainFrontendBuilds)
+            return UncertainFrontendBuilds.Keys.Any(uncertain =>
+                string.Equals(source, uncertain, StringComparison.OrdinalIgnoreCase) ||
+                source.StartsWith(WithSeparator(uncertain), StringComparison.OrdinalIgnoreCase) ||
+                uncertain.StartsWith(WithSeparator(source), StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static void PreserveUncertainFrontendBuild(string sourceDirectory, FileStream buildLock)
+    {
+        var source = Path.TrimEndingDirectorySeparator(Path.GetFullPath(sourceDirectory));
+        lock (UncertainFrontendBuilds) UncertainFrontendBuilds.Add(source, buildLock);
+    }
+
     /// <summary>原有本地源码打包入口，与后端远程发布复用 dotnet publish 流程。</summary>
     public static BuildResult BuildPackage(string sourceDir, string projectPath, string zipPath, ServiceConfig? svc)
         => BuildBackendPackage(sourceDir, projectPath, zipPath, svc, false, null);
@@ -38,6 +61,7 @@ public static class LocalBuildManager
         {
             if (!Directory.Exists(svc.LocalSourceDir))
                 throw new InvalidOperationException("本地源码目录不存在，请在“本地构建”中选择项目源码目录。");
+            if (HasUncertainBuild(svc.LocalSourceDir)) throw new InvalidOperationException(UncertainBuildMessage);
             if (svc.Publish.Kind == PublishKind.DotNet) ResolveProject(svc.LocalSourceDir, svc.ProjectPath);
             else
             {
@@ -101,11 +125,15 @@ public static class LocalBuildManager
         try
         {
             var projectFile = ResolveProject(sourceDir, projectPath);
-            var publishDir = Path.Combine(Path.GetTempPath(), "AdsLauncherBuild", Guid.NewGuid().ToString("N"), "publish");
+            var buildRoot = Path.Combine(Path.GetTempPath(), "AdsLauncherBuild", Guid.NewGuid().ToString("N"));
+            var publishDir = Path.Combine(buildRoot, "publish");
+            var artifactsDir = Path.Combine(buildRoot, "artifacts");
             result.OutputDir = publishDir;
             WriteLog(result, log, "正在构建后端源码：" + projectFile);
+            WriteLog(result, log, "本次独立构建目录：" + artifactsDir);
             var start = new ProcessStartInfo { FileName = "dotnet", WorkingDirectory = Path.GetDirectoryName(projectFile)! };
-            foreach (var argument in new[] { "publish", projectFile, "-c", "Release", "-o", publishDir, "--nologo" })
+            // 连同项目引用的 bin/obj 一起隔离，避免多个发布任务争用同一源码的中间产物。
+            foreach (var argument in new[] { "publish", projectFile, "-c", "Release", "-o", publishDir, "--artifacts-path", artifactsDir, "--nologo" })
                 start.ArgumentList.Add(argument);
             if (!RunBuild(start, result, log))
                 throw new InvalidOperationException("dotnet publish 失败，未上传文件，请查看构建日志。");
@@ -130,6 +158,7 @@ public static class LocalBuildManager
         {
             var source = Path.GetFullPath(svc.LocalSourceDir);
             if (!Directory.Exists(source)) throw new InvalidOperationException("前端源码目录不存在：" + source);
+            if (HasUncertainBuild(source)) throw new InvalidOperationException(UncertainBuildMessage);
             output = GetFrontendOutput(source, svc.Publish.FrontendOutputDirectory);
             var command = ResolveFrontendCommand(source, svc.Publish.FrontendBuildCommand);
             result.OutputDir = output;
@@ -168,6 +197,13 @@ public static class LocalBuildManager
             result.Success = false;
             result.Errors.Add(ex.Message);
             WriteLog(result, log, ex.Message);
+            if (ex is BuildStillRunningException && buildLock != null)
+            {
+                PreserveUncertainFrontendBuild(svc.LocalSourceDir, buildLock);
+                buildLock = null;
+                result.Errors.Add(UncertainBuildMessage);
+                WriteLog(result, log, UncertainBuildMessage);
+            }
             if (prepared && ex is not BuildStillRunningException)
             {
                 try
