@@ -4,7 +4,7 @@ using AdsAutomationLauncher.Services;
 namespace AdsAutomationLauncher;
 
 /// <summary>
-/// 主窗体：按 SFTP 连接分组展示服务，提供远程发布、重启、运行日志和 SQL 文件更新入口，
+/// 主窗体：按 SFTP 连接分组展示服务，提供远程发布、重启、运行日志和 SQL 更新执行入口，
 /// 定时刷新运行状态（未运行 / 运行中 / 多开）。
 /// </summary>
 public class MainForm : Form
@@ -56,6 +56,8 @@ public class MainForm : Form
         RefreshGrid();
         StartRefreshTimer();
         Disposed += (_, _) => _scriptUpdateForm?.Dispose();
+        var scriptBlock = GetScriptUpdateBlockReason();
+        if (scriptBlock.Length > 0) _statusLabel.Text = scriptBlock;
     }
 
     private void ShowSftpProfiles()
@@ -72,7 +74,7 @@ public class MainForm : Form
     {
         if (_publishTasks.Any(task => !task.Finished))
         {
-            MessageBox.Show(this, "请先等待发布和重启任务结束，再更新 SQL 脚本文件。", "任务进行中", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, "请先等待发布和重启任务结束，再更新并执行 SQL 脚本。", "任务进行中", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
         if (_publishTasks.Any(task => task.Pending && !task.PendingAcknowledged))
@@ -1492,14 +1494,26 @@ public class MainForm : Form
         SchedulePublishTasks();
     }
 
+    private string GetScriptUpdateBlockReason()
+    {
+        try
+        {
+            // 每次创建任务都读取持久记录，重开启动器或尚未打开脚本窗口也不能绕过未知结果。
+            if (_scriptUpdateForm?.HasPendingResult == true ||
+                RemoteSqlExecutionManager.LoadPending(RemoteSqlExecutionManager.DefaultWorkDirectory).Count > 0)
+                return "SQL 脚本更新或执行结果待确认，请先打开“SQL 脚本更新”查询原任务并核查结果。";
+            return "";
+        }
+        catch (Exception ex)
+        {
+            return "SQL 执行记录读取失败，暂不能开始发布或重启；请先核查记录：" + ex.Message;
+        }
+    }
     private bool TryQueuePublish(ServiceConfig service, bool restartOnly, out string error)
     {
         error = "";
-        if (_scriptUpdateForm?.HasPendingResult == true)
-        {
-            error = "SQL 脚本更新结果待确认，请先打开“SQL 脚本更新”核查服务器结果并解除等待限制。";
-            return false;
-        }
+        error = GetScriptUpdateBlockReason();
+        if (error.Length > 0) return false;
         try
         {
             if (_publishTasks.Any(task => task.Snapshot.Id == service.Id && !task.Finished))

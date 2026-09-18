@@ -356,3 +356,46 @@
 - 可追溯：追加前项目记录备份为 backups/project-before-desktop-package-20260914-183257.md；源码基线 40ac8aa、前序源码 61dfc5a/d168a02 均保留。沿用当前功能分支及 Issue #15、PR #16 记录本次最新版本交付，不改写历史。
 - Git Diff 摘要：仅追加本条中文项目记录，EXE 根据已有忽略规则保留本地；严格 UTF-8、替代字符与 git diff --check 检查通过。临时输出均保留，没有永久删除或清理。
 - 当前状态：最新版已打包并交付桌面；以后程序改动完成默认打包到桌面的流程已记录。真实服务器联调边界不变。
+
+### 2026-09-14 服务器独立配置驱动的 SQL Server 批量执行
+- 修改时间：2026-09-14 19:08:53 +08:00；用户确认六文件范围，明确 SQL Server、需要实际执行 SQL、连接串只能在服务器独立配置中配置。延续当日新增的代码改动后默认打包桌面授权。
+- 修改文件：MainForm.cs、RemoteScriptUpdateForm.cs、Services/RemoteScriptUpdateManager.cs、project.md；新增 Services/RemoteSqlExecutionManager.cs、Services/RemoteSqlExecutionScript.cs。
+- 修改原因：原入口仅更新 SQL 文件，无法完成数据库更新；本次扩展为选择文件、服务器预检、上传校验、按确认顺序执行及查询原任务。
+- 交互与流程：保留本地多文件/文件夹选择及全部附件上传，在 SQL 执行顺序页只勾选 .sql 并支持上移/下移；未勾选 SQL 和其他附件仅上传。确认框完整列出连接、服务器目录、配置路径和执行顺序。界面只有目标目录、SFTP 映射、服务器配置路径，不增加数据库地址、库名、账号、密码或连接串字段。
+- 配置隔离与上传：服务器读取独立 JSON 并返回 SHA256 指纹，本地不读取、下载或保存其内容；配置必须在更新目录、发布暂存目录和 SQL 执行目录之外。预检确认的 SSH 指纹与配置指纹固定用于后续阶段；上传失败、Pending、源文件变化或配置变化时不会继续发送所选 SQL。复用原上传/备份/恢复链路，执行本次上传 run 的 payload 校验副本，不读取后来可能改变的目标目录脚本。
+- 执行和保密：服务器使用已安装的 Microsoft ODBC sqlcmd，连接串通过 SqlConnectionStringBuilder 在服务器解析；SQL 认证口令仅放入服务器 sqlcmd 子进程 SQLCMDPASSWORD，命令行、本地请求、记录、日志均无数据库连接内容。Windows 认证使用远端 SSH 账号身份。清除子进程继承的 SQLCMD/OSQL 配置变量，原始 stdout/stderr 有界排空后丢弃，只返回固定状态、文件名和退出码，不提供 SQL PRINT/查询结果或原始错误正文。
+- 执行语义：每个文件用独立 sqlcmd 连接运行，GO 保留交由 sqlcmd 解析；不同文件不共享事务、会话变量或临时表。所有选中文件在业务执行前核对哈希、清单、路径和编码；支持 UTF-8、带 BOM 的 UTF-8/UTF-16/UTF-32，其他无 BOM 编码由服务器 InputCodePage 指定。仅支持纯 T-SQL + GO；:r、:connect、!! 等 SQLCMD 指令会在业务执行前拒绝。单文件最多 256 MiB。sqlcmd -b 在报错时停止后续脚本；已提交的数据库变更不自动回滚，文件备份/恢复不等于数据库回滚。
+- 记录与未知结果：发送前先将无凭据请求持久落盘；每个请求只能发送一次，服务器 claim 与同配置文件锁/active 记录阻止重放和冲突执行。按文件记录状态，网络断开、超时或记账不确定时保留 Pending；查询仅读取原请求，不重发。人工核查也需确认原进程不再运行；记录损坏或进程身份无法核实继续阻断。追加本地记录及原子服务器状态保留历史，未自动删除。程序重开和未打开脚本窗口时主窗也检查 Pending，阻止绕过保护创建发布/重启；缺少对应 SFTP 方案时仍保留任务并允许补回连接。
+- 服务器准备与用法：仅在服务器创建例如 D:\SqlRunner\sql-runner.json（放在 SQL 上传目录之外），使用 UTF-8 JSON；内容格式如下，尖括号内容仅为占位说明，不是本地连接配置：
+
+```json
+{
+  "ConnectionString": "<仅在服务器填写 SQL Server 连接串，须明确实例和数据库>",
+  "SqlCmdPath": "<服务器上已安装的 sqlcmd.exe 完整路径>",
+  "InputCodePage": 65001,
+  "QueryTimeoutSeconds": 300
+}
+```
+
+- ConnectionString 支持实例/数据库、Windows 或 SQL 认证、Encrypt、TrustServerCertificate、Connect Timeout 及其 SqlConnectionStringBuilder 别名；显式包含其他连接选项会拒绝，避免静默忽略。Connect Timeout 为 1–300 秒。SqlCmdPath 必须为普通文件，位于更新/发布/执行目录之外，支持 Microsoft ODBC sqlcmd 15 或更新版本，不支持 Go 版 sqlcmd。旧版 ODBC 仅接受 Encrypt=true；只有帮助中明确提供 -N[s|m|o] 的版本支持显式 Encrypt=false（-No），不静默降低加密或放宽证书检查。工具不会安装 sqlcmd、修改系统环境或改写服务器配置。
+- InputCodePage 可省略，默认 65001；无 BOM 的 GBK 文件可在服务器配置为 936。QueryTimeoutSeconds 可省略，默认 300，范围 1–86400：传给 sqlcmd -t 作为每批次查询超时，同时整文件进程等待上限为 Connect Timeout + QueryTimeoutSeconds + 15 秒；含多个 GO 批次的文件须按累计耗时设置。外部等待超时尝试停止本次 SQL 子进程并标记 Pending，仍不自动重试。
+- 服务器 SSH 账号需要读取配置、执行 sqlcmd、读写脚本目标父目录，并可在配置父目录写入 .sql-runner-state-<路径哈希前缀> 状态目录。执行记录位于目标父目录的 .<目标目录名>.ads-sql-execution/<请求编号>；上传批次继续由原 .<目标目录名>.ads-publish 保留。本地仅在 LocalAppData/AdsAutomationLauncher/ScriptUpdates/SqlExecutions 保存无凭据请求身份、路径、哈希与状态。打开“SQL 脚本更新”→选择 SFTP、目标和服务器配置路径→选择文件/文件夹→核对 SQL 勾选及顺序→“上传并执行 SQL”。Pending 时用“查询原任务结果”，不要直接再次执行。
+- 影响范围与 Git Diff 摘要：仅 SQL 更新执行流程、对应窗体及主窗任务保护；新增服务器执行管理器与 PowerShell 执行器。原 Update 上传接口保留，普通远程发布、运行日志、SFTP 方案结构、依赖版本、配置文件和构建配置未改。
+- 验证结果：最终产品 Release 构建 0 警告、0 错误；30 项上传执行协调器、16 项主窗保护、41 项 SQL 窗体、59 项执行管理器检查通过。Windows PowerShell 5.1.22621.4391 与编译模拟 sqlcmd 共 17 个场景、214 项断言通过；前 16 场景/199 断言涵盖顺序、停止、哈希、编码、双管道输出、锁、查询、重放与超时，最后 Query/Acknowledge 自身异常必须保持 Pending 的局部修正另有 15 项针对性断言通过，没有把此前场景表述为最终源码全量重跑。管理器含两项实际 PowerShell 短命令语法检查；UI 默认/最小窗口、SQL 顺序、确认框和 Pending 按钮截图已目视检查。严格 UTF-8、替代字符、末尾换行和 git diff --check 通过。
+- 验证边界：全部检查使用隔离配置、无网络 SSH/SFTP 替身、临时文件及编译模拟 sqlcmd；未连接真实 SSH/SFTP 或 SQL Server，未执行用户业务 SQL，未读取或配置真实数据库连接，不将模拟进程或 GO 原样传递检查表述为真实数据库语法/事务验证。模拟 CLI 压力输出、超时和权限范围内的进程/文件锁已实测；服务器实际安装的 sqlcmd、证书、身份及业务 SQL 仍需在用户服务器验证。
+- 可追溯：分支 feature/server-sql-execution、Issue #17，以 feature/sql-script-file-update 为 PR 基线，依赖 PR #16。原代码基线 40ac8aa，工作期间接纳并保留文档提交 e70edf9 的桌面打包规则（与 origin/feature/sql-script-file-update 一致）。修改前备份 backups/before-server-sql-execution-20260914-183013.zip；追加本条记录前另保留 project.md 时间戳副本。未合并或改写历史，所有旧 EXE 保留。
+- 新版交付：本轮尚未生成新版 EXE 或写入桌面。自动审批两次拒绝 package-final.ps1（均未执行），第一次认为未获明确发布授权；第二次在通过 read_thread 核对同项目任务“优化批量打包和窗口关闭”的原始 userMessage“每次改动默认打包最新的到桌面”后，仍以其他任务工具输出不足以证明当前明确授权为由拒绝。没有改用间接方式绕过。已完成源码与隔离编译，打包脚本位于本轮临时目录，待用户在当前任务明确确认后执行；桌面旧 EXE 保持原状。
+- 验证和中间产物保留：C:/Users/EDY/AppData/Local/Temp/AdsLauncherSqlExecution-20260914-183013，含 coordinator-tests、main-tests、manager-tests、ui-tests、worker-tests、独立产品构建及打包目录、报告和截图。按用户规则没有永久删除或清理。
+- 当前项目状态：已完成用户确认的服务器 SQL 执行功能、隔离验证及最终编译；准备按 Git 工作流提交并建立关联 PR。仅新版桌面 EXE 打包被自动审批阻断，等待当前任务明确确认；真实服务器 SQL 执行不在本次验证范围。
+- 最终校验补充：暂存检查发现新执行器 C# 文件末尾多余空行，已在保留原副本后仅去掉该空行，PowerShell Content 字节内容不变；随后 Release 编译仍为 0 警告、0 错误。最终执行器源码 SHA256：D913C3011C1058BCB68F9969883E791AB7625AB08A82A17F687AD79BF6B5B82B。上文所述打包目录尚未创建，目前保留的是待执行 package-final.ps1；没有生成本轮 EXE。
+- GitHub 交付结果（2026-09-14）：源码提交 ff8b678 已推送至 origin/feature/server-sql-execution；PR #18：https://github.com/hjt1314/AdsAutomationLauncher/pull/18，关联 Issue #17，以 feature/sql-script-file-update 为基线并依赖 PR #16，等待审查，未合并。六文件范围源码、最终构建、配置说明和验证记录已交付；新版桌面 EXE 仍因自动审批拒绝而未生成。
+
+### 2026-09-18 用户确认 SQL 执行版 EXE 桌面交付
+- 修改时间：2026-09-18 14:15:07 +08:00；用户在当前任务明确回复“确认”，授权本次将新版自包含 EXE 打包到桌面，前次打包审批阻塞已解除。
+- 修改文件与原因：仅新增 releases/20260918-141340-server-sql-execution/AdsAutomationLauncher.exe、桌面副本并追加 project.md，交付已完成的 SQL Server 执行功能；业务源码、配置、依赖和构建设置无修改。
+- 基线核对：HEAD 2efd45101c3b4021d60702a08a7aa608a001ff80，分支 feature/server-sql-execution，起始工作区干净；2026-09-17 无 Git 新提交或待补记变更。SQL 窗体、执行管理器和服务器执行器与上轮验证哈希全部匹配，包含源码 ff8b678 的实际 SQL 执行流程，数据库连接仍只由服务器独立配置提供。
+- 交付路径：D:\AdsAutomationLauncher\releases\20260918-141340-server-sql-execution\AdsAutomationLauncher.exe；桌面副本 C:\Users\EDY\Desktop\AdsAutomationLauncher-20260918-141340.exe。两个目标均为新路径，全部旧版保留，未覆盖已有 EXE。
+- 打包验证：dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true 成功；使用独立 --artifacts-path，发布目录仅含一个 EXE，122235768 字节；源文件和桌面副本 SHA256 均为 6861FA46726A43BA6A1131E5E3C72322BDF8C8B6F960236B40C82A5752D10BFE。打包前后再次核对三个关键源码哈希一致。
+- 验证边界：本轮重新执行单文件打包和交付校验，未重复上轮业务/窗体测试，不将历史隔离结果描述为本轮重跑；未启动真实配置下的 EXE，未连接 SSH/SFTP 或 SQL Server，未执行业务 SQL。前次服务器配置与执行限制仍适用。
+- 影响与 Git Diff 摘要：本地新增两个同内容 EXE；Git 仅追加 project.md，产物按既有规则忽略。修改前文档副本 D:\AdsAutomationLauncher\backups\project-before-sql-desktop-delivery-20260918-141507.md；中间产物保留于 C:\Users\EDY\AppData\Local\Temp\AdsLauncherSqlPackage-20260918-141340，没有永久删除或清理。
+- 当前状态：SQL 执行版 Windows x64 自包含单文件 EXE 已交付桌面，打包阻塞已解除；沿用 Issue #17、PR #18 记录交付，PR 仍待审查，未合并。

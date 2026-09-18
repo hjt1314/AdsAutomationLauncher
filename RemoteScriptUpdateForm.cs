@@ -3,7 +3,7 @@ using AdsAutomationLauncher.Services;
 
 namespace AdsAutomationLauncher;
 
-/// <summary>预览并更新服务器上的 SQL 及配套文件；只传输文件，不执行 SQL 或启停程序。</summary>
+/// <summary>上传文件并按确认顺序在服务器执行 SQL；数据库连接信息只由服务器独立配置文件提供。</summary>
 public sealed class RemoteScriptUpdateForm : Form
 {
     private readonly SftpProfileStore _profileStore;
@@ -24,87 +24,131 @@ public sealed class RemoteScriptUpdateForm : Form
     private readonly Button _acknowledge = new() { Text = "已核查服务器结果", AutoSize = true, Visible = false };
     private readonly Button _close = new() { Text = "关闭", AutoSize = true };
     private readonly Dictionary<string, string> _trustedHosts = new(StringComparer.OrdinalIgnoreCase);
-    private readonly string _workDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AdsAutomationLauncher", "ScriptUpdates");
+    private readonly string _workDirectory;
     private ScriptUpdatePlan? _plan;
     private CancellationTokenSource? _previewCancellation;
     private int _previewVersion;
     private bool _previewBusy, _uploadBusy, _loadingProfiles;
     private string _pendingTarget = "";
 
-    /// <summary>结果未知时保留限制，调用方应阻止后续发布，直到用户核查服务器后明确解除。</summary>
-    public bool HasPendingResult { get; private set; }
+    private readonly TextBox _configurationPath = new() { Dock = DockStyle.Fill, PlaceholderText = @"服务器配置文件完整路径，例如 D:\SqlRunner\sql-runner.json" };
+    private readonly ComboBox _pendingRequests = new() { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = nameof(PendingChoice.Label) };
+    private readonly Label _pendingInfo = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
+    private readonly Label _sqlInfo = new() { AutoSize = true, Margin = new Padding(12, 8, 0, 0) };
+    private readonly Label _resultInfo = new() { Dock = DockStyle.Fill, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, Text = "尚无执行结果。" };
+    private readonly Button _refreshPending = new() { Text = "刷新记录", Dock = DockStyle.Fill };
+    private readonly Button _query = new() { Text = "查询原任务结果", AutoSize = true, Enabled = false };
+    private readonly Button _moveUp = new() { Text = "上移", AutoSize = true, Enabled = false };
+    private readonly Button _moveDown = new() { Text = "下移", AutoSize = true, Enabled = false };
+    private readonly DataGridView _sqlFiles = new();
+    private readonly DataGridView _results = new();
+    private readonly List<SqlChoice> _sqlChoices = new();
+    private List<RemoteSqlExecutionTicket> _pendingTickets = new();
+    private IReadOnlyList<RemoteSqlExecutionFileResult> _fileResults = Array.Empty<RemoteSqlExecutionFileResult>();
+    private bool _loadingPending, _pendingLoadFailed, _untrackedPending;
+
+    private sealed class SqlChoice(ScriptUpdateFile file)
+    {
+        public ScriptUpdateFile File { get; } = file;
+        public bool Execute { get; set; } = true;
+        public int Order { get; set; }
+    }
+
+    private sealed record PendingChoice(RemoteSqlExecutionTicket? Ticket)
+    {
+        public string Id => Ticket?.RequestId ?? "session-upload";
+        public string Label => Ticket == null ? "本次上传结果待确认（尚无 SQL 请求记录）" : $"{Ticket.RequestId} · {Ticket.Username}@{Ticket.Host}:{Ticket.Port}";
+    }
+    /// <summary>包含持久化未完成请求、记录读取失败和本窗口尚无 SQL 请求记录的上传未知结果。</summary>
+    public bool HasPendingResult => _pendingTickets.Count > 0 || _pendingLoadFailed || _untrackedPending;
 
     /// <param name="profileStore">可指定独立连接存储；不指定时读取当前用户已保存的 SFTP 方案。</param>
-    public RemoteScriptUpdateForm(SftpProfileStore? profileStore = null)
+    /// <param name="workDirectory">指定隔离的请求记录目录；不保存数据库连接信息。</param>
+    public RemoteScriptUpdateForm(SftpProfileStore? profileStore = null, string? workDirectory = null)
     {
         _profileStore = profileStore ?? new SftpProfileStore();
-        Text = "SQL 脚本更新";
-        Font = new Font("Microsoft YaHei UI", 9F);
-        ClientSize = new Size(1000, 680);
-        MinimumSize = new Size(800, 600);
-        StartPosition = FormStartPosition.CenterParent;
-        ShowInTaskbar = false;
-        MinimizeBox = false;
-        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(12), ColumnCount = 1, RowCount = 10 };
-        foreach (var height in new[] { 42F, 38F, 38F, 38F, 46F, 38F, 32F })
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
+        _workDirectory = Path.GetFullPath(workDirectory ?? RemoteSqlExecutionManager.DefaultWorkDirectory);
+        Text = "SQL 脚本更新与执行"; Font = new Font("Microsoft YaHei UI", 9F);
+        ClientSize = new Size(1000, 680); MinimumSize = new Size(800, 600);
+        StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false; MinimizeBox = false;
+        _upload.Text = "上传并执行 SQL";
+        _status.Text = "请选择连接和文件，填写服务器配置路径，再核对 SQL 执行顺序。";
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(12), ColumnCount = 1, RowCount = 6 };
+        foreach (var height in new[] { 46F, 38F, 48F }) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
-        layout.Controls.Add(new Label {
-            Dock = DockStyle.Fill, Text = "集中选择 SQL 脚本并更新到 Windows 服务器，覆盖前保留备份并校验文件。\n本窗口只上传文件，不连接数据库执行 SQL；执行期间请保持窗口和网络连接。"
-        }, 0, 0);
-        layout.Controls.Add(FieldRow("SFTP 连接", _profiles, _manageProfiles), 0, 1);
-        layout.Controls.Add(FieldRow("服务器目标目录", _remoteDirectory), 0, 2);
-        layout.Controls.Add(FieldRow("SFTP 父目录映射", _sftpParent), 0, 3);
-        layout.Controls.Add(_mapping, 0, 4);
-        var selectors = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Margin = Padding.Empty };
-        selectors.Controls.AddRange(new Control[] { _chooseFiles, _chooseFolder, _cancelPreview });
-        layout.Controls.Add(selectors, 0, 5);
-        layout.Controls.Add(_source, 0, 6);
-        ConfigureFileGrid();
-        var preview = new TabPage("待更新文件（相对路径直接置于目标目录）");
-        preview.Controls.Add(_files);
-        var logPage = new TabPage("更新日志");
-        logPage.Controls.Add(_log);
-        _tabs.TabPages.AddRange(new[] { preview, logPage });
-        layout.Controls.Add(_tabs, 0, 7);
-        layout.Controls.Add(_status, 0, 8);
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56)); layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+        layout.Controls.Add(new Label { Dock = DockStyle.Fill,
+            Text = "上传文件后，按确认顺序执行勾选的 SQL，遇错停止；已经提交的变更不会自动回滚。\n数据库连接信息只保存在服务器独立 sql-runner.json 中，本窗口仅填写该文件的服务器路径。" }, 0, 0);
+        layout.Controls.Add(FieldRow("未完成请求", _pendingRequests, _refreshPending), 0, 1);
+        layout.Controls.Add(_pendingInfo, 0, 2); BuildTabs(); layout.Controls.Add(_tabs, 0, 3);
+        layout.Controls.Add(_status, 0, 4);
         var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, Margin = Padding.Empty };
-        footer.Controls.AddRange(new Control[] { _close, _upload, _acknowledge });
-        layout.Controls.Add(footer, 0, 9);
-        Controls.Add(layout);
-        CancelButton = _close;
+        footer.Controls.AddRange(new Control[] { _close, _upload, _query, _acknowledge });
+        layout.Controls.Add(footer, 0, 5); Controls.Add(layout); CancelButton = _close;
         _chooseFiles.Click += async (_, _) => await ChooseFilesAsync();
         _chooseFolder.Click += async (_, _) => await ChooseFolderAsync();
         _cancelPreview.Click += (_, _) => { CancelPreview(); SetStatus("预览已取消，请重新选择文件或文件夹。"); };
         _manageProfiles.Click += (_, _) => ManageProfiles();
         _profiles.SelectedIndexChanged += (_, _) => {
             if (_loadingProfiles) return;
-            _sftpParent.Text = (_profiles.SelectedItem as SftpConnectionProfile)?.SftpParentDirectory ?? "";
-            UpdateMapping(); UpdateButtons();
+            if (!HasPendingResult) _sftpParent.Text = (_profiles.SelectedItem as SftpConnectionProfile)?.SftpParentDirectory ?? "";
+            UpdateMapping(); UpdatePendingInfo(); UpdateButtons();
         };
         _remoteDirectory.TextChanged += (_, _) => { UpdateMapping(); _files.Invalidate(); UpdateButtons(); };
-        _sftpParent.TextChanged += (_, _) => UpdateMapping();
+        _sftpParent.TextChanged += (_, _) => UpdateMapping(); _configurationPath.TextChanged += (_, _) => UpdateButtons();
+        _pendingRequests.SelectedIndexChanged += (_, _) => { if (!_loadingPending) SelectPending(); };
+        _refreshPending.Click += (_, _) => { ReloadProfiles(); ReloadPending(); };
+        _moveUp.Click += (_, _) => MoveSql(-1); _moveDown.Click += (_, _) => MoveSql(1);
         _upload.Click += async (_, _) => await UploadAsync();
-        _acknowledge.Click += (_, _) => AcknowledgePending();
+        _query.Click += async (_, _) => await QueryPendingAsync(false);
+        _acknowledge.Click += async (_, _) => await QueryPendingAsync(true);
         _close.Click += (_, _) => Close();
         VisibleChanged += (_, _) => {
-            // 主窗复用同一个模态实例，关闭后仍保留日志和未知结果；重新打开只刷新连接列表。
-            if (Visible && !_uploadBusy && !HasPendingResult) ReloadProfiles();
+            // 重开时重读持久记录；关闭窗口不会解除未知任务限制。
+            if (Visible && !_uploadBusy) { ReloadProfiles(); ReloadPending(); }
         };
         FormClosing += (_, e) => {
-            if (_uploadBusy)
-            {
-                e.Cancel = true;
-                SetStatus("正在更新服务器，关闭窗口不会可靠停止远端操作。请等待最终结果。", Color.DarkOrange);
-                return;
-            }
+            if (_uploadBusy) { e.Cancel = true; SetStatus("任务仍在进行。关闭窗口无法可靠停止服务器执行，请等待最终结果。", Color.DarkOrange); return; }
             if (_previewBusy) { CancelPreview(); SetStatus("预览已取消，请重新选择文件或文件夹。"); }
         };
-        UpdateMapping();
+        UpdateMapping(); ReloadPending();
     }
 
+    private void BuildTabs()
+    {
+        var connectionPage = new TabPage("连接与目录");
+        var scrolling = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
+        var connection = new TableLayoutPanel { Dock = DockStyle.Top, Padding = new Padding(8), ColumnCount = 1, RowCount = 6, Height = 316 };
+        foreach (var height in new[] { 40F, 40F, 40F, 46F, 58F, 70F }) connection.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
+        connection.Controls.Add(FieldRow("SFTP 连接", _profiles, _manageProfiles), 0, 0);
+        connection.Controls.Add(FieldRow("服务器目标目录", _remoteDirectory), 0, 1);
+        connection.Controls.Add(FieldRow("SFTP 父目录映射", _sftpParent), 0, 2);
+        connection.Controls.Add(FieldRow("服务器 SQL 配置", _configurationPath), 0, 3);
+        connection.Controls.Add(_mapping, 0, 4);
+        connection.Controls.Add(new Label { Dock = DockStyle.Fill,
+            Text = "请先在服务器准备独立 sql-runner.json，再填写其完整路径；该文件应位于上传目录和发布暂存目录之外。\n配置只在服务器读取；客户端不提供数据库地址、账号、密码或连接串输入。\n默认 UTF-8，BOM 自动识别；其他编码由服务器 InputCodePage 指定。逐文件状态在“执行结果”页查看。" }, 0, 5);
+        scrolling.Controls.Add(connection); connectionPage.Controls.Add(scrolling);
+        var filePage = new TabPage("上传文件清单");
+        var filesLayout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(6), ColumnCount = 1, RowCount = 3 };
+        filesLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 38)); filesLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 32)); filesLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        var selectors = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Margin = Padding.Empty };
+        selectors.Controls.AddRange(new Control[] { _chooseFiles, _chooseFolder, _cancelPreview });
+        filesLayout.Controls.Add(selectors, 0, 0); filesLayout.Controls.Add(_source, 0, 1);
+        ConfigureFileGrid(); filesLayout.Controls.Add(_files, 0, 2); filePage.Controls.Add(filesLayout);
+        var sqlPage = new TabPage("SQL 执行顺序");
+        var sqlLayout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(6), ColumnCount = 1, RowCount = 3 };
+        sqlLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44)); sqlLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); sqlLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
+        sqlLayout.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "仅 .sql 文件可执行，默认按相对文件名顺序勾选；取消勾选的 SQL 及其他附件只上传。\n仅支持纯 T-SQL + GO，不支持 :r、:connect、!! 等 SQLCMD 指令；执行前可核对顺序。" }, 0, 0);
+        ConfigureSqlGrid(); sqlLayout.Controls.Add(_sqlFiles, 0, 1);
+        var ordering = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Margin = Padding.Empty };
+        ordering.Controls.AddRange(new Control[] { _moveUp, _moveDown, _sqlInfo }); sqlLayout.Controls.Add(ordering, 0, 2); sqlPage.Controls.Add(sqlLayout);
+        var resultPage = new TabPage("执行结果");
+        var resultLayout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(6), ColumnCount = 1, RowCount = 2 };
+        resultLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 58)); resultLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        ConfigureResultGrid(); resultLayout.Controls.Add(_resultInfo, 0, 0); resultLayout.Controls.Add(_results, 0, 1); resultPage.Controls.Add(resultLayout);
+        var logPage = new TabPage("更新与执行日志"); logPage.Controls.Add(_log);
+        _tabs.TabPages.AddRange(new[] { connectionPage, filePage, sqlPage, resultPage, logPage });
+    }
     private static TableLayoutPanel FieldRow(string title, Control editor, Control? action = null)
     {
         var row = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = action == null ? 2 : 3, Margin = Padding.Empty };
@@ -117,6 +161,142 @@ public sealed class RemoteScriptUpdateForm : Form
         return row;
     }
 
+    private static void ConfigureGrid(DataGridView grid)
+    {
+        grid.Dock = DockStyle.Fill; grid.ReadOnly = true; grid.VirtualMode = true;
+        grid.AllowUserToAddRows = false; grid.AllowUserToDeleteRows = false; grid.RowHeadersVisible = false;
+        grid.MultiSelect = false; grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+        grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+        grid.BackgroundColor = SystemColors.Window; grid.BorderStyle = BorderStyle.FixedSingle;
+    }
+
+    private void ConfigureSqlGrid()
+    {
+        ConfigureGrid(_sqlFiles); _sqlFiles.ReadOnly = false;
+        _sqlFiles.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = "执行", Width = 64, MinimumWidth = 64, AutoSizeMode = DataGridViewAutoSizeColumnMode.None, SortMode = DataGridViewColumnSortMode.NotSortable });
+        _sqlFiles.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "执行顺序", ReadOnly = true, Width = 90, MinimumWidth = 90, AutoSizeMode = DataGridViewAutoSizeColumnMode.None, SortMode = DataGridViewColumnSortMode.NotSortable });
+        _sqlFiles.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "SQL 相对路径", ReadOnly = true, SortMode = DataGridViewColumnSortMode.NotSortable });
+        _sqlFiles.CellValueNeeded += (_, e) => {
+            if (e.RowIndex < 0 || e.RowIndex >= _sqlChoices.Count) return;
+            var item = _sqlChoices[e.RowIndex];
+            e.Value = e.ColumnIndex switch { 0 => (object)item.Execute, 1 => item.Execute ? item.Order.ToString() : "仅上传", 2 => item.File.RelativePath, _ => "" };
+        };
+        _sqlFiles.CellValuePushed += (_, e) => {
+            if (_uploadBusy || HasPendingResult || e.ColumnIndex != 0 || e.RowIndex < 0 || e.RowIndex >= _sqlChoices.Count) return;
+            _sqlChoices[e.RowIndex].Execute = e.Value is true; UpdateSqlOrder();
+        };
+        _sqlFiles.CurrentCellDirtyStateChanged += (_, _) => { if (_sqlFiles.IsCurrentCellDirty) _sqlFiles.CommitEdit(DataGridViewDataErrorContexts.Commit); };
+        _sqlFiles.SelectionChanged += (_, _) => UpdateButtons();
+    }
+
+    private void ConfigureResultGrid()
+    {
+        ConfigureGrid(_results);
+        foreach (var column in new[] {
+            new DataGridViewTextBoxColumn { HeaderText = "SQL 相对路径", FillWeight = 35, MinimumWidth = 180 },
+            new DataGridViewTextBoxColumn { HeaderText = "状态", FillWeight = 15, MinimumWidth = 90 },
+            new DataGridViewTextBoxColumn { HeaderText = "退出码", FillWeight = 10, MinimumWidth = 70 },
+            new DataGridViewTextBoxColumn { HeaderText = "结果说明", FillWeight = 40, MinimumWidth = 220 }
+        }) { column.SortMode = DataGridViewColumnSortMode.NotSortable; _results.Columns.Add(column); }
+        _results.CellValueNeeded += (_, e) => {
+            if (e.RowIndex < 0 || e.RowIndex >= _fileResults.Count) return;
+            var file = _fileResults[e.RowIndex];
+            e.Value = e.ColumnIndex switch { 0 => file.RelativePath, 1 => file.State, 2 => file.ExitCode?.ToString() ?? "", 3 => file.Message, _ => "" };
+        };
+    }
+
+    private void UpdateSqlOrder()
+    {
+        var order = 0;
+        foreach (var item in _sqlChoices) item.Order = item.Execute ? ++order : 0;
+        _sqlInfo.Text = $"勾选执行 {order} 个 SQL；按上方顺序执行";
+        _sqlFiles.Invalidate(); UpdateButtons();
+    }
+
+    private void MoveSql(int offset)
+    {
+        if (_uploadBusy || HasPendingResult || _sqlFiles.CurrentCell == null) return;
+        _sqlFiles.EndEdit();
+        var index = _sqlFiles.CurrentCell.RowIndex; var destination = index + offset;
+        if (index < 0 || destination < 0 || destination >= _sqlChoices.Count) return;
+        (_sqlChoices[index], _sqlChoices[destination]) = (_sqlChoices[destination], _sqlChoices[index]);
+        _sqlFiles.CurrentCell = _sqlFiles.Rows[destination].Cells[2]; UpdateSqlOrder();
+    }
+
+    private void ReloadPending(string? requestId = null)
+    {
+        requestId ??= (_pendingRequests.SelectedItem as PendingChoice)?.Id;
+        try
+        {
+            _pendingTickets = RemoteSqlExecutionManager.LoadPending(_workDirectory); _pendingLoadFailed = false;
+            var choices = _pendingTickets.Select(ticket => new PendingChoice(ticket)).ToList();
+            if (_untrackedPending) choices.Add(new PendingChoice(null));
+            _loadingPending = true; _pendingRequests.DataSource = choices;
+            _pendingRequests.SelectedItem = choices.FirstOrDefault(item => item.Id == requestId) ?? choices.FirstOrDefault();
+        }
+        catch (Exception ex)
+        {
+            // 读取失败不能被当成“没有任务”，否则重开启动器会绕过未知执行保护。
+            _pendingLoadFailed = true;
+            SetStatus("无法读取未完成请求，已阻止新执行。请检查本地记录后刷新：" + ex.Message, Color.DarkRed);
+            AppendLog(_status.Text);
+        }
+        finally { _loadingPending = false; SelectPending(); UpdateButtons(); }
+    }
+
+    private void SelectPending()
+    {
+        if (_pendingRequests.SelectedItem is PendingChoice { Ticket: { } ticket })
+        {
+            _remoteDirectory.Text = ticket.RemoteDirectory; _sftpParent.Text = ticket.SftpParentDirectory; _configurationPath.Text = ticket.ConfigurationPath;
+            var match = _profiles.Items.Cast<SftpConnectionProfile>().FirstOrDefault(profile => MatchesTicket(profile, ticket));
+            if (_profiles.SelectedItem is not SftpConnectionProfile selected || !MatchesTicket(selected, ticket)) _profiles.SelectedItem = match;
+        }
+        UpdateMapping(); UpdatePendingInfo(); UpdateButtons();
+    }
+
+    private void UpdatePendingInfo()
+    {
+        if (_pendingRequests.SelectedItem is PendingChoice { Ticket: { } ticket })
+        {
+            var matched = _profiles.SelectedItem is SftpConnectionProfile profile && MatchesTicket(profile, ticket);
+            _pendingInfo.Text = $"原任务：{ticket.RemoteDirectory}\n{(matched ? "可查询原任务结果，不重新上传或执行 SQL。" : "没有匹配的连接方案，请在“连接与目录”选择或管理对应 SFTP 连接。")}";
+            _pendingInfo.ForeColor = matched ? Color.DarkOrange : Color.DarkRed;
+        }
+        else if (_untrackedPending) { _pendingInfo.Text = "本次上传结果未知，请先核查服务器。没有 SQL 请求记录，不会自动再次执行。"; _pendingInfo.ForeColor = Color.DarkOrange; }
+        else if (_pendingLoadFailed) { _pendingInfo.Text = "本地未完成请求读取失败，后续执行保持阻断。记录不会自动删除或忽略。"; _pendingInfo.ForeColor = Color.DarkRed; }
+        else { _pendingInfo.Text = "没有未完成请求。服务器 SQL 配置应独立于上传目录保存。"; _pendingInfo.ForeColor = SystemColors.ControlText; }
+    }
+
+    private static bool MatchesTicket(SftpConnectionProfile profile, RemoteSqlExecutionTicket ticket) =>
+        profile.Host.Trim().Equals(ticket.Host.Trim(), StringComparison.OrdinalIgnoreCase) && profile.Port == ticket.Port &&
+        profile.Username == ticket.Username && (string.IsNullOrWhiteSpace(profile.HostKeyFingerprint) ||
+            profile.HostKeyFingerprint.Trim().TrimEnd('=') == ticket.HostKeyFingerprint.Trim().TrimEnd('='));
+
+    private static bool ValidConfigurationPath(string path, string remoteDirectory)
+    {
+        try
+        {
+            if (path.Length < 4 || !char.IsAsciiLetter(path[0]) || path[1] != ':' || path[2] is not ('\\' or '/') ||
+                !path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || !RemotePublishManager.IsSafeRelativePath(path[3..])) return false;
+            var full = Path.GetFullPath(path); var target = Path.GetFullPath(remoteDirectory).TrimEnd('\\', '/');
+            var stage = Path.Combine(Path.GetDirectoryName(target)!, "." + Path.GetFileName(target) + ".ads-publish");
+            return !full.StartsWith(target + "\\", StringComparison.OrdinalIgnoreCase) && !full.StartsWith(stage + "\\", StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
+
+    private void ShowResult(RemoteSqlExecutionResult result)
+    {
+        _fileResults = result.Files ?? new(); _results.RowCount = _fileResults.Count;
+        _resultInfo.Text = $"请求：{(string.IsNullOrEmpty(result.RequestId) ? "尚未建立 SQL 请求" : result.RequestId)}\n服务器执行记录：{result.RemoteRunDirectory}";
+        _tabs.SelectedIndex = 3;
+        SetStatus((result.Pending ? "结果待确认：" : result.Success ? "执行完成：" : "执行未成功：") + result.Message,
+            result.Pending ? Color.DarkOrange : result.Success ? Color.DarkGreen : Color.DarkRed);
+        AppendLog(_status.Text);
+        if (!string.IsNullOrEmpty(result.RequestId)) AppendLog("原请求编号：" + result.RequestId);
+        if (!string.IsNullOrEmpty(result.RemoteRunDirectory)) AppendLog("服务器执行记录：" + result.RemoteRunDirectory);
+    }
     private void ConfigureFileGrid()
     {
         _files.Dock = DockStyle.Fill;
@@ -159,7 +339,7 @@ public sealed class RemoteScriptUpdateForm : Form
             _profiles.DataSource = profiles;
             _profiles.SelectedItem = profiles.FirstOrDefault(p => p.Id == selectedId) ?? profiles.FirstOrDefault();
             var selected = _profiles.SelectedItem as SftpConnectionProfile;
-            _sftpParent.Text = selected != null && selected.Id == selectedId ? previousMapping : selected?.SftpParentDirectory ?? "";
+            if (!HasPendingResult) _sftpParent.Text = selected != null && selected.Id == selectedId ? previousMapping : selected?.SftpParentDirectory ?? "";
             if (profiles.Count == 0) SetStatus("尚无已保存连接，请先通过“管理连接”新增 SFTP 配置。");
         }
         catch (Exception ex)
@@ -168,12 +348,12 @@ public sealed class RemoteScriptUpdateForm : Form
             SetStatus("读取 SFTP 配置失败：" + ex.Message, Color.DarkRed);
             AppendLog(_status.Text);
         }
-        finally { _loadingProfiles = false; UpdateMapping(); UpdateButtons(); }
+        finally { _loadingProfiles = false; UpdateMapping(); UpdatePendingInfo(); UpdateButtons(); }
     }
 
     private void ManageProfiles()
     {
-        if (_uploadBusy || HasPendingResult) return;
+        if (_uploadBusy) return;
         try
         {
             using var dialog = new SftpProfilesForm(_profileStore, allowSelection: true);
@@ -181,7 +361,7 @@ public sealed class RemoteScriptUpdateForm : Form
             if (dialog.ShowDialog(this) == DialogResult.OK && dialog.SelectedProfile is { } selected)
             {
                 ReloadProfiles(selected.Id);
-                _sftpParent.Text = selected.SftpParentDirectory;
+                if (!HasPendingResult) _sftpParent.Text = selected.SftpParentDirectory;
             }
             else ReloadProfiles(previousId);
         }
@@ -223,7 +403,7 @@ public sealed class RemoteScriptUpdateForm : Form
         var version = _previewVersion;
         _previewBusy = true;
         _plan = null;
-        _files.RowCount = 0;
+        _files.RowCount = 0; _sqlChoices.Clear(); _sqlFiles.RowCount = 0; UpdateSqlOrder();
         _source.Text = "正在读取文件并计算校验值…";
         SetStatus("正在生成预览；文件夹包含全部配套文件。可重新选择，或取消预览。");
         UpdateButtons();
@@ -233,9 +413,12 @@ public sealed class RemoteScriptUpdateForm : Form
             if (version != _previewVersion || IsDisposed) return;
             _plan = plan;
             _files.RowCount = plan.Files.Count;
+            _sqlChoices.Clear();
+            _sqlChoices.AddRange(plan.Files.Where(file => file.RelativePath.EndsWith(".sql", StringComparison.OrdinalIgnoreCase)).Select(file => new SqlChoice(file)));
+            _sqlFiles.RowCount = _sqlChoices.Count; UpdateSqlOrder();
             _source.Text = $"{plan.SourceDescription}  ·  {plan.Files.Count:N0} 个文件 / {FormatSize(plan.Files.Sum(f => f.Length))}";
-            _tabs.SelectedIndex = 0;
-            SetStatus("请核对清单：单独选择只上传所选文件；选择文件夹包含全部配套文件并保留内部结构。");
+            _tabs.SelectedIndex = 2;
+            SetStatus(_sqlChoices.Count == 0 ? "选择中没有 .sql 文件，请重新选择需要执行的 SQL。" : "请核对勾选和执行顺序。未勾选 SQL 及其他附件只上传。");
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
         catch (Exception ex)
@@ -262,9 +445,9 @@ public sealed class RemoteScriptUpdateForm : Form
         _previewVersion++;
         _previewCancellation?.Cancel();
         _previewCancellation = null;
-        if (_previewBusy) { _plan = null; _files.RowCount = 0; _source.Text = "预览已取消。"; }
+        if (_previewBusy) { _plan = null; _files.RowCount = 0; _sqlChoices.Clear(); _sqlFiles.RowCount = 0; _source.Text = "预览已取消。"; }
         _previewBusy = false;
-        UpdateButtons();
+        UpdateSqlOrder();
     }
 
     private void UpdateMapping()
@@ -290,55 +473,62 @@ public sealed class RemoteScriptUpdateForm : Form
 
     private async Task UploadAsync()
     {
-        if (_uploadBusy || _previewBusy || HasPendingResult || _plan == null || _profiles.SelectedItem is not SftpConnectionProfile profile) return;
-        var plan = _plan;
-        var settings = profile.ToSettings();
-        settings.RemoteDirectory = _remoteDirectory.Text.Trim();
-        settings.SftpParentDirectory = _sftpParent.Text.Trim();
-        // 只沿用本窗口会话中人工确认的指纹；不会保存或覆盖用户的连接方案。
+        if (_uploadBusy || _previewBusy) return;
+        ReloadPending();
+        if (HasPendingResult || _plan == null || _profiles.SelectedItem is not SftpConnectionProfile profile) return;
+        _sqlFiles.EndEdit();
+        var orderedSql = _sqlChoices.Where(item => item.Execute).Select(item => item.File.RelativePath).ToArray();
+        if (orderedSql.Length == 0) { SetStatus("请至少勾选一个 SQL 文件。", Color.DarkRed); _tabs.SelectedIndex = 2; return; }
+        var plan = _plan; var configurationPath = _configurationPath.Text.Trim();
+        var settings = profile.ToSettings(); settings.RemoteDirectory = _remoteDirectory.Text.Trim(); settings.SftpParentDirectory = _sftpParent.Text.Trim();
         var hostKey = settings.Host.Trim() + ":" + settings.Port;
-        if (string.IsNullOrWhiteSpace(settings.HostKeyFingerprint) && _trustedHosts.TryGetValue(hostKey, out var trusted))
-            settings.HostKeyFingerprint = trusted;
-        var validationSettings = settings.Copy();
-        validationSettings.LocalDirectory = Path.GetDirectoryName(plan.Files[0].SourcePath)!;
-        var connectionErrors = RemotePublishManager.Validate(new ServiceConfig { Publish = validationSettings });
-        if (string.IsNullOrWhiteSpace(settings.RemoteDirectory)) connectionErrors.Add("请填写服务器目标目录。");
-        if (connectionErrors.Count > 0) { SetStatus(string.Join(" ", connectionErrors), Color.DarkRed); return; }
+        if (string.IsNullOrWhiteSpace(settings.HostKeyFingerprint) && _trustedHosts.TryGetValue(hostKey, out var trusted)) settings.HostKeyFingerprint = trusted;
+        var validationSettings = settings.Copy(); validationSettings.LocalDirectory = Path.GetDirectoryName(plan.Files[0].SourcePath)!;
+        var errors = RemotePublishManager.Validate(new ServiceConfig { Publish = validationSettings });
+        if (!ValidConfigurationPath(configurationPath, settings.RemoteDirectory)) errors.Add("服务器 SQL 配置必须是上传目录和发布暂存目录之外的完整 Windows .json 文件路径。");
+        if (errors.Count > 0) { SetStatus(string.Join(" ", errors), Color.DarkRed); _tabs.SelectedIndex = 0; return; }
         var target = $"{settings.Username}@{settings.Host}:{settings.Port}\n服务器目录：{settings.RemoteDirectory}";
-        var confirmation = $"连接：{profile.Name}\n{target}\nSFTP 父目录映射：{(string.IsNullOrWhiteSpace(settings.SftpParentDirectory) ? "自动（请核对窗口中的映射说明）" : settings.SftpParentDirectory)}\n\n更新 {plan.Files.Count:N0} 个文件，共 {FormatSize(plan.Files.Sum(f => f.Length))}。\n同名文件覆盖前备份并校验；其他服务器文件保留。\n只更新文件，不执行 SQL。确认开始？";
-        if (MessageBox.Show(this, confirmation, "确认更新脚本文件", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
-        _uploadBusy = true;
-        UpdateButtons();
-        _tabs.SelectedIndex = 1;
-        AppendLog("—— 开始更新脚本文件 ——");
-        AppendLog(target.Replace("\n", "；"));
-        SetStatus("正在更新服务器，请保持网络连接并等待最终结果。", Color.DarkBlue);
+        if (!ConfirmExecution(profile.Name, settings, configurationPath, plan.Files.Count, orderedSql)) return;
+        _uploadBusy = true; UpdateButtons(); _tabs.SelectedIndex = 4;
+        AppendLog("—— 开始上传并执行 SQL ——"); AppendLog(target.Replace("\n", "；"));
+        SetStatus("正在上传并执行 SQL。请保持连接并等待最终结果，未知状态不会自动重发。", Color.DarkBlue);
         try
         {
-            var result = await Task.Run(() => RemoteScriptUpdateManager.Update(plan, settings, _workDirectory,
+            var result = await Task.Run(() => RemoteScriptUpdateManager.UpdateAndExecute(plan, orderedSql, settings, configurationPath, _workDirectory,
                 fingerprint => TrustHost(settings, fingerprint), AppendLog));
-            if (result.Pending)
-            {
-                HasPendingResult = true;
-                _pendingTarget = target;
-                SetStatus("结果待确认：" + result.Message + " 请核查服务器结果后再解除限制。", Color.DarkOrange);
-            }
-            else if (result.Success) SetStatus("更新成功：" + result.Message + " SQL 未执行。", Color.DarkGreen);
-            else SetStatus("更新失败：" + result.Message + " 日志已保留，请核查后重试。", Color.DarkRed);
-            AppendLog(_status.Text);
-            if (!string.IsNullOrWhiteSpace(result.LocalPackagePath)) AppendLog("本地更新包：" + result.LocalPackagePath);
-            if (!string.IsNullOrWhiteSpace(result.RemoteRunDirectory)) AppendLog("服务器记录与备份目录：" + result.RemoteRunDirectory);
+            ShowResult(result);
+            if (result.Pending && string.IsNullOrEmpty(result.RequestId)) { _untrackedPending = true; _pendingTarget = target; }
+            ReloadPending(result.RequestId);
         }
-        catch (Exception ex)
+        catch
         {
-            HasPendingResult = true;
-            _pendingTarget = target;
-            SetStatus("结果待确认：更新过程异常，无法确认服务器最终状态。" + ex.Message + " 请先核查服务器。", Color.DarkOrange);
-            AppendLog(_status.Text);
+            ReloadPending();
+            if (_pendingTickets.Count == 0) { _untrackedPending = true; _pendingTarget = target; }
+            SetStatus("结果待确认：更新或执行过程异常，无法确认服务器最终状态。请查询原任务或核查服务器，不要重复执行。", Color.DarkOrange);
+            AppendLog(_status.Text); ReloadPending();
         }
         finally { _uploadBusy = false; UpdateButtons(); }
     }
 
+    private bool ConfirmExecution(string profileName, RemotePublishSettings settings, string configurationPath, int fileCount, IReadOnlyList<string> orderedSql)
+    {
+        using var dialog = new Form { Text = "确认上传并执行 SQL", Font = Font, ClientSize = new Size(850, 530), MinimumSize = new Size(720, 460), StartPosition = FormStartPosition.CenterParent, ShowInTaskbar = false, MinimizeBox = false };
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(12), ColumnCount = 1, RowCount = 4 };
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 138)); layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 64)); layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+        layout.Controls.Add(new Label { Dock = DockStyle.Fill,
+            Text = $"连接：{profileName}  ·  {settings.Username}@{settings.Host}:{settings.Port}\n服务器目录：{settings.RemoteDirectory}\n服务器 SQL 配置：{configurationPath}\nSFTP 父目录映射：{(string.IsNullOrWhiteSpace(settings.SftpParentDirectory) ? "使用窗口中显示的默认映射" : settings.SftpParentDirectory)}\n上传 {fileCount:N0} 个文件，按以下顺序执行 {orderedSql.Count:N0} 个 SQL；其他文件只上传。" }, 0, 0);
+        layout.Controls.Add(new TextBox { Dock = DockStyle.Fill, ReadOnly = true, Multiline = true, WordWrap = false, ScrollBars = ScrollBars.Both,
+            Text = string.Join(Environment.NewLine, orderedSql.Select((path, index) => $"{index + 1}、{path}")) }, 0, 1);
+        layout.Controls.Add(new Label { Dock = DockStyle.Fill, ForeColor = Color.DarkRed,
+            Text = "文件覆盖前备份并校验。SQL 报错时停止后续脚本，已经提交的数据库变更不会自动回滚。\n断线或超时后请查询原任务，不要直接再次执行。确认已核对服务器配置及 SQL 顺序后继续。" }, 0, 2);
+        var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false };
+        var cancel = new Button { Text = "取消", AutoSize = true, DialogResult = DialogResult.Cancel };
+        var execute = new Button { Name = "confirmSqlExecution", Text = "确认执行", AutoSize = true, DialogResult = DialogResult.OK };
+        actions.Controls.AddRange(new Control[] { cancel, execute }); layout.Controls.Add(actions, 0, 3); dialog.Controls.Add(layout);
+        dialog.CancelButton = cancel; dialog.AcceptButton = cancel;
+        return dialog.ShowDialog(this) == DialogResult.OK;
+    }
     private bool TrustHost(RemotePublishSettings settings, string fingerprint)
     {
         if (IsDisposed || !IsHandleCreated) return false;
@@ -350,35 +540,54 @@ public sealed class RemoteScriptUpdateForm : Form
         return accepted;
     }
 
-    private void AcknowledgePending()
+    private async Task QueryPendingAsync(bool acknowledge)
     {
-        if (!HasPendingResult || _uploadBusy) return;
-        if (MessageBox.Show(this,
-            $"{_pendingTarget}\n\n请先通过服务器记录和实际文件核查本次更新已结束及最终结果。\n确认已经核查后，将解除后续更新限制；不会重发本次任务。\n\n已完成核查并解除限制？",
-            "解除结果待确认限制", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
-        HasPendingResult = false;
-        AppendLog("用户已核查服务器结果并解除后续更新限制；原未知结果记录保留，未自动重发。");
-        SetStatus("已由用户核查并解除限制。原结果待确认记录保留在日志中。");
-        ReloadProfiles();
-        UpdateButtons();
+        if (_uploadBusy || _pendingRequests.SelectedItem is not PendingChoice choice) return;
+        if (choice.Ticket == null)
+        {
+            if (!acknowledge) return;
+            if (MessageBox.Show(this, $"{_pendingTarget}\n\n本次上传尚无可查询的 SQL 请求。请先核查服务器文件与任务记录，确认上传或执行已经结束。\n解除限制不会重新上传或执行。确认已核查并解除限制？", "核查未关联请求的上传结果", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            _untrackedPending = false; AppendLog("用户已核查未关联请求的上传结果，解除本次会话限制；未自动重发。"); ReloadPending(); return;
+        }
+        var ticket = choice.Ticket;
+        if (_profiles.SelectedItem is not SftpConnectionProfile profile || !MatchesTicket(profile, ticket)) { SetStatus("请选择与原请求服务器、端口、账号和指纹匹配的 SFTP 连接。", Color.DarkRed); _tabs.SelectedIndex = 0; return; }
+        if (acknowledge && MessageBox.Show(this,
+            $"原请求：{ticket.RequestId}\n{ticket.Username}@{ticket.Host}:{ticket.Port}\n服务器目录：{ticket.RemoteDirectory}\n\n确认已核查服务器最终结果后，将检查原任务是否仍在运行。只有任务已经结束才可解除限制；不会重新执行 SQL。\n确认继续核查并解除限制？",
+            "核查原任务并解除限制", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+        var settings = profile.ToSettings(); settings.RemoteDirectory = ticket.RemoteDirectory; settings.SftpParentDirectory = ticket.SftpParentDirectory;
+        if (string.IsNullOrWhiteSpace(settings.HostKeyFingerprint)) settings.HostKeyFingerprint = ticket.HostKeyFingerprint;
+        _uploadBusy = true; UpdateButtons(); SetStatus(acknowledge ? "正在核查原任务是否可解除限制…" : "正在查询原任务结果，不会重新执行 SQL…", Color.DarkBlue);
+        try
+        {
+            var result = await Task.Run(() => acknowledge
+                ? RemoteSqlExecutionManager.Acknowledge(ticket, settings, _workDirectory, fingerprint => TrustHost(settings, fingerprint), AppendLog)
+                : RemoteSqlExecutionManager.Query(ticket, settings, _workDirectory, fingerprint => TrustHost(settings, fingerprint), AppendLog));
+            ShowResult(result); ReloadPending(ticket.RequestId);
+        }
+        catch { SetStatus("查询或核查失败，原任务仍保留，后续执行继续阻断。请检查服务器连接与任务记录后重试查询。", Color.DarkRed); AppendLog(_status.Text); ReloadPending(ticket.RequestId); }
+        finally { _uploadBusy = false; UpdateButtons(); }
     }
 
     private void UpdateButtons()
     {
         var editable = !_uploadBusy && !HasPendingResult;
-        _profiles.Enabled = editable;
-        _manageProfiles.Enabled = editable;
-        _remoteDirectory.Enabled = editable;
-        _sftpParent.Enabled = editable;
-        _chooseFiles.Enabled = editable;
-        _chooseFolder.Enabled = editable;
+        _profiles.Enabled = !_uploadBusy; _manageProfiles.Enabled = !_uploadBusy;
+        _remoteDirectory.Enabled = editable; _sftpParent.Enabled = editable; _configurationPath.Enabled = editable;
+        _chooseFiles.Enabled = editable; _chooseFolder.Enabled = editable; _sqlFiles.ReadOnly = !editable;
+        if (_sqlFiles.Columns.Count > 2) { _sqlFiles.Columns[1].ReadOnly = true; _sqlFiles.Columns[2].ReadOnly = true; }
         _cancelPreview.Enabled = editable && _previewBusy;
-        _upload.Enabled = editable && !_previewBusy && _plan?.Files.Count > 0 && _profiles.SelectedItem is SftpConnectionProfile && !string.IsNullOrWhiteSpace(_remoteDirectory.Text);
-        _upload.Text = _uploadBusy ? "正在更新…" : "更新到服务器";
+        var row = _sqlFiles.CurrentCell?.RowIndex ?? -1;
+        _moveUp.Enabled = editable && row > 0; _moveDown.Enabled = editable && row >= 0 && row < _sqlChoices.Count - 1;
+        _upload.Enabled = editable && !_previewBusy && _plan?.Files.Count > 0 && _sqlChoices.Any(item => item.Execute) && _profiles.SelectedItem is SftpConnectionProfile && !string.IsNullOrWhiteSpace(_remoteDirectory.Text) && !string.IsNullOrWhiteSpace(_configurationPath.Text);
+        _upload.Text = _uploadBusy ? "任务进行中…" : "上传并执行 SQL";
+        var choice = _pendingRequests.SelectedItem as PendingChoice;
+        var matched = choice?.Ticket != null && _profiles.SelectedItem is SftpConnectionProfile profile && MatchesTicket(profile, choice.Ticket);
+        _query.Enabled = !_uploadBusy && matched;
         _acknowledge.Visible = HasPendingResult;
+        _acknowledge.Enabled = !_uploadBusy && choice != null && (choice.Ticket == null || matched);
+        _pendingRequests.Enabled = !_uploadBusy && _pendingRequests.Items.Count > 0; _refreshPending.Enabled = !_uploadBusy;
         _close.Enabled = !_uploadBusy;
     }
-
     private void SetStatus(string text, Color? color = null)
     {
         _status.Text = text;
