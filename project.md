@@ -389,3 +389,13 @@
 - 当前项目状态：已完成用户确认的服务器 SQL 执行功能、隔离验证及最终编译；准备按 Git 工作流提交并建立关联 PR。仅新版桌面 EXE 打包被自动审批阻断，等待当前任务明确确认；真实服务器 SQL 执行不在本次验证范围。
 - 最终校验补充：暂存检查发现新执行器 C# 文件末尾多余空行，已在保留原副本后仅去掉该空行，PowerShell Content 字节内容不变；随后 Release 编译仍为 0 警告、0 错误。最终执行器源码 SHA256：D913C3011C1058BCB68F9969883E791AB7625AB08A82A17F687AD79BF6B5B82B。上文所述打包目录尚未创建，目前保留的是待执行 package-final.ps1；没有生成本轮 EXE。
 - GitHub 交付结果（2026-09-14）：源码提交 ff8b678 已推送至 origin/feature/server-sql-execution；PR #18：https://github.com/hjt1314/AdsAutomationLauncher/pull/18，关联 Issue #17，以 feature/sql-script-file-update 为基线并依赖 PR #16，等待审查，未合并。六文件范围源码、最终构建、配置说明和验证记录已交付；新版桌面 EXE 仍因自动审批拒绝而未生成。
+
+### 2026-09-18 用户确认 SQL 执行版 EXE 桌面交付
+- 修改时间：2026-09-18 14:15:07 +08:00；用户在当前任务明确回复“确认”，授权本次将新版自包含 EXE 打包到桌面，前次打包审批阻塞已解除。
+- 修改文件与原因：仅新增 releases/20260918-141340-server-sql-execution/AdsAutomationLauncher.exe、桌面副本并追加 project.md，交付已完成的 SQL Server 执行功能；业务源码、配置、依赖和构建设置无修改。
+- 基线核对：HEAD 2efd45101c3b4021d60702a08a7aa608a001ff80，分支 feature/server-sql-execution，起始工作区干净；2026-09-17 无 Git 新提交或待补记变更。SQL 窗体、执行管理器和服务器执行器与上轮验证哈希全部匹配，包含源码 ff8b678 的实际 SQL 执行流程，数据库连接仍只由服务器独立配置提供。
+- 交付路径：D:\AdsAutomationLauncher\releases\20260918-141340-server-sql-execution\AdsAutomationLauncher.exe；桌面副本 C:\Users\EDY\Desktop\AdsAutomationLauncher-20260918-141340.exe。两个目标均为新路径，全部旧版保留，未覆盖已有 EXE。
+- 打包验证：dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true 成功；使用独立 --artifacts-path，发布目录仅含一个 EXE，122235768 字节；源文件和桌面副本 SHA256 均为 6861FA46726A43BA6A1131E5E3C72322BDF8C8B6F960236B40C82A5752D10BFE。打包前后再次核对三个关键源码哈希一致。
+- 验证边界：本轮重新执行单文件打包和交付校验，未重复上轮业务/窗体测试，不将历史隔离结果描述为本轮重跑；未启动真实配置下的 EXE，未连接 SSH/SFTP 或 SQL Server，未执行业务 SQL。前次服务器配置与执行限制仍适用。
+- 影响与 Git Diff 摘要：本地新增两个同内容 EXE；Git 仅追加 project.md，产物按既有规则忽略。修改前文档副本 D:\AdsAutomationLauncher\backups\project-before-sql-desktop-delivery-20260918-141507.md；中间产物保留于 C:\Users\EDY\AppData\Local\Temp\AdsLauncherSqlPackage-20260918-141340，没有永久删除或清理。
+- 当前状态：SQL 执行版 Windows x64 自包含单文件 EXE 已交付桌面，打包阻塞已解除；沿用 Issue #17、PR #18 记录交付，PR 仍待审查，未合并。
