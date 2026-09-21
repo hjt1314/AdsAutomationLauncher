@@ -32,6 +32,10 @@ public sealed class RemoteLogsForm : Form
     private RemoteLogBatch? _trackedLatestBatch;
     private string _backlogWarning = "";
     private CancellationTokenSource? _queryCancellation;
+    private readonly CancellationTokenSource _textCancellation = new();
+    private bool _textBusy;
+    private string _textError = "";
+    private DateTime _nextTextRefresh = DateTime.MinValue;
     private bool _busy, _closed, _paused, _updatingList;
     private bool _queryBusy, _pendingPageRefresh;
     private int _queryVersion, _localListVersion, _pageIndex = -1, _pageCount;
@@ -54,9 +58,10 @@ public sealed class RemoteLogsForm : Form
         ClientSize = new Size(1040, 640);
         MinimumSize = new Size(800, 520);
         StartPosition = FormStartPosition.CenterParent;
-        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(12), ColumnCount = 1, RowCount = 9 };
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(12), ColumnCount = 1, RowCount = 10 };
         foreach (var height in new[] { 54F, 36F, 30F, 38F, 32F, 36F }) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
         layout.Controls.Add(new Label {
@@ -143,7 +148,25 @@ public sealed class RemoteLogsForm : Form
         };
         pages.Controls.AddRange(new Control[] { _previous, _next, latest, _pageInfo });
         layout.Controls.Add(pages, 0, 7);
-        layout.Controls.Add(_status, 0, 8);
+        var textFiles = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Margin = Padding.Empty };
+        textFiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        textFiles.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 156));
+        var textPath = new TextBox {
+            Dock = DockStyle.Fill, ReadOnly = true, BorderStyle = BorderStyle.None,
+            BackColor = SystemColors.Control, Text = _store.TextLogDirectory, Margin = new Padding(3, 10, 3, 0)
+        };
+        var openTextLogs = new Button { Text = "打开完整日志目录", Dock = DockStyle.Fill };
+        openTextLogs.Click += (_, _) => {
+            try {
+                Directory.CreateDirectory(_store.TextLogDirectory);
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_store.TextLogDirectory) { UseShellExecute = true });
+            }
+            catch (Exception ex) { _status.Text = "打开完整日志目录失败：" + ex.Message; _status.ForeColor = Color.DarkRed; }
+        };
+        textFiles.Controls.Add(textPath, 0, 0);
+        textFiles.Controls.Add(openTextLogs, 1, 0);
+        layout.Controls.Add(textFiles, 0, 8);
+        layout.Controls.Add(_status, 0, 9);
         Controls.Add(layout);
         CancelButton = close;
         _batches.SelectedIndexChanged += async (_, _) => {
@@ -165,18 +188,23 @@ public sealed class RemoteLogsForm : Form
         _timer.Tick += async (_, _) => {
             // 本地日期窗口独立于网络推进，离线或暂停采集也会退出已过期的日期。
             var localRefresh = _lastViewDate != DateTime.Today ? RefreshCurrentPageAsync() : Task.CompletedTask;
+            // TXT 补写独立于网络与筛选，离线、暂停或没有新日志时仍能恢复失败的保存。
+            var textRefresh = SaveTextLogsAsync();
             var remoteRefresh = !_paused ? RefreshAsync() : Task.CompletedTask;
-            await Task.WhenAll(localRefresh, remoteRefresh);
+            await Task.WhenAll(localRefresh, textRefresh, remoteRefresh);
         };
         Shown += async (_, _) => {
             // 先独立加载本地记录，服务器连接超时也不妨碍翻页和搜索。
             await LoadLocalBatchesAsync(); await QueryPageAsync();
+            await SaveTextLogsAsync(true);
             if (_closed) return;
             _timer.Start(); await RefreshAsync(true);
         };
         FormClosed += (_, _) => {
             _closed = true; _timer.Stop(); _timer.Dispose();
             _searchTimer.Stop(); _searchTimer.Dispose(); CancelQuery();
+            _textCancellation.Cancel();
+            if (!_textBusy) _textCancellation.Dispose();
             // 正在读取时由该读取的 finally 释放，避免并发 Dispose 与 SFTP 操作冲突。
             if (!_busy) _reader.Dispose();
         };
@@ -199,7 +227,7 @@ public sealed class RemoteLogsForm : Form
 
     private async Task RefreshAsync(bool reloadList = false)
     {
-        if (_busy || _closed || _disableRemoteSync) return;
+        if (_busy || _textBusy || _closed || _disableRemoteSync) return;
         _busy = true;
         try
         {
@@ -277,6 +305,30 @@ public sealed class RemoteLogsForm : Form
             }
         }
         finally { _busy = false; if (_closed) _reader.Dispose(); }
+    }
+
+    private async Task SaveTextLogsAsync(bool force = false)
+    {
+        if (_closed || _textBusy || (!force && DateTime.UtcNow < _nextTextRefresh)) return;
+        _textBusy = true;
+        _nextTextRefresh = DateTime.UtcNow.AddSeconds(10);
+        var token = _textCancellation.Token;
+        try
+        {
+            await Task.Run(() => _store.SaveTextLogs(token), token);
+            if (!_closed) _textError = "";
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            if (!_closed) _textError = "完整日志 TXT 保存失败，JSON 缓存保留并会重试：" + ex.Message;
+        }
+        finally
+        {
+            _textBusy = false;
+            if (_closed) _textCancellation.Dispose();
+            else UpdateStatus();
+        }
     }
 
     private async Task<LocalLogSyncResult?> SyncBatchAsync(RemoteLogBatch batch)
@@ -423,9 +475,10 @@ public sealed class RemoteLogsForm : Form
     private void UpdateStatus()
     {
         if (_closed) return;
-        var message = !string.IsNullOrEmpty(_viewError) ? _viewError :
+        var message = !string.IsNullOrEmpty(_textError) ? _textError :
+            !string.IsNullOrEmpty(_viewError) ? _viewError :
             !string.IsNullOrEmpty(_syncError) ? _syncError : _syncMessage;
-        _status.ForeColor = string.IsNullOrEmpty(_viewError) && string.IsNullOrEmpty(_syncError)
+        _status.ForeColor = string.IsNullOrEmpty(_textError) && string.IsNullOrEmpty(_viewError) && string.IsNullOrEmpty(_syncError)
             ? SystemColors.ControlText : Color.DarkRed;
         _status.Text = (_paused ? "已暂停采集；本地查询仍可使用。 " : "") + message;
     }

@@ -31,9 +31,16 @@ public sealed class LocalRuntimeLogStore
         public ReadOnlySpan<char> Content => Text.AsSpan(Start, Length < 0 ? Text.Length - Start : Length);
     }
     private readonly Func<DateTimeOffset> _clock;
+    private readonly LocalRuntimeLogTextWriter _textWriter;
     public string RootDirectory { get; }
+    /// <summary>已采集全文 TXT 的固定目录，与分页、搜索和近五天视图无关。</summary>
+    public string TextLogDirectory => _textWriter.OutputDirectory;
 
     public LocalRuntimeLogStore(RemotePublishSettings settings, string? rootOverride = null, Func<DateTimeOffset>? clock = null)
+        : this(settings, rootOverride, clock, null) { }
+
+    /// <summary>显式指定缓存与全文目录；隔离调用未指定全文目录时，TXT 保存到缓存根目录下的 FullText。</summary>
+    public LocalRuntimeLogStore(RemotePublishSettings settings, string? rootOverride, Func<DateTimeOffset>? clock, string? textRootOverride)
     {
         _clock = clock ?? (() => DateTimeOffset.Now);
         var host = settings.Host.Trim().ToLowerInvariant();
@@ -49,6 +56,11 @@ public sealed class LocalRuntimeLogStore
         var root = rootOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AdsAutomationLauncher", "RuntimeLogs");
         RootDirectory = Path.Combine(Path.GetFullPath(root), Label(host + "-" + settings.Port) + "-" + Hash(serverKey),
             Label(Path.GetFileNameWithoutExtension(settings.DllPath.Replace('/', '\\'))) + "-" + Hash(serviceKey));
+        // 隔离缓存的调用方默认同时隔离 TXT，避免验证或便携调用写入真实用户文档。
+        var textRoot = textRootOverride ?? (rootOverride != null ? Path.Combine(Path.GetFullPath(rootOverride), "FullText") :
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "AdsAutomationLauncher", "完整日志"));
+        _textWriter = new LocalRuntimeLogTextWriter(textRoot,
+            host + "_" + Path.GetFileNameWithoutExtension(settings.DllPath.Replace('/', '\\')), serverKey + "\n" + serviceKey);
     }
 
     private static void Validate(string batchId, string channel)
@@ -169,10 +181,54 @@ public sealed class LocalRuntimeLogStore
                 added += chunk.Data.LongLength;
             }
             catch (Exception ex) { failures.Add(new IOException(channel + " 采集失败：" + ex.Message, ex)); }
+            finally
+            {
+                // 没有新字节或远端读取失败时也补写，避免 JSON 已落盘而 TXT 永远遗漏。
+                try { SaveTextLog(batch.Id, channel, directory); }
+                catch (Exception ex) { failures.Add(new IOException(channel + " 完整日志 TXT 保存失败，已提交的 JSON 缓存保留：" + ex.Message, ex)); }
+            }
         }
         if (failures.Count > 0) throw new IOException(string.Join("；", failures.Select(ex => ex.Message)), new AggregateException(failures));
         return new(added, more, reset);
     }
+
+    /// <summary>从所有已提交缓存补写 TXT；可离线调用，其他窗口正在同步的批次由后续轮询续写。</summary>
+    public void SaveTextLogs(CancellationToken cancellationToken = default)
+    {
+        CheckDirectory(RootDirectory);
+        if (!Directory.Exists(RootDirectory)) return;
+        var failures = new List<Exception>();
+        foreach (var directory in Directory.EnumerateDirectories(RootDirectory))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var batchId = Path.GetFileName(directory);
+            if (!RemoteRuntimeLogReader.IsBatchId(batchId)) continue;
+            try
+            {
+                CheckDirectory(directory);
+                FileStream gate;
+                try { gate = new FileStream(Path.Combine(directory, ".sync.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+                catch (IOException ex) when ((ex.HResult & 0xffff) is 32 or 33) { continue; }
+                using (gate)
+                    foreach (var channel in new[] { "stdout", "stderr" })
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        try { SaveTextLog(batchId, channel, directory); }
+                        catch (Exception ex) { failures.Add(new IOException(batchId + " / " + channel + "：" + ex.Message, ex)); }
+                    }
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex) { failures.Add(new IOException(batchId + "：" + ex.Message, ex)); }
+        }
+        if (failures.Count > 0) throw new IOException("完整日志 TXT 补写失败，JSON 缓存保留：" + string.Join("；", failures.Select(ex => ex.Message)), new AggregateException(failures));
+    }
+
+    private void SaveTextLog(string batchId, string channel, string directory)
+        => _textWriter.Sync(batchId, channel, directory, Files(batchId, channel), file =>
+        {
+            var entry = Load(file);
+            return new RuntimeLogTextEntry(entry.Sequence, entry.Chunk.Cursor.Generation, entry.Text);
+        });
 
     private static (LocalLogChunk Chunk, string Text) Decode(LocalLogChunk chunk, int fallbackCodePage)
     {
@@ -269,7 +325,7 @@ public sealed class LocalRuntimeLogStore
             builder.Append('[').Append(line.CollectedAt.ToLocalTime().ToString("MM-dd HH:mm:ss")).Append(" · ")
                 .Append(line.BatchId).Append("] ");
             if (line.Content.Length <= 8192) builder.Append(line.Content);
-            else builder.Append(line.Content[..8192]).Append(" …（长行显示前 8192 字符，完整内容已缓存并参与搜索）");
+            else builder.Append(line.Content[..8192]).Append(" …（长行显示前 8192 字符，全文请点击“打开完整日志目录”查看 TXT）");
             builder.AppendLine();
         }
         return new(builder.ToString(), actual, pages, count);
