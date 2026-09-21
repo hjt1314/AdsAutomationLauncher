@@ -418,3 +418,4 @@
 - 可追溯基线：HEAD 7e2eb4b、原分支 feature/server-sql-execution，起始工作区干净，2026-09-20 无 Git 提交或待补记变更。修改前备份 backups/before-full-log-txt-20260921-150339.zip。Issue #19：https://github.com/hjt1314/AdsAutomationLauncher/issues/19；独立分支 feature/full-runtime-log-txt，PR 以 feature/server-sql-execution 为基线并依赖 PR #18，不合并或改写既有历史。
 - 中间产物保留：C:/Users/EDY/AppData/Local/Temp/AdsLauncherFullText-20260921-150339，包含 product-build、package-build、package、writer-tests、integration-tests、ui-tests、报告、截图和源码哈希清单；遵守用户规则没有永久删除。严格 UTF-8、替代字符、末尾换行和 git diff --check 通过。
 - 当前状态：功能实现、数据/恢复/窗体验证及 EXE 打包完成，准备提交代码并创建关联 PR；只待桌面/releases 复制授权。尚未运行读取真实配置的新版 EXE，未连接或操作真实 SSH/SFTP、数据库或业务服务。
+- GitHub 交付结果（2026-09-21）：功能提交 c37c243 已推送至 origin/feature/full-runtime-log-txt；PR #20：https://github.com/hjt1314/AdsAutomationLauncher/pull/20，关联 Issue #19，基线 feature/server-sql-execution，依赖 PR #18，尚未合并。代码和验证已交付审查，桌面及 releases 的 EXE 复制仍等待用户明确授权。
