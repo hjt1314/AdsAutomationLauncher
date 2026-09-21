@@ -419,3 +419,13 @@
 - 中间产物保留：C:/Users/EDY/AppData/Local/Temp/AdsLauncherFullText-20260921-150339，包含 product-build、package-build、package、writer-tests、integration-tests、ui-tests、报告、截图和源码哈希清单；遵守用户规则没有永久删除。严格 UTF-8、替代字符、末尾换行和 git diff --check 通过。
 - 当前状态：功能实现、数据/恢复/窗体验证及 EXE 打包完成，准备提交代码并创建关联 PR；只待桌面/releases 复制授权。尚未运行读取真实配置的新版 EXE，未连接或操作真实 SSH/SFTP、数据库或业务服务。
 - GitHub 交付结果（2026-09-21）：功能提交 c37c243 已推送至 origin/feature/full-runtime-log-txt；PR #20：https://github.com/hjt1314/AdsAutomationLauncher/pull/20，关联 Issue #19，基线 feature/server-sql-execution，依赖 PR #18，尚未合并。代码和验证已交付审查，桌面及 releases 的 EXE 复制仍等待用户明确授权。
+
+### 2026-09-21 完整日志 TXT 版本桌面交付完成
+- 修改时间：2026-09-21 15:31:21 +08:00；用户已对“复制到桌面和 releases 目录”明确回复“确认”，执行已授权交付，此前复制阻塞已解除。
+- 修改文件与 Diff 摘要：仅追加 project.md 的交付记录；新增被 Git 忽略的 releases EXE/使用说明及桌面 EXE。产品源码未变，未重复构建已核验版本。
+- 交付路径：D:\AdsAutomationLauncher\releases\20260921-153121-full-runtime-log-txt\AdsAutomationLauncher.exe；桌面副本 C:\Users\EDY\Desktop\AdsAutomationLauncher-20260921-153121.exe。两个目标均为全新路径，所有旧版保留；旧桌面 AdsAutomationLauncher-20260918-141340.exe 仍存在。
+- 校验结果：复制前重新核对三个产品源码与打包清单哈希一致；源 EXE、releases 及桌面副本均为 122252152 字节，SHA256 36BB87D26FE82A87203C22340D2A9A368A7C87E75B0D92777C5E36B8C8614B95。独立只读复核两份副本及旧版存在性通过。
+- 使用入口：启动本次桌面新版，打开服务运行日志窗口，点击底部“打开完整日志目录”；默认固定目录为 C:/Users/EDY/Documents/AdsAutomationLauncher/完整日志。TXT 保存已抓取正文，首次末尾 256 KB 的采集边界沿用此前说明。
+- 影响与验证边界：本轮仅复制已完成验证的 Windows x64 自包含单文件 EXE 并核验交付，不运行读取真实配置的程序，不连接或操作真实 SSH/SFTP、数据库和业务服务，也未重新执行上一条记录中的业务测试。
+- 可追溯基线：修改前 HEAD 3719a383e17d1fe5f2a081acb4d57e11e010988e，feature/full-runtime-log-txt 工作区干净；文档备份 D:\AdsAutomationLauncher\backups\project-before-full-log-desktop-delivery-20260921-153444.md；交付清单位于 C:\Users\EDY\AppData\Local\Temp\AdsLauncherFullText-20260921-150339/delivery.json，无永久删除或旧文件覆盖。
+- 当前状态：完整日志固定目录保存功能及桌面 EXE 均已交付；沿用 Issue #19、PR #20 更新状态，PR 基线 feature/server-sql-execution，依赖 #18，未合并或部署。
