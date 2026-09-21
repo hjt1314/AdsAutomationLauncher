@@ -399,3 +399,22 @@
 - 验证边界：本轮重新执行单文件打包和交付校验，未重复上轮业务/窗体测试，不将历史隔离结果描述为本轮重跑；未启动真实配置下的 EXE，未连接 SSH/SFTP 或 SQL Server，未执行业务 SQL。前次服务器配置与执行限制仍适用。
 - 影响与 Git Diff 摘要：本地新增两个同内容 EXE；Git 仅追加 project.md，产物按既有规则忽略。修改前文档副本 D:\AdsAutomationLauncher\backups\project-before-sql-desktop-delivery-20260918-141507.md；中间产物保留于 C:\Users\EDY\AppData\Local\Temp\AdsLauncherSqlPackage-20260918-141340，没有永久删除或清理。
 - 当前状态：SQL 执行版 Windows x64 自包含单文件 EXE 已交付桌面，打包阻塞已解除；沿用 Issue #17、PR #18 记录交付，PR 仍待审查，未合并。
+
+### 2026-09-21 抓取运行日志时自动保存固定目录全文 TXT
+- 修改时间：2026-09-21 15:25 +08:00；用户明确确认四文件方案，默认使用当前用户文档目录。
+- 修改文件：Services/LocalRuntimeLogStore.cs、RemoteLogsForm.cs、project.md；新增 Services/LocalRuntimeLogTextWriter.cs。
+- 修改原因：日志窗口单行显示与复制上限为 8192 字符，用户需要抓取时自动保存可直接打开的完整 TXT，无需手动解析 JSON 缓存。
+- 保存位置与内容：默认固定为 Windows 当前用户“文档/AdsAutomationLauncher/完整日志”，本机为 C:/Users/EDY/Documents/AdsAutomationLauncher/完整日志。所有 TXT 平铺该目录，文件名按服务器/程序、启动批次、日志重置段和 stdout/stderr 隔离，并加来源哈希防碰撞；正文以 UTF-8 无 BOM 连续写入已提交缓存的 Entry.Text，保留原始换行、跨块半行、中文和长请求，不增加分页显示前缀，不受搜索、error 筛选、分页及近五天范围限制。
+- 采集接入：复用已有批次 .sync.lock，每个输出流在 finally 中尝试补写，因此没有新增字节、远端读取失败或上次 TXT 写入失败时仍能恢复。JSON 提交保留为恢复依据，一侧 TXT 写失败不阻止另一通道提交。保留原三参数构造，增加显式 TXT 目录重载；测试/隔离缓存默认将 TXT 写入隔离根目录下 FullText，不污染用户真实目录。
+- 恢复与保留：按输出根目录及来源隔离不可变检查点，先持久刷新 TXT 后原子提交新检查点；旧记录和失败 pending 保留。未确认尾部逐字节匹配后只补余下内容，处理写完或部分写入后中断；TXT 缺失时从已提交缓存重放，内容不一致则明确报错并保留原文件。正常轮询只读取新 JSON 正文并校验已有 TXT 长度及末尾 64 字节，不宣称对历史全文每轮校验。没有自动删除、截断或覆盖历史 TXT。
+- 窗口交互：底部增加固定路径展示及“打开完整日志目录”按钮；打开窗口先离线补写已有该服务全部日期缓存，每 10 秒独立补写，暂停或网络失败时仍可重试；TXT 错误红字独立于搜索状态，成功后清除。关闭时取消待执行补写；长行提示改为引导打开全文 TXT。
+- 影响范围与 Diff：仅日志保存、恢复及窗口入口，三个代码文件局部扩展，项目日志追加。现有配置、依赖、构建配置、远程发布/SQL/启停逻辑没有变化。
+- 采集边界：首次仍只抓每个远端文件末尾 256 KB，并跳过起始半行，后续增量抓取；完整 TXT 指已抓取并解码的全部正文，不代表自动补齐服务器全部历史。关闭日志窗口后仍停止网络抓取，再打开续读。
+- 验证结果：产品最终 Release 构建 0 警告、0 错误；日志集成 51 场景通过（原 34 + 新 17）；TXT 续写恢复专项 30 项通过；WinForms 146 项检查通过（原 67 + 新 79），默认与 800×520 最小窗口截图已目视核对。覆盖 20k/600k 长行、UTF-8/GBK 半字符、跨午夜、重开/轮询去重、离线历史补写、无新增/远端失败补偿、TXT 被占用、检查点失败、半写崩溃恢复、身份/批次/通道隔离及关闭取消。
+- 真实样本验证：仅读取用户本次失败缓存的一个已提交 JSON，复制到隔离目录后调用产品离线补写，TXT 与 JSON.Text 的 UTF-8 字节完全一致（55344 字符、56364 字节），Creative 行 16024 字符、SDK 行 15943 字符及 8 帧堆栈完整；重复补写两次字节不变。未改真实缓存或真实全文目录，未联网。
+- 验证版本说明：集成与 writer 测试通过后，只调整了长行引导文案、构造函数说明和新文件末尾换行，后续实际样本/UI 检查及最终产品编译覆盖相应版本；不把此前数据场景描述为文案后的再次全量执行。最终源码 SHA256：Store F5FD19FAC74264BD8410D78EFBE364136B2BF4F849CB3B7699F210127C122258，Writer 8D8B26C8E644914906F02C7BB754B4F560E36E61ADA955278FD689A0C51EDD67，Form CBC27F0C769FC9C47B51E0546309CC8B27945141165ACDD30770CF2A8424158C。
+- 打包状态：Windows x64 自包含单文件 dotnet publish 已成功，EXE 位于 C:/Users/EDY/AppData/Local/Temp/AdsLauncherFullText-20260921-150339/package/AdsAutomationLauncher.exe，122252152 字节，SHA256 36BB87D26FE82A87203C22340D2A9A368A7C87E75B0D92777C5E36B8C8614B95。打包源码清单与最终代码一致。
+- 交付阻塞：自动审批拒绝将该 EXE 复制到新 releases 目录和桌面，理由是本次“确认”覆盖功能修改，没有明确授权此次桌面发布；被拒绝命令没有执行，没有生成桌面或 releases 副本，也没有覆盖旧 EXE。保留已打包文件，待用户明确授权这一步后交付，不通过其他路径绕过。
+- 可追溯基线：HEAD 7e2eb4b、原分支 feature/server-sql-execution，起始工作区干净，2026-09-20 无 Git 提交或待补记变更。修改前备份 backups/before-full-log-txt-20260921-150339.zip。Issue #19：https://github.com/hjt1314/AdsAutomationLauncher/issues/19；独立分支 feature/full-runtime-log-txt，PR 以 feature/server-sql-execution 为基线并依赖 PR #18，不合并或改写既有历史。
+- 中间产物保留：C:/Users/EDY/AppData/Local/Temp/AdsLauncherFullText-20260921-150339，包含 product-build、package-build、package、writer-tests、integration-tests、ui-tests、报告、截图和源码哈希清单；遵守用户规则没有永久删除。严格 UTF-8、替代字符、末尾换行和 git diff --check 通过。
+- 当前状态：功能实现、数据/恢复/窗体验证及 EXE 打包完成，准备提交代码并创建关联 PR；只待桌面/releases 复制授权。尚未运行读取真实配置的新版 EXE，未连接或操作真实 SSH/SFTP、数据库或业务服务。
