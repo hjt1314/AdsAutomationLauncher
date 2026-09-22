@@ -297,7 +297,9 @@ public static class RemotePublishManager
                 }
             UploadText(connection.Sftp, sftpRun + "/request.json", JsonSerializer.Serialize(request));
             // Windows PowerShell 5.1 用 BOM 识别中文脚本；请求 JSON 使用显式 UTF-8 读取。
-            UploadText(connection.Sftp, sftpRun + "/deploy.ps1", PathHelpers + RemoteProcessLogging.Script + WorkerScript, withBom: true);
+            if (p.Kind == PublishKind.DotNet)
+                UploadText(connection.Sftp, sftpRun + "/cleanup-runtime-logs.ps1", PathHelpers + RemoteRuntimeLogCleanup.Script, withBom: true);
+            UploadText(connection.Sftp, sftpRun + "/deploy.ps1", PathHelpers + RemoteProcessLogging.Script + WorkerScript + RemoteRuntimeLogCleanup.LaunchScript, withBom: true);
             log(restartOnly ? "重启请求已准备；仅上传执行脚本和请求记录，使用服务器现有文件。" : "上传完成；服务器将校验、预解压，再开始备份更新。");
             var workerScript = BuildWorkerLaunchScript(p.Kind, runDirectory);
             using var frontendWorker = p.Kind == PublishKind.StaticFiles
@@ -570,6 +572,7 @@ $stopAttempted = $false
 $updatesStarted = $false
 $request = $null
 $restartOnly = $false
+$deploymentSucceeded = $false
 
 function Save-State([string]$state, [string]$message) {
     $data = @{ State = $state; Message = $message; Lines = @($script:lines.ToArray()); WorkerPid = $PID; ApplicationPid = $(if ($null -ne $script:newProcess) { [int]$script:newProcess.ProcessId } else { 0 }); ApplicationCreatedUtc = $(if ($null -ne $script:newProcess) { $script:newProcess.CreationDate.ToUniversalTime().ToString('o') } else { '' }); UpdatedUtc = [DateTime]::UtcNow.ToString('o') }
@@ -809,8 +812,10 @@ try {
         if ($oldProcesses.Count -eq 0) { $completed = '远端 .NET 启动完成，执行记录保留在：' + $runDirectory }
         else { $completed = '远端 .NET 重启完成，执行记录保留在：' + $runDirectory }
     }
+    if ($request.Backend) { $completed += ' 日志清理子任务结果：' + (Join-Path $runDirectory 'cleanup-status.json') }
     Report $completed
     Save-State 'Succeeded' $completed
+    $deploymentSucceeded = $true
 } catch {
     $failure = $_.Exception.Message
     $recovery = '未修改目标文件。'
