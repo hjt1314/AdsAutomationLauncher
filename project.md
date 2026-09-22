@@ -474,3 +474,4 @@
 - 中间产物：C:\Users\EDY\AppData\Local\Temp\AdsLauncherPublishCleanup-20260922-174828，含脚本 fixture、验证报告、截图、源码哈希、构建/打包和交付清单，按用户禁止永久删除规则保留。
 - 当前状态：四文件功能、隔离验证和桌面版本交付完成，准备提交并建立关联草稿 PR；真实服务器由用户扫描核对后按窗口确认执行归档。
 - 最终提交检查补充：修正两个新增源码文件的末尾多余空行后，git diff --cached --check 通过；仅换行变化，业务逻辑未变。使用 package-build-final/package-final 重新 publish 成功，最终 EXE SHA256 与上述桌面/releases 副本完全一致，无需再次复制。最终源码清单位于 source-hashes-final.json，隔离业务检查未因纯换行变化重复执行。
+- GitHub 交付结果（2026-09-22）：功能提交 2e9b84f 已推送至 origin/feature/publish-history-cleanup；草稿 PR #24：https://github.com/hjt1314/AdsAutomationLauncher/pull/24，关联 Issue #23，基线 feature/runtime-log-cleanup，依赖 #22。未合并、部署或执行真实服务器清理；桌面版本交付完成。
