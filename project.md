@@ -429,3 +429,20 @@
 - 影响与验证边界：本轮仅复制已完成验证的 Windows x64 自包含单文件 EXE 并核验交付，不运行读取真实配置的程序，不连接或操作真实 SSH/SFTP、数据库和业务服务，也未重新执行上一条记录中的业务测试。
 - 可追溯基线：修改前 HEAD 3719a383e17d1fe5f2a081acb4d57e11e010988e，feature/full-runtime-log-txt 工作区干净；文档备份 D:\AdsAutomationLauncher\backups\project-before-full-log-desktop-delivery-20260921-153444.md；交付清单位于 C:\Users\EDY\AppData\Local\Temp\AdsLauncherFullText-20260921-150339/delivery.json，无永久删除或旧文件覆盖。
 - 当前状态：完整日志固定目录保存功能及桌面 EXE 均已交付；沿用 Issue #19、PR #20 更新状态，PR 基线 feature/server-sql-execution，依赖 #18，未合并或部署。
+
+### 2026-09-22 重启与更新成功后后台归档三天前运行日志
+- 修改时间：2026-09-22 11:09 +08:00；用户确认三文件方案，授权服务器旧运行日志采用可恢复归档。本轮不处理本机 JSON 缓存或完整 TXT，不永久删除。
+- 修改文件：Services/RemotePublishManager.cs、project.md；新增 Services/RemoteRuntimeLogCleanup.cs。
+- 修改原因：每次远端 .NET 重启或更新成功后，独立执行日志保留管理，避免归档耗时或失败影响已完成的业务操作。
+- 行为与 Diff：发布协调器增加后台脚本上传、成功标记及结果路径；发布执行器完成 try/catch/finally、释放发布锁后，以隐藏 WMI 进程启动 cleanup-runtime-logs.ps1。静态文件、发布失败、恢复旧程序均不触发归档。清理异常独立记录，不进入业务回滚或修改发布 status.json。
+- 范围：仅当前目标目录与 DLL 哈希对应的 runtime 启动批次；process.json、stdout.log、stderr.log 全部超过服务器 UTC 当前时刻前 72 小时未写入，启动与进程创建时间也已超期，PID 查询确认不存在，且没有占用写句柄时，整批移入同卷 runtime-archive/同一DLL哈希/原批次名。原文件字节保留，不释放磁盘空间。
+- 保护：每 DLL 清理锁防并发；仍存在的 PID（包括可能复用）、不完整/损坏元数据、缺时区、近期写入、未知文件/子目录、符号链接/联接点、非法目录、同名归档、文件占用、进程查询失败均保留原日志。仅规范批次目录可进入候选；移动前复核绝对路径与目录内容。Windows 在移动父目录前需关闭已用于写占用检查的子文件句柄，旧进程已确认退出，新进程使用独立批次。
+- 结果和恢复：每次发布执行目录内 cleanup-status.json 保存 Queued/Running/Succeeded/Skipped/CompletedWithWarnings/Failed、归档/保留数量、异常、阈值和归档路径。恢复需确认没有同名目录后，将归档批次移回对应 runtime 目录。未新增自动永久删除或归档过期机制。
+- 验证：Windows PowerShell 5.1.22621.4391 下 27 项隔离断言通过，涵盖两个完整脚本语法、过期归档及字节一致、恢复与幂等、72 小时边界、实际活跃 PID、近期写入、PID 0、DLL 不符、错误/近期时间、未知文件、同名归档、实际写句柄、并发锁、失败发布/前端、错误服务路径、DLL 越界、实际目录联接点、进程查询异常、WMI 创建失败时保持发布成功及不应触发场景。首轮发现目录移动时子文件句柄未关闭并已修正，最终 27 项通过的是修正后版本。
+- 构建：初版 Release build 0 警告、0 错误；最终修正后 Windows x64 自包含单文件 dotnet publish 成功。构建配置、依赖、真实配置和业务接口未修改。
+- 验证边界：没有连接真实 SSH/SFTP 或启停/发布业务程序。额外本机 WMI 独立启动测试未通过：Create 返回 0，但 15 秒内状态停留 Queued，无子进程执行记录；无业务内容的 encoded-command 诊断也未留下启动标记。直接运行相同隔离脚本成功。未断言此现象的根因，不能据此宣称服务器后台启动链路已验证。实现沿用已有独立发布进程的 WMI 创建方式，真实服务器仍需核查 cleanup-status.json；Queued 仅代表请求启动，不代表完成。
+- 桌面交付：按本文件既有默认规则已新增 C:/Users/EDY/Desktop/AdsAutomationLauncher-20260922-110829.exe 和 releases/20260922-110829-runtime-log-cleanup/AdsAutomationLauncher.exe，旧版全部保留。两份与临时源包 SHA256 均为 73F26E28749DE7C4217486796971857851E19BBD29D93DD0015D346C20B4C6EB。未运行真实配置下的新 EXE。
+- 可追溯基线：起始 HEAD 38ac31e、feature/full-runtime-log-txt，工作区干净；昨日三条完整 TXT 实现/交付提交均已记录，没有发现待补记变更。新建本地分支 feature/runtime-log-cleanup；修改前备份 backups/before-log-cleanup-20260922-105841.zip，文档追加前副本及代码修正前副本保存在本轮临时目录。
+- GitHub 阻塞：创建任务 Issue 被自动审批拒绝，理由为尚未明确授权向未验证的 GitHub 目的地发送具体项目架构及验收内容；该命令未执行。继续本地开发，没有绕过拒绝创建 Issue、推送或 PR；等待用户授权外部工作流。
+- 中间产物：C:/Users/EDY/AppData/Local/Temp/AdsLauncherLogCleanup-20260922-105841，保留隔离 Fixture、27 项断言报告、后台启动诊断、构建和打包输出；按用户规则不永久清理。
+- 当前状态：三文件范围实现、归档逻辑隔离验证、最终打包及桌面交付完成；本机 WMI 后台测试和真实服务器链路未验证通过，GitHub 外部流程受阻。
