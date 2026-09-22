@@ -446,3 +446,12 @@
 - GitHub 阻塞：创建任务 Issue 被自动审批拒绝，理由为尚未明确授权向未验证的 GitHub 目的地发送具体项目架构及验收内容；该命令未执行。继续本地开发，没有绕过拒绝创建 Issue、推送或 PR；等待用户授权外部工作流。
 - 中间产物：C:/Users/EDY/AppData/Local/Temp/AdsLauncherLogCleanup-20260922-105841，保留隔离 Fixture、27 项断言报告、后台启动诊断、构建和打包输出；按用户规则不永久清理。
 - 当前状态：三文件范围实现、归档逻辑隔离验证、最终打包及桌面交付完成；本机 WMI 后台测试和真实服务器链路未验证通过，GitHub 外部流程受阻。
+
+### 2026-09-22 日志归档 GitHub 交付确认完成
+- 用户明确确认向项目 GitHub 仓库发送本次变更说明，并创建 Issue、推送和 PR；上一条外部授权阻塞已解除。
+- 修改文件：仅追加 project.md；产品源码、配置、依赖及已交付 EXE 均未改变。本轮不重复构建或业务测试。
+- 交付结果：功能提交 c478318 已推送至 origin/feature/runtime-log-cleanup；Issue #21：https://github.com/hjt1314/AdsAutomationLauncher/issues/21；草稿 PR #22：https://github.com/hjt1314/AdsAutomationLauncher/pull/22。
+- PR 基线为 feature/full-runtime-log-txt，依赖尚未合并的 #20，仅展示本次三文件功能及记录差异。PR 包含完成内容、27 项既有隔离验证、打包结果、已知风险与下一步计划。
+- 风险与下一步：本机 WMI 后台启动测试仍未通过，真实服务器链路未验证；保留草稿，待排查启动和状态推进后复审。本次未合并、部署或操作真实服务器。
+- 可追溯与验证：追加前工作区干净、HEAD c478318，文档原件已保存到 backups/project-before-cleanup-github-时间戳.md；核对远程仓库归属和前序 PR 状态，避免重复 Issue/PR，未强制推送或改写历史。
+- 当前状态：代码、桌面 EXE、Issue 与草稿 PR 已交付；仅追加本轮文档记录并同步至当前分支。
