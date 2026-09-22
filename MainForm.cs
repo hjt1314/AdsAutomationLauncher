@@ -4,7 +4,7 @@ using AdsAutomationLauncher.Services;
 namespace AdsAutomationLauncher;
 
 /// <summary>
-/// 主窗体：按 SFTP 连接分组展示服务，提供远程发布、重启、运行日志和 SQL 更新执行入口，
+/// 主窗体：按 SFTP 连接分组展示服务，提供远程发布、重启、运行日志、历史发布归档和 SQL 更新执行入口，
 /// 定时刷新运行状态（未运行 / 运行中 / 多开）。
 /// </summary>
 public class MainForm : Form
@@ -91,6 +91,18 @@ public class MainForm : Form
         catch (Exception ex) { MessageBox.Show(this, "脚本更新窗口打开失败：" + ex.Message, "SQL 脚本更新", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
     }
 
+    private void ShowPublishCleanup()
+    {
+        if (_publishTasks.Any(task => !task.Finished || task.Pending && !task.PendingAcknowledged))
+        {
+            MessageBox.Show(this, "请先等待发布、重启完成并核查待确认结果，再清理历史发布。", "历史发布清理");
+            return;
+        }
+        var block = GetScriptUpdateBlockReason();
+        if (block.Length > 0) { MessageBox.Show(this, block, "历史发布清理"); return; }
+        using var form = new PublishCleanupForm(_services);
+        form.ShowDialog(this);
+    }
     // ---------- UI ----------
 
     private void BuildUi()
@@ -105,6 +117,7 @@ public class MainForm : Form
         _toolbar = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden };
         _toolbar.Items.Add(new ToolStripButton("SFTP 配置", null, (_, _) => ShowSftpProfiles()));
         _toolbar.Items.Add(new ToolStripButton("SQL 脚本更新", null, (_, _) => ShowScriptUpdate()));
+        _toolbar.Items.Add(new ToolStripButton("历史发布清理", null, (_, _) => ShowPublishCleanup()));
         _toolbar.Items.Add(new ToolStripSeparator());
         _toolbar.Items.Add(new ToolStripButton("➕ 添加服务", null, (_, _) => AddService()));
         _toolbar.Items.Add(new ToolStripButton("✏️ 编辑服务", null, (_, _) => EditService()));
