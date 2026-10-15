@@ -533,3 +533,7 @@
 - 追溯：Issue #31 https://github.com/hjt1314/AdsAutomationLauncher/issues/31；工作树 feature/web-manual-sql，基线 b097394cf0b260c8257b2739b6087e9f4ff9cec4，依赖 PR #29。独立 Web HEAD 27c2a6d 无 remote，有既存改动，保留全部原内容；原 D:/AdsAutomationLauncher 属于另一任务，未更改其代码或分支。本轮原件/逐文件哈希/差异/失败夹具及完整验证证据保留于 C:\Users\EDY\.codex\visualizations\2026\10\15\01a13dec-9417-7ff1-acd0-bfd0d141d901\manual-sql-20261015，未永久删除。
 - 当前状态：本机实现与验证完成，正在归档新 V4 更新包；实际服务器尚未安装，不能宣称 EDY_DEV 已执行或线上可用。GitHub 最终结果在完成后追加。
 - 修改文件：Services/RemoteSqlExecutionManager.cs、Services/RemoteDatabaseUpgradeScript.cs、project.md。
+
+- 最终交付补充（2026-10-15 20:13 +08:00）：V4 更新包 C:\Users\EDY\.codex\visualizations\2026\10\15\01a13dec-9417-7ff1-acd0-bfd0d141d901\manual-sql-20261015\AdsLauncher-ManualSql-EDY_DEV-launcher-20261015-v4.zip，73167468 字节、3415 文件，SHA256 5e169a77e3acd2a76499d358eba90a03d6edb75bc87ef80b1fc87b43eddfbf5f。ZIP CRC 与每条实际解压流 SHA256 校验通过；不包含运行配置、SQLite/业务库、密码、密钥或 DPAPI。此次 Web 与 Agent 均需更新，安装说明明确原 /launcher 契约、停止两组件、备份、替换、READY、Agent 能力和兼容回退边界；无自动安装器。
+- GitHub 交付：共享功能提交 f82539c4001604bc4d03b2e90005abc9fa654c30 已推送 origin/feature/web-manual-sql；草稿 PR #32 https://github.com/hjt1314/AdsAutomationLauncher/pull/32，基线 feature/backend-one-click-release、依赖 #29、关联 Issue #31。仅三文件，共享代码 8 行新增/3 行移除及项目记录；独立 Web/Agent 全部本轮源码、清单与差异随包交付，原有无关 dirty Diff 逐项核对未变。
+- 当前状态：实现、最终包验证、本地更新包与草稿 PR 已完成。尚未安装真实服务器或在 EDY_DEV 执行任何 SQL；下一步核实目标登记、实际 READY/新能力及 SQL/备份恢复演练。此补充仅追加文档，不改变已验证程序或 V4 ZIP；包内文档为打包时快照。
