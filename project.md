@@ -537,3 +537,18 @@
 - 最终交付补充（2026-10-15 20:13 +08:00）：V4 更新包 C:\Users\EDY\.codex\visualizations\2026\10\15\01a13dec-9417-7ff1-acd0-bfd0d141d901\manual-sql-20261015\AdsLauncher-ManualSql-EDY_DEV-launcher-20261015-v4.zip，73167468 字节、3415 文件，SHA256 5e169a77e3acd2a76499d358eba90a03d6edb75bc87ef80b1fc87b43eddfbf5f。ZIP CRC 与每条实际解压流 SHA256 校验通过；不包含运行配置、SQLite/业务库、密码、密钥或 DPAPI。此次 Web 与 Agent 均需更新，安装说明明确原 /launcher 契约、停止两组件、备份、替换、READY、Agent 能力和兼容回退边界；无自动安装器。
 - GitHub 交付：共享功能提交 f82539c4001604bc4d03b2e90005abc9fa654c30 已推送 origin/feature/web-manual-sql；草稿 PR #32 https://github.com/hjt1314/AdsAutomationLauncher/pull/32，基线 feature/backend-one-click-release、依赖 #29、关联 Issue #31。仅三文件，共享代码 8 行新增/3 行移除及项目记录；独立 Web/Agent 全部本轮源码、清单与差异随包交付，原有无关 dirty Diff 逐项核对未变。
 - 当前状态：实现、最终包验证、本地更新包与草稿 PR 已完成。尚未安装真实服务器或在 EDY_DEV 执行任何 SQL；下一步核实目标登记、实际 READY/新能力及 SQL/备份恢复演练。此补充仅追加文档，不改变已验证程序或 V4 ZIP；包内文档为打包时快照。
+
+
+### 2026-10-15T20:32:05+08:00 后端单服务重试从原提交重新构建
+- 授权与原因：用户要求“重试发布只从构建开始”，已列明执行器、自检、确认面板、发布说明及项目记录范围，用户回复“确认”。原 V4 发布失败重试复用旧包，本次改为从原 main 固定提交缓存源码重新构建；普通任务记录的 Git/本地重试入口不在本次范围。
+- 行为：选中服务在预检前先撤销旧 Artifact 引用、清空旧 RemoteRunDirectory，记录 building 并可靠落盘，再重新构建/打包。旧包、缓存源码和所有历史状态文件保留；新构建失败不会回退发布旧包，落盘失败不进入后续操作。必要的配置、目标、主机身份和并发预检仍保留，不解析或拉取新的 main 提交。
+- SQL 与范围：数据库已 succeeded/skipped 时，只重建并发布所选服务，不重复已完成 EDY_DEV SQL，不重建/重发其他成功服务。数据库尚 not-started 时，失败构建恢复后仍须首次处理必要 SQL 与备份阶段，再继续原批次。数据库失败或未知继续阻止重试，Pending 只查询原请求。
+- 中断恢复：查询原批次时，持久 building 且空远端目录可证明尚未发送本次服务发布，标记已知失败后允许重建。旧版 building 若含不明确的旧目录则继续阻断，不查询旧目录冒认本次成功；其他 Pending/成功结果不改变。状态与真实发布发送顺序已由独立只读复核确认，无需改共享发布器、备份或租约。
+- 验证：最终自包含 win-x64 Agent 453 项自检（相对 V4 新增 21 项），覆盖旧包缺失/损坏、旧文件字节保留、重建失败不回旧包、落盘顺序、已完成 SQL 不重跑、首次 SQL 恢复、其他服务保持及中断核查。原后端真实路由/SQLite 协议 60 项、原组件浏览器 15 项通过。最终 Web /launcher 生产构建 .selfhost-next-20261015122551819、TypeScript 与聚焦 ESLint 通过；最终实际包宿主/HTTPS 代理夹具/Chrome 54 项通过，含重试确认原 SHA、双击一任务、原提交单服务 Agent 领取、数据库两种文案、手机按钮可达、手动 SQL 回归和原会话/记录重启。截图已目视核对。
+- 验证边界：模型和 Agent 自检没有网络/业务命令；包测试使用真实编译 Web、路由、SQLite 和宿主，Agent 为合成回执，未连接真实 SSH、SQL Server、安装服务器、发布业务程序或执行 SQL。原共享 C#、配置、依赖、构建脚本和普通发布重试均未改。
+- 追溯：Issue #33 https://github.com/hjt1314/AdsAutomationLauncher/issues/33；主项目工作树及独立 Web 均为 feature/backend-retry-build，主项目起点 bfecc6bde4d42150c1ea93750c0bf42bba8c9b67，依赖 #32。独立 Web 无 remote，原有未提交改动保留；原 D:/AdsAutomationLauncher 分支未切换、代码未改。本轮原件/dirty Diff/状态/失败夹具/聚焦差异/源码哈希及验证保存在 C:\Users\EDY\.codex\visualizations\2026\10\15\01a13dec-9417-7ff1-acd0-bfd0d141d901\backend-retry-build-20261015-2023，未永久删除。
+- 交付状态：V5 Web+Agent 成对更新包准备完成，沿用 /launcher 与 EDY_DEV 规则及手动 SQL 两流程。需要更新两组件并沿用原用户/data/状态目录；没有自动安装器，实际服务器尚未安装。主项目本轮仅追加本交付记录，独立 Web/Agent 代码随包完整交付；最终 ZIP 哈希与草稿 PR 在交付后补记。
+- 修改文件：project.md。
+
+- 最终 V5 交付补充（2026-10-15 20:33 +08:00）：C:\Users\EDY\.codex\visualizations\2026\10\15\01a13dec-9417-7ff1-acd0-bfd0d141d901\backend-retry-build-20261015-2023\AdsLauncher-RetryFromBuild-EDY_DEV-launcher-20261015-v5.zip，73151351 字节、3417 文件，SHA256 7cd17d2a076afa00829b229370f638b0ecfcdccd41ac062d54cca0c658c23fe0。ZIP CRC、每条实际解压流 SHA256 与逐文件清单通过；无运行配置、数据库、密钥或 DPAPI。V4 及旧包全部保留；本轮范围外 31 份既有交付源码逐项字节核对未变，18 个无关 dirty Diff 段未变。
+- 当前状态：本轮 4 份产品/测试/说明文件和 3 份仅追加项目记录已完成；V5 包内保留 V4 的手动 SQL 与 EDY_DEV 功能，必须更新 Web 和 Agent。尚未安装真实服务器或执行业务发布/SQL，只有本机验证与本地交付完成。此补充仅记录最终包，包内文档为打包时快照，程序与 ZIP 不再改动。
