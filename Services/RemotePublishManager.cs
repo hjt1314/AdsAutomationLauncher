@@ -118,9 +118,12 @@ public static class RemotePublishManager
     }
 
     public static string TestConnection(RemotePublishSettings p, Func<string, bool> trustHost)
+        => TestConnection(p, trustHost, null);
+
+    private static string TestConnection(RemotePublishSettings p, Func<string, bool> trustHost, Action<string>? log)
     {
-        using var connection = new RemoteConnection(p, trustHost);
-        connection.Connect();
+        using var connection = log == null ? new RemoteConnection(p, trustHost) : ConnectForPublish(p, trustHost, log);
+        if (log == null) connection.Connect();
         try
         {
             RunPowerShell(connection.Ssh, "if ($env:OS -ne 'Windows_NT') { throw '服务器不是 Windows。' }");
@@ -210,7 +213,7 @@ public static class RemotePublishManager
                 if (p.Kind == PublishKind.DotNet)
                 {
                     log("正在预检后端 SSH / SFTP 与 WMI 查询权限，尚未构建或上传。");
-                    try { log(TestConnection(p, trustHost)); }
+                    try { log(TestConnection(p, trustHost, log)); }
                     catch (Exception ex)
                     {
                         throw new InvalidOperationException("后端发布预检未通过，未开始本地构建、打包或上传。\n" + ex.Message, ex);
@@ -252,8 +255,8 @@ public static class RemotePublishManager
                 log($"打包完成：{package.Copied} 个文件，跳过 {package.Skipped}；发布包保留在 {result.LocalPackagePath}");
             }
 
-            using var connection = new RemoteConnection(p, trustHost);
-            connection.Connect();
+            using var connection = restartOnly ? new RemoteConnection(p, trustHost) : ConnectForPublish(p, trustHost, log);
+            if (restartOnly) connection.Connect();
             log("SFTP / SSH 已连接，正在准备服务器临时目录。");
             var target = Path.GetFullPath(p.RemoteDirectory).TrimEnd('\\', '/');
             var parent = Path.GetDirectoryName(target)!;
@@ -483,6 +486,9 @@ public static class RemotePublishManager
 
 
     private sealed class RemoteCommandException(string message) : InvalidOperationException(message);
+
+    private static RemoteConnection ConnectForPublish(RemotePublishSettings p, Func<string, bool> trustHost, Action<string> log)
+        => SshStartupRetry.Connect(() => new RemoteConnection(p, trustHost), connection => connection.Connect(), log);
 
     internal sealed class RemoteConnection : IDisposable
     {

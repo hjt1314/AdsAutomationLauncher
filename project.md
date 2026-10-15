@@ -475,3 +475,17 @@
 - 当前状态：四文件功能、隔离验证和桌面版本交付完成，准备提交并建立关联草稿 PR；真实服务器由用户扫描核对后按窗口确认执行归档。
 - 最终提交检查补充：修正两个新增源码文件的末尾多余空行后，git diff --cached --check 通过；仅换行变化，业务逻辑未变。使用 package-build-final/package-final 重新 publish 成功，最终 EXE SHA256 与上述桌面/releases 副本完全一致，无需再次复制。最终源码清单位于 source-hashes-final.json，隔离业务检查未因纯换行变化重复执行。
 - GitHub 交付结果（2026-09-22）：功能提交 2e9b84f 已推送至 origin/feature/publish-history-cleanup；草稿 PR #24：https://github.com/hjt1314/AdsAutomationLauncher/pull/24，关联 Issue #23，基线 feature/runtime-log-cleanup，依赖 #22。未合并、部署或执行真实服务器清理；桌面版本交付完成。
+
+
+### 2026-10-15 13:42:06 +08:00 发布手动重试与 SSH 限流有界重连
+- 用户确认：保留手动重试按钮，同时增加 30、60、120 秒间隔的自动重连，最多重试 3 次。实现与打包已授权，真实服务器安装/配置/业务发布未授权，本轮未执行。
+- 直接原因与边界：此前两条任务均被服务端 Exceeded MaxStartups 拒绝，00:09 尚未构建，00:18 构建退出码 0 并打包 221 文件后连接失败。本轮仅缓解明确握手限流，不认定异常来源已排除。
+- 桌面共享源修改：Services/RemotePublishManager.cs；新增 Services/SshStartupRetry.cs。仅发布预检及上传前建连接入重试；每次释放失败 SSH/SFTP 整组连接再等待，每个间隔增加 0～3000 毫秒随机延迟，3 次重试共最多 4 次尝试。支持 SSH.NET 2025.1 ProtocolError 与分行 PacketDump；密码、主机指纹、普通超时/断线及未识别响应不重试。既有连接测试、运行状态、日志、SQL、清理和重启入口不扩大重试范围。
+- 网页修改：独立 ads-launcher-frontend-git 下 app/git-panel.tsx、app/dashboard.tsx；新增 tests/publish-retry-ui.mjs。任务记录和失败详情增加手动重试；先重新查询原任务，仅 failed/expired 发布可进入确认，pending/running/succeeded/已移除服务不允许。沿用原发布接口、新 UUID、当前配置/授权/关联/在途任务保护。原任务与日志保留；重新读取原分支的当前提交，变化时显示原/新提交，确认后重新构建发布，不承诺沿用原提交或旧包续传。
+- 测试文件：独立 Agent local-agent/SelfTest.cs 接入新增 local-agent/SshStartupRetrySelfTest.cs。相关 project.md 与 local-agent/project.md 仅追加本条。原 Web/Agent 功能、依赖版本、接口契约、数据库结构、密钥、实际配置、系统环境未修改。
+- 验证：桌面和 Agent Release build 均 0 警告/0 错误；最终自包含 Agent 359 项自检通过；真实本机回环 TCP + SSH.NET 六项握手分类通过；Chrome/Playwright 合成数据浏览器 24 项通过，覆盖前后端/本地发布、两处入口、原分支、提交变更、旧任务保留、双击幂等、新鲜任务状态校验、未知结果保护、关联变更、导航竞态及手机操作可达性。默认 1366×768 与 390×844 截图已目视核对，无页面横向溢出。
+- 构建范围：/launcher 独立服务器最终生产构建 .selfhost-next-20261015053326373（含 TypeScript）及相关 ESLint 通过。直接通用 tsc 命令发现原有 Sites 生成 build/sites-worker.ts 的 ExecutionContext/隐式 any 与 vite.config.ts 引用缺失 .openai/hosting.json；改用项目既有生产构建的聚焦 tsconfig 验证当前独立服务器源码，没有改动 tsconfig 或依赖。
+- 追溯：桌面起始 HEAD 103de7c，工作区干净，新分支 feature/publish-startup-retry，Issue #26 https://github.com/hjt1314/AdsAutomationLauncher/issues/26。独立 Web 起始 HEAD 27c2a6d，有既存未提交功能变更，本轮完整保留；新分支 feature/publish-retry，无 GitHub remote，不向不对应仓库提交网页源码。开始副本、原 Web dirty patch/status、每文件本轮 Diff、源码 SHA、报告、截图及打包输出保留在 C:/Users/EDY/.codex/visualizations/2026/10/15/01a13dec-9417-7ff1-acd0-bfd0d141d901/publish-retry-20261015，没有永久清理。
+- 当前状态：本机实现、验证、Web＋Agent 更新包准备完成；未安装服务器、未重启真实组件、未调整 sshd/账号/安全组、未重发任何业务发布。此次连接重试不保证服务端限流原因已消除。桌面共享源 GitHub 交付结果另行追加。
+
+- 最终更新包：C:\Users\EDY\.codex\visualizations\2026\10\15\01a13dec-9417-7ff1-acd0-bfd0d141d901\publish-retry-20261015\AdsLauncher-PublishRetry-20261015.zip，72504401 字节，3351 文件，SHA256 8ff1adadcf9f0a47c117fd99c049eb06e47e9b95bd339c43eaa52547ac7a6711。包含 Web、最终自包含 Agent、依赖许可、使用说明、verification.json 与逐文件 SHA256SUMS；ZIP CRC 与每个实际解压流 SHA 均通过。无运行配置/数据库/DPAPI/密钥，旧版本与所有失败验证夹具保留；服务器安装仍需另行确认。
