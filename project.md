@@ -504,3 +504,6 @@
 - 追溯与影响：共享启动器从 d4ff855、干净工作区建立 feature/backend-one-click-release，Issue #28 https://github.com/hjt1314/AdsAutomationLauncher/issues/28，依赖 PR #27；独立 Web HEAD 27c2a6d，已有未提交内容完整保留，同名独立分支无 remote，不向启动器混入网页源码。修改前副本、原 dirty patch/status、逐文件差异、报告和中间产物位于 C:\Users\EDY\.codex\visualizations\2026\10\15\01a13dec-9417-7ff1-acd0-bfd0d141d901\backend-release-20261015-1705。不改实际配置、依赖版本、构建脚本或系统环境。
 - 当前状态：实现、本机验证和更新包已完成；服务器尚未升级。Web/Agent 要一起升级，并在实际 Agent state-dir 登记 backend-release.json 与服务器独立 SQL 配置，完成实验演练后才可验收独立发布。共享模块准备按 Issue #28 提交草稿 PR，最终 GitHub 结果另行追加。
 - 本仓库修改文件：Services/RemotePublishManager.cs、Services/RemoteDatabaseUpgradeManager.cs、Services/RemoteDatabaseUpgradeScript.cs、project.md；Web/Agent 完整文件清单在独立项目记录及 changes.md，二者共 27 份文件（含三份仅追加项目记录）。
+
+- GitHub 交付补充（2026-10-15 18:08:32 +08:00）：共享模块功能提交 5d942de099831013e9709405062b070216da853c 已推送 origin/feature/backend-one-click-release；草稿 PR #29 https://github.com/hjt1314/AdsAutomationLauncher/pull/29，关联 Issue #28，基线 feature/publish-startup-retry，依赖 #27，未合并。PR 包含三个共享 C# 文件和追加项目记录；独立 Web/Agent 无 remote，源码随 V2 更新包交付。原有未提交内容保留。
+- 最终补验：Windows PowerShell 5.1 实际驱动配模拟 ADO.NET 复跑 10 项通过，另加 1 项确认无迁移仍备份并 VERIFYONLY、不创建迁移历史、不执行增量。夹具 AdsBackendSqlDriver-9534a59558cc4358bbcf3db35763093c；没有真实数据库连接。此补充只追加项目记录，已验证程序和 V2 ZIP 未改。实际服务器安装、SQL 配置和发布/恢复演练仍待核实后执行。
