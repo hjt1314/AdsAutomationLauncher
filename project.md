@@ -491,3 +491,30 @@
 - 最终更新包：C:\Users\EDY\.codex\visualizations\2026\10\15\01a13dec-9417-7ff1-acd0-bfd0d141d901\publish-retry-20261015\AdsLauncher-PublishRetry-20261015.zip，72504401 字节，3351 文件，SHA256 8ff1adadcf9f0a47c117fd99c049eb06e47e9b95bd339c43eaa52547ac7a6711。包含 Web、最终自包含 Agent、依赖许可、使用说明、verification.json 与逐文件 SHA256SUMS；ZIP CRC 与每个实际解压流 SHA 均通过。无运行配置/数据库/DPAPI/密钥，旧版本与所有失败验证夹具保留；服务器安装仍需另行确认。
 
 - GitHub 交付核验：桌面共享源功能提交 f3ca6230eb97110757dfbd5a0907ec0da42b8dc3 已推送 origin/feature/publish-startup-retry；草稿 PR #27 https://github.com/hjt1314/AdsAutomationLauncher/pull/27，关联 Issue #26，基线 main=103de7c。PR 三文件为 RemotePublishManager.cs、SshStartupRetry.cs、project.md，87 行新增/5 行移除，未合并。独立网页源码无 remote，仅保留本轮差异与交付包；13 个既存 Web Diff 段已逐项核对完全未变。此补充仅文档记录，不改已验证程序或 ZIP。
+
+
+### 2026-10-15 18:04:11 +08:00 固定 main 的后端一键发布与增量 SQL 升级
+- 用户授权：已先说明文件范围及实施方案，用户明确确认；只发布本次变更影响的后端服务，包含共享库传递依赖。运行分支固定 main，比较提交 SHA，原有发布入口保留。
+- 功能摘要：生成不可变计划，按环境/仓库/服务目标保存成功基线；同版本与首次发布需确认。完整扫描 SQL，增量与仅扫描脚本由 main 内清单明确登记。所有构建和程序配置备份完成后，核对并备份固定 SQL 实例/数据库，再顺序升级和发布。无增量也预检并备份数据库。每个服务可独立重试，发布失败重用原包，构建失败只重建失败项。启动请求发出前持久记录服务器目录；Pending 只查原请求，不重放业务动作。
+- 数据库与兼容：服务器自带 ADO.NET，凭据只在服务器 SQL 配置读取；迁移与其成功记录同事务，已提交增量不自动回滚。发布台 SQLite 新增 0007 和三个发布批次/重试/成功版本表；目标业务库仅在真正执行增量时才建立 __AdsLauncherMigrations。需停采集、破坏性或未登记 SQL 会阻断自动流程，不能提前宣称支持。
+- 备份实测修正：真实隔离文件系统复现程序含同名 release-backup-manifest.json 时的清单冲突；改为 files 子目录保存程序字节，元数据独立。最终 12 项实测通过，覆盖同名文件/嵌套文件字节、占用、联接点、租约归属及可恢复归档。全部旧候选、失败夹具和备份保留，未永久清理。
+- 验证：最终桌面 Release 0 警告/0 错误；最终 Windows x64 自包含 Agent 392 项自检；后端真实路由与 SQLite 隔离协议 60 项、原 Git 协议 221 项；真实 Windows PowerShell 解析/SQL 契约 23 项，真实执行器配模拟 ADO.NET 10 项；Chrome 新面板 15 项及原 Dashboard 发布重试 24 项。1366×768 与 390×844 截图已检查；生产 Web 构建 .selfhost-next-20261015095427727、TypeScript 与聚焦 ESLint 通过。通用 HTTPS 协议入口因未配置隔离 URL/CA 被自身保护拒绝启动，未关闭 TLS，也未改向生产环境。
+- 验证边界：未连接真实 SSH/SQL Server，未执行业务 SQL、安装服务器、启停真实服务或恢复业务数据库；模拟事务不等于真实数据库语法/权限验证。实验账号、实际库名、独立备份目录及恢复到新测试库的演练仍需一次性核实。
+- 交付：C:\Users\EDY\.codex\visualizations\2026\10\15\01a13dec-9417-7ff1-acd0-bfd0d141d901\backend-release-20261015-1705\AdsLauncher-BackendRelease-20261015-v2.zip；72939069 字节，3385 文件，SHA256 1923d148519fc6d598399aa0e4dfaddfd5c6601380223cc6bbbf59391be2f7c7。包含 Web、最终 Agent、24 份本轮源码/测试/说明、许可、使用说明与验证清单；ZIP CRC 和每条解压流 SHA256 均已核对。不含运行配置、数据库、密钥或 DPAPI；旧版和失败候选保留。首个候选仅因依赖文件早于 1980 的 ZIP 时间戳被中止，新候选只规范归档元数据，未改原文件时间或字节。
+- 追溯与影响：共享启动器从 d4ff855、干净工作区建立 feature/backend-one-click-release，Issue #28 https://github.com/hjt1314/AdsAutomationLauncher/issues/28，依赖 PR #27；独立 Web HEAD 27c2a6d，已有未提交内容完整保留，同名独立分支无 remote，不向启动器混入网页源码。修改前副本、原 dirty patch/status、逐文件差异、报告和中间产物位于 C:\Users\EDY\.codex\visualizations\2026\10\15\01a13dec-9417-7ff1-acd0-bfd0d141d901\backend-release-20261015-1705。不改实际配置、依赖版本、构建脚本或系统环境。
+- 当前状态：实现、本机验证和更新包已完成；服务器尚未升级。Web/Agent 要一起升级，并在实际 Agent state-dir 登记 backend-release.json 与服务器独立 SQL 配置，完成实验演练后才可验收独立发布。共享模块准备按 Issue #28 提交草稿 PR，最终 GitHub 结果另行追加。
+- 本仓库修改文件：Services/RemotePublishManager.cs、Services/RemoteDatabaseUpgradeManager.cs、Services/RemoteDatabaseUpgradeScript.cs、project.md；Web/Agent 完整文件清单在独立项目记录及 changes.md，二者共 27 份文件（含三份仅追加项目记录）。
+
+- GitHub 交付补充（2026-10-15 18:08:32 +08:00）：共享模块功能提交 5d942de099831013e9709405062b070216da853c 已推送 origin/feature/backend-one-click-release；草稿 PR #29 https://github.com/hjt1314/AdsAutomationLauncher/pull/29，关联 Issue #28，基线 feature/publish-startup-retry，依赖 #27，未合并。PR 包含三个共享 C# 文件和追加项目记录；独立 Web/Agent 无 remote，源码随 V2 更新包交付。原有未提交内容保留。
+- 最终补验：Windows PowerShell 5.1 实际驱动配模拟 ADO.NET 复跑 10 项通过，另加 1 项确认无迁移仍备份并 VERIFYONLY、不创建迁移历史、不执行增量。夹具 AdsBackendSqlDriver-9534a59558cc4358bbcf3db35763093c；没有真实数据库连接。此补充只追加项目记录，已验证程序和 V2 ZIP 未改。实际服务器安装、SQL 配置和发布/恢复演练仍待核实后执行。
+
+
+### 2026-10-15 19:19:26 +08:00 更正后端发布更新包的 /launcher 构建路径
+- 现场证据：用户安装后执行 start-server.ps1 -Component web，75 秒未 READY。错误日志指向 APP_BASE_PATH 与构建路径不一致；用户只读输出确认 APP_BASE_PATH=/launcher、HOST_MODE=nginx，而已安装 launcher-build.json 的 basePath 为空。
+- 根因与责任：V2 使用 .selfhost-next-20261015095427727 的根路径构建，打包前遗漏了现有 Nginx /launcher 部署契约校验。本机根路径构建/协议通过不能证明该服务器可启动；V2 不适用于当前 /launcher 环境，保留仅供追溯。没有要求用户通过更改运行配置或伪改清单绕过校验。
+- 修正范围：以进程内 NEXT_PUBLIC_LAUNCHER_BASE_PATH=/launcher 重新构建为 .selfhost-next-20261015111426372；编译配置、server.js 内嵌配置与 launcher-build.json 三者均核验 /launcher。24 份产品源码/测试/说明与 V2 逐项哈希一致；Agent 字节完全一致，未改配置、依赖、构建脚本或业务逻辑。只追加启动器和独立 Web 的 project.md 交付记录；生成的包说明和路径验证报告在独立交付目录。
+- 验证：最终 Web 生产构建及 TypeScript 通过；实际 V2 对 /launcher 的启动预检拒绝已复现；实际 V3 预检与精确 READY、HTTPS 代理夹具、编译资源、登录/cookie、后端发布路由、Chrome 桌面/手机、原数据库会话与迁移重启等 40 项通过；原 Nginx 宿主 45 项通过。Chrome 仅信任夹具 SPKI，Node 校验指定夹具 CA，没有关闭全局 TLS。两种截图已目视检查。
+- 测试边界：HTTPS 前置使用本机代理夹具，未修改真实 Nginx；未连接或更改用户服务器、真实 Agent、SSH、SQL Server 或业务数据。本机 READY 不能替代用户服务器最终 READY 和页面验收。
+- V3 交付：C:\Users\EDY\.codex\visualizations\2026\10\15\01a13dec-9417-7ff1-acd0-bfd0d141d901\backend-release-20261015-1705\AdsLauncher-BackendRelease-launcher-20261015-v3.zip；72995544 字节、3386 文件，SHA256 95add1c5dff452161a44c9cd185288879b72d82ae0f6e7e5fcd25a3e7632d776。ZIP CRC、每一条解压流 SHA256 与逐文件清单通过；不含运行配置、数据库和密钥。V1/V2、旧构建、失败测试夹具均保留，不永久删除。
+- 更新方式：备份原 web，使用 V3/web 完整内容替换原 web（含点号开头构建目录），保留原 data/runtime/scripts/启动方式。Agent 若此前已更新为 V2，本次无需再次替换；未更新则使用包内同一新版 Agent。先用原配置运行 standalone-host.mjs --check，再由原 start-server.ps1 启动并确认 READY、原 /launcher 登录页与历史配置。新一键发布的数据库登记和真实发布/恢复演练仍未完成。
+- 追溯：沿用 feature/backend-one-click-release、Issue #28、草稿 PR #29；本次代码 Diff 为 0，仅两份 project.md 追加路径错误原因、构建/验证证据及新包标识。交付和测试辅助脚本位于 C:\Users\EDY\.codex\visualizations\2026\10\15\01a13dec-9417-7ff1-acd0-bfd0d141d901\backend-release-20261015-1705，新包 verification.json/path-verification.json 保存本次证据。
