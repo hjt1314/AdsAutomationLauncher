@@ -507,3 +507,14 @@
 
 - GitHub 交付补充（2026-10-15 18:08:32 +08:00）：共享模块功能提交 5d942de099831013e9709405062b070216da853c 已推送 origin/feature/backend-one-click-release；草稿 PR #29 https://github.com/hjt1314/AdsAutomationLauncher/pull/29，关联 Issue #28，基线 feature/publish-startup-retry，依赖 #27，未合并。PR 包含三个共享 C# 文件和追加项目记录；独立 Web/Agent 无 remote，源码随 V2 更新包交付。原有未提交内容保留。
 - 最终补验：Windows PowerShell 5.1 实际驱动配模拟 ADO.NET 复跑 10 项通过，另加 1 项确认无迁移仍备份并 VERIFYONLY、不创建迁移历史、不执行增量。夹具 AdsBackendSqlDriver-9534a59558cc4358bbcf3db35763093c；没有真实数据库连接。此补充只追加项目记录，已验证程序和 V2 ZIP 未改。实际服务器安装、SQL 配置和发布/恢复演练仍待核实后执行。
+
+
+### 2026-10-15 19:19:26 +08:00 更正后端发布更新包的 /launcher 构建路径
+- 现场证据：用户安装后执行 start-server.ps1 -Component web，75 秒未 READY。错误日志指向 APP_BASE_PATH 与构建路径不一致；用户只读输出确认 APP_BASE_PATH=/launcher、HOST_MODE=nginx，而已安装 launcher-build.json 的 basePath 为空。
+- 根因与责任：V2 使用 .selfhost-next-20261015095427727 的根路径构建，打包前遗漏了现有 Nginx /launcher 部署契约校验。本机根路径构建/协议通过不能证明该服务器可启动；V2 不适用于当前 /launcher 环境，保留仅供追溯。没有要求用户通过更改运行配置或伪改清单绕过校验。
+- 修正范围：以进程内 NEXT_PUBLIC_LAUNCHER_BASE_PATH=/launcher 重新构建为 .selfhost-next-20261015111426372；编译配置、server.js 内嵌配置与 launcher-build.json 三者均核验 /launcher。24 份产品源码/测试/说明与 V2 逐项哈希一致；Agent 字节完全一致，未改配置、依赖、构建脚本或业务逻辑。只追加启动器和独立 Web 的 project.md 交付记录；生成的包说明和路径验证报告在独立交付目录。
+- 验证：最终 Web 生产构建及 TypeScript 通过；实际 V2 对 /launcher 的启动预检拒绝已复现；实际 V3 预检与精确 READY、HTTPS 代理夹具、编译资源、登录/cookie、后端发布路由、Chrome 桌面/手机、原数据库会话与迁移重启等 40 项通过；原 Nginx 宿主 45 项通过。Chrome 仅信任夹具 SPKI，Node 校验指定夹具 CA，没有关闭全局 TLS。两种截图已目视检查。
+- 测试边界：HTTPS 前置使用本机代理夹具，未修改真实 Nginx；未连接或更改用户服务器、真实 Agent、SSH、SQL Server 或业务数据。本机 READY 不能替代用户服务器最终 READY 和页面验收。
+- V3 交付：C:\Users\EDY\.codex\visualizations\2026\10\15\01a13dec-9417-7ff1-acd0-bfd0d141d901\backend-release-20261015-1705\AdsLauncher-BackendRelease-launcher-20261015-v3.zip；72995544 字节、3386 文件，SHA256 95add1c5dff452161a44c9cd185288879b72d82ae0f6e7e5fcd25a3e7632d776。ZIP CRC、每一条解压流 SHA256 与逐文件清单通过；不含运行配置、数据库和密钥。V1/V2、旧构建、失败测试夹具均保留，不永久删除。
+- 更新方式：备份原 web，使用 V3/web 完整内容替换原 web（含点号开头构建目录），保留原 data/runtime/scripts/启动方式。Agent 若此前已更新为 V2，本次无需再次替换；未更新则使用包内同一新版 Agent。先用原配置运行 standalone-host.mjs --check，再由原 start-server.ps1 启动并确认 READY、原 /launcher 登录页与历史配置。新一键发布的数据库登记和真实发布/恢复演练仍未完成。
+- 追溯：沿用 feature/backend-one-click-release、Issue #28、草稿 PR #29；本次代码 Diff 为 0，仅两份 project.md 追加路径错误原因、构建/验证证据及新包标识。交付和测试辅助脚本位于 C:\Users\EDY\.codex\visualizations\2026\10\15\01a13dec-9417-7ff1-acd0-bfd0d141d901\backend-release-20261015-1705，新包 verification.json/path-verification.json 保存本次证据。
