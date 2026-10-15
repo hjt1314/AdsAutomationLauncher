@@ -185,12 +185,42 @@ public static class RemotePublishManager
         Func<string, bool> trustHost, Action<string> log)
         => Execute(svc, packageDirectory, trustHost, log, restartOnly: false);
 
+    /// <summary>使用原发布器更新批次服务，服务目录租约阻止其他新版客户端插入发布。</summary>
+    public static RemotePublishResult PublishForRelease(ServiceConfig svc, string packageDirectory, string releaseId, Action<string> log, Action<string> prepared)
+        => Execute(svc, packageDirectory, _ => false, log, restartOnly: false, releaseId: releaseId, prepared: prepared);
+
+    public static string PreflightForRelease(RemotePublishSettings settings, Action<string> log)
+        => TestConnection(settings.Copy(), _ => false, log);
+
+    /// <summary>只读取原批次状态；运行中或状态缺失均保留 Pending，不重发发布命令。</summary>
+    public static RemotePublishResult QueryForRelease(RemotePublishSettings settings, string runDirectory, string releaseId)
+    {
+        try
+        {
+            var target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(settings.RemoteDirectory));
+            var stage = Path.Combine(Path.GetDirectoryName(target)!, "." + Path.GetFileName(target) + ".ads-publish");
+            if (!Guid.TryParse(releaseId, out _) || !string.Equals(Path.GetDirectoryName(Path.GetFullPath(runDirectory)), stage, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException();
+            using var connection = new RemoteConnection(settings.Copy(), _ => false); connection.Connect();
+            var text = RunPowerShell(connection.Ssh, PathHelpers + DecodeValue("run", runDirectory) + DecodeValue("releaseId", releaseId) + """
+Assert-SafeTree $run
+$request=[IO.File]::ReadAllText((Join-Path $run 'request.json'),[Text.Encoding]::UTF8)|ConvertFrom-Json
+if($request.ReleaseId -cne $releaseId){throw 'ReleaseIdentityMismatch'}
+$state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UTF8)|ConvertFrom-Json
+@{State=$state.State}|ConvertTo-Json -Compress
+""");
+            using var data = JsonDocument.Parse(text); var state = data.RootElement.GetProperty("State").GetString();
+            return new() { Success = state == "Succeeded", Pending = state is not ("Succeeded" or "Failed"), RemoteRunDirectory = runDirectory,
+                Message = state == "Succeeded" ? "原服务器发布任务已确认成功。" : state == "Failed" ? "原服务器发布任务已确认失败，可以按原版本重试。" : "原服务器任务仍在运行或结果待确认。" };
+        }
+        catch { return new() { Pending = true, RemoteRunDirectory = runDirectory, Message = "原服务器发布任务尚不能确认，未重新发布。" }; }
+    }
+
     /// <summary>使用远端现有文件启动未运行的 .NET 程序或重启唯一匹配实例；不构建或上传业务文件，结果未知时不自动重试。</summary>
     public static RemotePublishResult Restart(ServiceConfig svc, Func<string, bool> trustHost, Action<string> log)
         => Execute(svc, "", trustHost, log, restartOnly: true);
 
     private static RemotePublishResult Execute(ServiceConfig svc, string packageDirectory,
-        Func<string, bool> trustHost, Action<string> log, bool restartOnly)
+        Func<string, bool> trustHost, Action<string> log, bool restartOnly, string? releaseId = null, Action<string>? prepared = null)
     {
         var operation = restartOnly ? "重启" : "发布";
         var result = new RemotePublishResult();
@@ -279,7 +309,7 @@ public static class RemotePublishManager
                 throw new InvalidOperationException("SFTP 路径与 Windows 目录不对应，请配置“目标父目录的 SFTP 路径”。服务器临时目录：" + runDirectory);
             var request = new
             {
-                RemoteDirectory = target, Backend = p.Kind == PublishKind.DotNet, RestartOnly = restartOnly, Files = files,
+                RemoteDirectory = target, Backend = p.Kind == PublishKind.DotNet, RestartOnly = restartOnly, ReleaseId = releaseId ?? "", Files = files,
                 ExpectedPackageHash = packageHash, p.DotNetPath, p.DllPath, p.Arguments, p.HealthCheckUrl,
                 p.InitialProcessId, p.InitialProcessCreatedUtc
             };
@@ -304,6 +334,7 @@ public static class RemotePublishManager
                 UploadText(connection.Sftp, sftpRun + "/cleanup-runtime-logs.ps1", PathHelpers + RemoteRuntimeLogCleanup.Script, withBom: true);
             UploadText(connection.Sftp, sftpRun + "/deploy.ps1", PathHelpers + RemoteProcessLogging.Script + WorkerScript + RemoteRuntimeLogCleanup.LaunchScript, withBom: true);
             log(restartOnly ? "重启请求已准备；仅上传执行脚本和请求记录，使用服务器现有文件。" : "上传完成；服务器将校验、预解压，再开始备份更新。");
+            prepared?.Invoke(runDirectory);
             var workerScript = BuildWorkerLaunchScript(p.Kind, runDirectory);
             using var frontendWorker = p.Kind == PublishKind.StaticFiles
                 ? CreatePowerShellCommand(connection.Ssh, workerScript, TimeSpan.FromMinutes(20))
@@ -700,6 +731,12 @@ try {
     # 文件句柄锁跨客户端生效，进程退出后自动释放；不删除锁文件或任何历史发布文件。
     try { $lockHandle = [IO.File]::Open((Join-Path $stageRoot 'deploy.lock'), 'OpenOrCreate', 'ReadWrite', 'None') }
     catch { throw '该远程目录已有发布任务执行中，请等待完成后重试。' }
+    $releaseLease=Join-Path $stageRoot 'release.lock'
+    Assert-SafeTree $releaseLease
+    if([IO.File]::Exists($releaseLease)) {
+        $owner=if($request.PSObject.Properties.Name -contains 'ReleaseId'){[string]$request.ReleaseId}else{''}
+        if([IO.File]::ReadAllText($releaseLease) -cne $owner){throw '该服务属于尚未结束的一键发布批次，请先处理原批次。'}
+    }
     if (!$restartOnly) {
         $package = Join-Path $runDirectory 'package.zip'
         if ((Get-Sha256 $package) -ne $request.ExpectedPackageHash) { throw '上传包 SHA256 校验失败。' }
