@@ -122,7 +122,8 @@ public static class RemoteSqlExecutionManager
     /// <summary>按顺序执行已上传批次的校验副本。发送后任何不确定错误均保留 Pending。</summary>
     public static RemoteSqlExecutionResult Execute(ScriptUpdatePlan plan, IReadOnlyList<string> orderedSqlPaths,
         RemotePublishSettings settings, string remoteRunDirectory, string configurationPath, string workDirectory,
-        Func<string, bool> trustHost, Action<string> log, string expectedConfigurationHash = "")
+        Func<string, bool> trustHost, Action<string> log, string expectedConfigurationHash = "",
+        Action<RemoteSqlExecutionTicket>? prepared = null)
     {
         RemoteSqlExecutionTicket? ticket = null;
         FileStream? requestGate = null;
@@ -150,6 +151,8 @@ public static class RemoteSqlExecutionManager
                 recorded = true;
             }
             var helper = PrepareHelper(connection, ticket);
+            // 网页桥接先保存原请求身份；保存失败时绝不发送 SQL，重开后只能查询此请求。
+            prepared?.Invoke(ticket);
             log("已登记 SQL 请求 " + ticket.RequestId + "，现在发送一次执行请求；不自动重试。");
             sent = true;
             var result = Invoke(connection, ticket, helper, "Execute", log);

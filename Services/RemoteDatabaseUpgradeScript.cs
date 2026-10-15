@@ -54,9 +54,11 @@ if([IO.Directory]::Exists($stage)){
         get
         {
             const string marker = "\ntry {\n    $RequestPath=Full-Path";
-            var boundary = RemoteSqlExecutionScript.Content.IndexOf(marker, StringComparison.Ordinal);
+            // Git 的 Windows 检出可能使用 CRLF；脚本边界不应依赖源码文件行尾。
+            var sql = RemoteSqlExecutionScript.Content.Replace("\r\n", "\n", StringComparison.Ordinal);
+            var boundary = sql.IndexOf(marker, StringComparison.Ordinal);
             if (boundary < 0) throw new InvalidOperationException("SQL helper boundary missing");
-            return RemoteSqlExecutionScript.Content[..boundary] + Upgrade;
+            return sql[..boundary] + Upgrade;
         }
     }
 

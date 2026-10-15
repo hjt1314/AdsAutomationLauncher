@@ -518,3 +518,22 @@
 - V3 交付：C:\Users\EDY\.codex\visualizations\2026\10\15\01a13dec-9417-7ff1-acd0-bfd0d141d901\backend-release-20261015-1705\AdsLauncher-BackendRelease-launcher-20261015-v3.zip；72995544 字节、3386 文件，SHA256 95add1c5dff452161a44c9cd185288879b72d82ae0f6e7e5fcd25a3e7632d776。ZIP CRC、每一条解压流 SHA256 与逐文件清单通过；不含运行配置、数据库和密钥。V1/V2、旧构建、失败测试夹具均保留，不永久删除。
 - 更新方式：备份原 web，使用 V3/web 完整内容替换原 web（含点号开头构建目录），保留原 data/runtime/scripts/启动方式。Agent 若此前已更新为 V2，本次无需再次替换；未更新则使用包内同一新版 Agent。先用原配置运行 standalone-host.mjs --check，再由原 start-server.ps1 启动并确认 READY、原 /launcher 登录页与历史配置。新一键发布的数据库登记和真实发布/恢复演练仍未完成。
 - 追溯：沿用 feature/backend-one-click-release、Issue #28、草稿 PR #29；本次代码 Diff 为 0，仅两份 project.md 追加路径错误原因、构建/验证证据及新包标识。交付和测试辅助脚本位于 C:\Users\EDY\.codex\visualizations\2026\10\15\01a13dec-9417-7ff1-acd0-bfd0d141d901\backend-release-20261015-1705，新包 verification.json/path-verification.json 保存本次证据。
+
+
+### 2026-10-15T20:10:26+08:00 Web 手动 SQL 与 EDY_DEV 固定数据库约束
+- 用户授权：用户发现 Web 没有手动 SQL 入口后明确“补充进去”，随后明确手动 SQL 和一键发布都执行 DEV，回复实际库名 EDY_DEV；沿用已说明的导航、SQL 面板/接口、任务与 Agent 桥接范围。只发布受影响的后端服务，前台保持原独立发布入口。
+- 功能：侧栏“SQL 脚本”保留本地上传与已关联仓库 main 选择两条流程；选择 1–20 个 UTF-8 文件、预览、调整顺序、固定文件字节/哈希，预检通过后明确确认执行。先 COPY_ONLY/CHECKSUM 备份并 VERIFYONLY，再上传到独立脚本目录并按文件执行；失败停止后续文件，不发布/重启程序，不自动恢复旧数据库。
+- 数据库：手动和一键发布执行器共同拒绝 expectedDatabase 非精确 EDY_DEV 的登记；服务器原 ADO.NET 驱动在预检与执行检查实际实例/DB_NAME()。手动执行继续锁定预检配置哈希，Web 拒绝其他库的可执行回执。页面及确认明确显示 EDY_DEV。SQL 内容应针对该库，实际执行账号应限制跨库权限；本轮不创建账号、授予权限或修改真实连接配置。
+- 请求和恢复：不可变计划、一次执行 UUID、同 UUID 幂等、预检 15 分钟有效、每个计划至多一条执行；原 SQL 请求身份先持久保存再发送。Pending 阻止其他写操作，只能查询原任务；查询明确结果后同步解除原任务/中断查询的待确认状态。跨文件并非一笔事务，手动任务不写入自动迁移历史，新预检须检查已提交变更。
+- 一次性配置：读取实际 Agent state-dir/manual-sql.json，缺省复用 backend-release.json 的唯一数据库登记；库名固定 EDY_DEV，实例/SQL 配置路径/备份目录仍须在执行端核实。手动流程需要服务器 Microsoft ODBC sqlcmd 15+ 的 SqlCmdPath；自动增量沿用 ADO.NET。SQL Server 与 SSH 执行器须同 Windows 机器；不把网页 DEV 分组名当作真实库名。
+- 兼容与修正：共享 Execute 只增加末尾可选 prepared 回调，原桌面调用兼容；Windows 新检出工作树复现 CRLF 导致 SQL helper boundary missing，局部规范换行后修正。保留已有 Git/前端构建、SSH 30/60/120 秒有界重连、手动重试和一键发布；未改依赖、构建脚本、实际配置、密码或系统环境。
+- 验证：最终 Agent 自包含包 432 项自检；手动 SQL 真实路由/SQLite 58 项、原后端协议 60 项、此前原 Git 协议 221 项；Windows PowerShell 5.1 解析与 SQL 契约 23 项、实际驱动配模拟 ADO.NET 10 项；最终 /launcher 生产构建及 TypeScript、聚焦 ESLint 通过。桌面 Release 构建 0 警告/0 错误。最终包宿主、HTTPS 代理夹具和 Chrome 42 项通过，覆盖 SQL 排序预览、确认、执行响应丢失重试仅一任务、Pending 查询及逐文件失败结果、历史入口、数据库/会话重启与 EDY_DEV 提示；1366×768/390×844 截图已目视检查。
+- 验证边界：没有连接真实 SSH/SQL Server、安装/启停真实服务器、执行业务 SQL 或恢复数据库。Agent 测试为隔离模型；浏览器使用实际编译 Web、宿主、路由和 SQLite，但 Agent 回执为夹具。真实 EDY_DEV 权限、备份与恢复到新测试库的演练仍需现场验收。
+- 更新：候选目录 C:\Users\EDY\.codex\visualizations\2026\10\15\01a13dec-9417-7ff1-acd0-bfd0d141d901\manual-sql-20261015\AdsLauncherManualSqlDevUpdateV4；Web 构建 .selfhost-next-20261015120603733，编译配置、server.js 和 launcher-build.json 均为 /launcher。此次 Web+Agent 都须更新并具备 manual-sql-v1；保留原用户/data/DPAPI/密钥/收据。SQLite 追加 0008，旧 Web 不能直接读取新版结构，不能通过恢复昨天 data 丢失新增记录来回退。
+- 追溯：Issue #31 https://github.com/hjt1314/AdsAutomationLauncher/issues/31；工作树 feature/web-manual-sql，基线 b097394cf0b260c8257b2739b6087e9f4ff9cec4，依赖 PR #29。独立 Web HEAD 27c2a6d 无 remote，有既存改动，保留全部原内容；原 D:/AdsAutomationLauncher 属于另一任务，未更改其代码或分支。本轮原件/逐文件哈希/差异/失败夹具及完整验证证据保留于 C:\Users\EDY\.codex\visualizations\2026\10\15\01a13dec-9417-7ff1-acd0-bfd0d141d901\manual-sql-20261015，未永久删除。
+- 当前状态：本机实现与验证完成，正在归档新 V4 更新包；实际服务器尚未安装，不能宣称 EDY_DEV 已执行或线上可用。GitHub 最终结果在完成后追加。
+- 修改文件：Services/RemoteSqlExecutionManager.cs、Services/RemoteDatabaseUpgradeScript.cs、project.md。
+
+- 最终交付补充（2026-10-15 20:13 +08:00）：V4 更新包 C:\Users\EDY\.codex\visualizations\2026\10\15\01a13dec-9417-7ff1-acd0-bfd0d141d901\manual-sql-20261015\AdsLauncher-ManualSql-EDY_DEV-launcher-20261015-v4.zip，73167468 字节、3415 文件，SHA256 5e169a77e3acd2a76499d358eba90a03d6edb75bc87ef80b1fc87b43eddfbf5f。ZIP CRC 与每条实际解压流 SHA256 校验通过；不包含运行配置、SQLite/业务库、密码、密钥或 DPAPI。此次 Web 与 Agent 均需更新，安装说明明确原 /launcher 契约、停止两组件、备份、替换、READY、Agent 能力和兼容回退边界；无自动安装器。
+- GitHub 交付：共享功能提交 f82539c4001604bc4d03b2e90005abc9fa654c30 已推送 origin/feature/web-manual-sql；草稿 PR #32 https://github.com/hjt1314/AdsAutomationLauncher/pull/32，基线 feature/backend-one-click-release、依赖 #29、关联 Issue #31。仅三文件，共享代码 8 行新增/3 行移除及项目记录；独立 Web/Agent 全部本轮源码、清单与差异随包交付，原有无关 dirty Diff 逐项核对未变。
+- 当前状态：实现、最终包验证、本地更新包与草稿 PR 已完成。尚未安装真实服务器或在 EDY_DEV 执行任何 SQL；下一步核实目标登记、实际 READY/新能力及 SQL/备份恢复演练。此补充仅追加文档，不改变已验证程序或 V4 ZIP；包内文档为打包时快照。
