@@ -489,3 +489,5 @@
 - 当前状态：本机实现、验证、Web＋Agent 更新包准备完成；未安装服务器、未重启真实组件、未调整 sshd/账号/安全组、未重发任何业务发布。此次连接重试不保证服务端限流原因已消除。桌面共享源 GitHub 交付结果另行追加。
 
 - 最终更新包：C:\Users\EDY\.codex\visualizations\2026\10\15\01a13dec-9417-7ff1-acd0-bfd0d141d901\publish-retry-20261015\AdsLauncher-PublishRetry-20261015.zip，72504401 字节，3351 文件，SHA256 8ff1adadcf9f0a47c117fd99c049eb06e47e9b95bd339c43eaa52547ac7a6711。包含 Web、最终自包含 Agent、依赖许可、使用说明、verification.json 与逐文件 SHA256SUMS；ZIP CRC 与每个实际解压流 SHA 均通过。无运行配置/数据库/DPAPI/密钥，旧版本与所有失败验证夹具保留；服务器安装仍需另行确认。
+
+- GitHub 交付核验：桌面共享源功能提交 f3ca6230eb97110757dfbd5a0907ec0da42b8dc3 已推送 origin/feature/publish-startup-retry；草稿 PR #27 https://github.com/hjt1314/AdsAutomationLauncher/pull/27，关联 Issue #26，基线 main=103de7c。PR 三文件为 RemotePublishManager.cs、SshStartupRetry.cs、project.md，87 行新增/5 行移除，未合并。独立网页源码无 remote，仅保留本轮差异与交付包；13 个既存 Web Diff 段已逐项核对完全未变。此补充仅文档记录，不改已验证程序或 ZIP。
