@@ -552,3 +552,5 @@
 
 - 最终 V5 交付补充（2026-10-15 20:33 +08:00）：C:\Users\EDY\.codex\visualizations\2026\10\15\01a13dec-9417-7ff1-acd0-bfd0d141d901\backend-retry-build-20261015-2023\AdsLauncher-RetryFromBuild-EDY_DEV-launcher-20261015-v5.zip，73151351 字节、3417 文件，SHA256 7cd17d2a076afa00829b229370f638b0ecfcdccd41ac062d54cca0c658c23fe0。ZIP CRC、每条实际解压流 SHA256 与逐文件清单通过；无运行配置、数据库、密钥或 DPAPI。V4 及旧包全部保留；本轮范围外 31 份既有交付源码逐项字节核对未变，18 个无关 dirty Diff 段未变。
 - 当前状态：本轮 4 份产品/测试/说明文件和 3 份仅追加项目记录已完成；V5 包内保留 V4 的手动 SQL 与 EDY_DEV 功能，必须更新 Web 和 Agent。尚未安装真实服务器或执行业务发布/SQL，只有本机验证与本地交付完成。此补充仅记录最终包，包内文档为打包时快照，程序与 ZIP 不再改动。
+
+- GitHub 交付结果（2026-10-15 20:35 +08:00）：主项目文档提交 86385c3d7fc2cc18bf5b347bfdf6e56a2a5ca033 已推送 origin/feature/backend-retry-build；草稿 PR #34 https://github.com/hjt1314/AdsAutomationLauncher/pull/34，基线 feature/web-manual-sql，依赖 #32，关联 Issue #33。该 PR 仅追溯本主仓库交付记录；独立 Web/Agent 无 remote，产品源码与本轮聚焦 Diff 随 V5 包交付。未合并、未部署。此补充仅文档，不改变已验证程序和 ZIP。
