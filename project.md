@@ -522,3 +522,32 @@
 - 最终清理更新包（2026-10-16 17:54:19 +08:00）：C:\Users\EDY\.codex\visualizations\2026\10\16\01a143ec-669b-7e53-bc9a-931be3239761\AdsLauncher-AgentRetention-launcher-20261016-v1-r1.zip，75269810 字节，SHA256=51624c3ee30cdff4c44e7b5f0c20de459b8664a38ec0af12b1a2c1e67dbcf07f。全部 3432 个 ZIP 文件的解压流 SHA256 与逐文件清单一致，无运行配置/数据库/密钥。聚焦 patch 已在14份修改前原件副本实际应用，连同2个新文件逐项内容核对通过（git apply --ignore-space-change，兼容原换行）；Agent 568、文件系统43、构建/stdin17项通过。包内文档为打包时快照，之后仅追加本条；未改包内容，未部署或清理服务器。
 
 - GitHub结果（2026-10-16 17:54:48 +08:00）：共享代码提交 ff7f7aa58b9690ba193cf3bb995a3704614e5766、交付记录 df3c9c9c1b2d3fbe0e1362cbbed5ff8683d4d8e4 已推送 feature/agent-artifact-retention；草稿 PR #39 https://github.com/hjt1314/AdsAutomationLauncher/pull/39，基线 feature/backend-one-click-release，关联 Issue #38。PR头、远程分支与本地HEAD已核对一致，未合并；Agent完整源码与聚焦差异随包交付，未将无remote独立仓库既有dirty改动混入共享PR。服务器仍未更新或清理。
+
+
+### 2026-10-16T18:58:34+08:00 Launcher 内存优化与临时源码可恢复归档
+- 用户授权：用户确认“按这个实行”，按已说明方案完成实现、隔离验收与更新包；本轮未获生产安装/业务发布授权，不连接或修改真实服务器。
+- 追溯：Issue #46，独立 feature/launcher-memory-budget 工作树；起始 e6a0a328b6f8a02c582026e6e956b007297c2a21。实际 Web/Agent 以已部署 ManualRelease 完整源码为基础，共享代码使用该版本匹配源；保留原目录已有修改，不混入未安装的自动永久清理。
+- 文件：共享 Services/LocalBuildManager.cs、Services/RemotePublishManager.cs；独立 Web 的 app/git-panel.tsx、app/api/overview/route.ts、lib/agent-store.ts；Agent 的 AgentRunner.cs、BackendReleaseRunner.cs、GitSource.cs、JobJournal.cs，新增 BuildWorkspaceArchive.cs；相关 SelfTest、JournalMemorySelfTest、BuildWorkspaceArchiveSelfTest、sqlite 和浏览器检查；项目记录仅追加。产品源码和精确差异在本任务 memory-optimization/source-manifest.json 与 changes.patch，完整匹配源码随更新包提供。
+- 内容：ZIP 流式哈希；构建日志仅保留64KiB/1024条内存尾部，完整文件保存在运行账号LocalAppData/AdsAutomationLauncher/BuildLogs；长行分块读取。构建单节点、禁持久编译服务器，开始前可用内存至少max(2GiB,物理内存25%)，不足最多等2分钟，预算计入构建超时。此检查不是运行中硬限制。
+- 历史：活动/Pending保持驻留，终态详情缓存最多20条；ACK追加落盘后释放日志，历史按需读取，旧完整收据保留、重启防重复执行。工作台轮询只取摘要/步骤，打开单任务再加载完整日志。
+- 源码：每个新任务含后端失败重试重新全量下载原固定SHA；同批次共享本次下载。独立包校验且SQL输入固定后，同卷移动本次源码及受控中间产物到可恢复归档，不永久删除，不碰运行程序、数据库、配置、密钥或收据；成功SQL不重跑。归档失败保留原件且不改变发布结果。
+- 验收：最终Agent自包含Release编译成功，自检684项；SQLite129、主动解除120、手动SQL72、后端94、Chrome33、实际编译Web包HTTP38项通过。两轮实际.NET/Node最小项目构建/打包/归档/使用产物12项通过，已观察子进程均退出。日志/超时/准入29项通过。相同73条历史夹具托管留存12485992到1285296字节（约下降89.7%）；不作为真实服务器RSS或业务构建峰值。
+- 交付：更新包定位本任务 memory-optimization，Web路径/launcher、Agent保留manual-sql-v1/publish-release-v1。完整备份、失败夹具及验证产物保留，未永久清理；最终ZIP哈希在后续交付记录。
+- 当前状态与影响：影响构建调度/日志内存、历史任务读取及源码存放；原业务SQL、发布/恢复规则和运行配置不变。尚未在D:\AdsLauncherServer安装，真实业务构建峰值、目标账户权限、在线发布和系统重启验收未完成。
+
+### 2026-10-16 19:24:31 +08:00 内存优化部署前定点结束卡住任务
+- 用户补充授权“部署把正在发布得设置为失败”。现场仅一条活动Git发布：a419663c-e3bc-4a27-b89d-84e03309f695，Ads.Api - ecs2-dev。原Worker PID12636已退出、原任务目录无status.json，业务API PID16716/创建时间未变，未把缺失结果视为发布成功。
+- 原Administrator通过本机控制管道drain暂停领取，完整备份SQLite、目标行及原收据至D:\.AdsLauncherMemory-20261016-01a14451\recovery-backup，再核对PID/路径/创建时间停止旧Agent11872；追加sequence8失败收据并定点更新任务，原日志/收据前缀保留，其余139条任务完整行SHA256仍为632918814c6fb35c6a9462350f01a3b2cc6730979cdcf88fa6b7156f23a36a76。
+- 19:13:40现场回执：任务failed、活动队列为空；原Web/业务API/Nginx继续运行，没有自动重发或执行业务SQL。
+- 部署完整包已本地验证：336377055字节、SHA256=73d9675b30b44c351f0381d15d6f4ea520d57c933da41fe25ae9ebeb7ed96fd5。仅传输6214951字节差量，服务器按新清单组装52883份Web/Agent文件；当前在逐文件校验，尚未替换运行程序。
+- 服务器暂存D:\.AdsLauncherMemory-20261016-01a14451；本地deployment目录保留脚本/差量/回执。顺序单文件校验较慢，改为8路有界文件哈希；旧准备助手均已停止，原文件与失败/中间证据保留。最终部署验收另行追加。
+### 2026-10-16 19:45:38 +08:00 内存优化版本服务器部署完成
+- 用户授权：部署内存优化版本，并将唯一卡住的发布任务设为失败；之后要求加快部署。目标仍为 47.242.21.57 的 D:\AdsLauncherServer，入口 https://yonw.club/launcher，原 Administrator 账户，APP_BASE_PATH=/launcher、端口18080。
+- 交付：完整包336377055字节，SHA256=73d9675b30b44c351f0381d15d6f4ea520d57c933da41fe25ae9ebeb7ed96fd5；传输6214951字节差量并复用原安装文件，在切换前已逐项验证52883个Web/Agent文件。新Agent DLL SHA256=C74145F66F0E48D7E32E4493D2E4101ED4872C853B6C118467E2FA06B9EEBC3A；EXE SHA256=6941CE02F795D00F7FD6C3787ED69849928BA1983C548B94632A6B5EC4544FA2。
+- 数据与恢复：13809个data文件复制至D:\.AdsLauncherMemory-20261016-01a14451\backup\data，Robocopy零失败；完整相对文件集合与长度比较完成。逐文件SHA先串行后8路，仍受小文件I/O限制，按加速要求在未切换程序的检查点安全停止校验助手，改为再次验证源与备份中的关键配置/密钥哈希、两份SQLite完整性及全部140条任务的完整行哈希后继续。整份数据备份的逐文件SHA未完成，不宣称全面备份哈希验收通过。旧web/agent同卷保存在backup，原data未替换、未永久删除。
+- 启动验收：19:45:38现场部署状态complete，46项服务器检查全部通过。包括实际程序哈希、原配置与Nginx主配置、九项既有迁移、SQLite完整性/外键、140条原任务含日志/输出完整行、D盘Host/后端/Agent唯一进程、原Agent ID及六项能力、真实TLS登录页与实际CSS/JS、匿名API鉴权。没有新增业务验收任务。
+- 任务与运行：a419663c-e3bc-4a27-b89d-84e03309f695保持failed，原日志与收据保留，不自动重试。原Agent ID仍为server-8464465b109e4ecca11cffbc2b70aa68，心跳新鲜、无写入阻断，验收通过后通过控制管道恢复接单；原业务API PID16716与Nginx PID4572的路径和创建时间不变，未重启业务服务。
+- 浏览器验收：真实Chrome在1366x768和390x844检查登录页，输入框与按钮完整、无横向溢出；仅出现预期未登录会话401，无页面JavaScript异常。截图与记录在本任务memory-optimization/deployment/browser，初次测试脚本的Windows参数引用错误单独保留，修正后实际浏览器检查通过。
+- 范围与限制：仅替换服务器web/agent程序，沿用runtime/scripts和运行配置；当前由AdsLauncher.MemoryWeb.20261016.01a14451任务运行，无开机触发器。未执行真实业务发布或SQL、未登录执行业务操作、未验证操作系统重启或实际业务构建峰值；内存准入不是运行中硬上限。已实现流式哈希、日志上限、历史按需加载和源码可恢复归档，不能以本地89.7%夹具结果宣称线上RSS同幅下降。
+- Git与追溯：Issue #46、feature/launcher-memory-budget、草稿PR #48。仓库本轮部署Diff仅追加project.md；完整匹配源码、聚焦差异、脚本、原始失败记录和最终verification.json均保留在本地任务目录及服务器D:\.AdsLauncherMemory-20261016-01a14451。回退前先暂停接单并保存当前data，只恢复程序；旧Agent重试新版本归档过的批次前需恢复对应源码。
+- 现场收尾补充：最终Host PID10156、后端PID15048、Agent PID10996；140条任务完整行SHA256=f470595feec6d720a10f1aaa40cb72f6b414004c3e690fad42093cf9e4937a0f，验收新增任务0。9个本轮临时计划任务已通过原生schtasks禁用，当前MemoryWeb运行任务保留；Agent空闲工作集88520KiB（约86.4MiB），仅单次快照，不代表构建峰值。完整服务器回执已取回deployment/server-final-receipt.json，程序与数据备份保留。SSH PowerShell辅助查询曾超时，最终以原生读取的JSON与退出码0的禁用回执核验，未把超时当成安装失败。
