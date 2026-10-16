@@ -520,3 +520,7 @@
 - 追溯：Issue #37 https://github.com/hjt1314/AdsAutomationLauncher/issues/37；工作副本独立 feature/publish-manual-release，起始共享仓库 f4c3c33，独立Web无远程仓库，保留原未提交工作。原D盘共享源是较旧SQL签名，构建采用既有V6 sandbox-localhost/shared-launcher匹配源，不为编译修改兼容逻辑。所有旧包、夹具、备份均保留。
 
 - 并行开发保护：交付前发现原独立Web的AgentRunner等文件正在加入另一任务的产物保留逻辑；本任务源码继续保存在独立工作副本，不覆盖原目录的并行修改。更新包仅基于本轮已验证快照，后续合并需保留该并行差异；本轮未部署新包。
+
+- 最终交付补充（2026-10-16）：ZIP `C:\Users\EDY\.codex\visualizations\2026\10\16\01a1440c-a3b8-7810-8628-40ef689dd257\manual-release\AdsLauncher-ManualRelease-launcher-20261016.zip`，340023737 字节，SHA256 `2823eb4006c54c5a3b76ccceec8e6775f992c9c7c0b51e45a2cc67ba50e584bf`，53718项文件清单及ZIP CRC、每项SHA验证通过。交付目录实际编译Web完成35项回环HTTP烟测：登录、9项静态资源、鉴权、新API、持久化、重启会话及解除后重新提交；模拟Agent回执，未替代真实新Agent现场验收。记录位于package-smoke/run-LCI8t1/report.json。
+- 现场最终核验：2026-10-16 17:55 +08:00，指定任务保持failed，新Agent持续心跳、write_blocked_reason为空；原业务和Web服务未重启。临时恢复计划任务均禁用且无触发器，证据和备份保留。恢复助手因服务器满载/低优先级等待发生超时，其旧失败结果保留；以verified-final.json及后续实时心跳为最终依据。
+- Git交付：首个记录提交e7b65351764dc520e6e241fe3e6b3ffef6421465，草稿PR #40 https://github.com/hjt1314/AdsAutomationLauncher/pull/40，关联Issue #37；本PR仅主项目交付记录，实际12项代码/测试文件在独立Web工作副本及ZIP/source。未安装新功能包、未自动合并并行改动。
