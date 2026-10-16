@@ -522,3 +522,23 @@
 - 最终清理更新包（2026-10-16 17:54:19 +08:00）：C:\Users\EDY\.codex\visualizations\2026\10\16\01a143ec-669b-7e53-bc9a-931be3239761\AdsLauncher-AgentRetention-launcher-20261016-v1-r1.zip，75269810 字节，SHA256=51624c3ee30cdff4c44e7b5f0c20de459b8664a38ec0af12b1a2c1e67dbcf07f。全部 3432 个 ZIP 文件的解压流 SHA256 与逐文件清单一致，无运行配置/数据库/密钥。聚焦 patch 已在14份修改前原件副本实际应用，连同2个新文件逐项内容核对通过（git apply --ignore-space-change，兼容原换行）；Agent 568、文件系统43、构建/stdin17项通过。包内文档为打包时快照，之后仅追加本条；未改包内容，未部署或清理服务器。
 
 - GitHub结果（2026-10-16 17:54:48 +08:00）：共享代码提交 ff7f7aa58b9690ba193cf3bb995a3704614e5766、交付记录 df3c9c9c1b2d3fbe0e1362cbbed5ff8683d4d8e4 已推送 feature/agent-artifact-retention；草稿 PR #39 https://github.com/hjt1314/AdsAutomationLauncher/pull/39，基线 feature/backend-one-click-release，关联 Issue #38。PR头、远程分支与本地HEAD已核对一致，未合并；Agent完整源码与聚焦差异随包交付，未将无remote独立仓库既有dirty改动混入共享PR。服务器仍未更新或清理。
+
+### 2026-10-16 20:02 +08:00 57 服务器旧发布历史可恢复清理（执行中）
+- 用户授权：在只读报告 C:\Web 发布历史占用后，用户明确要求“处理一下大文件得发布历史”。范围仅为 C:\Web\WebDev 下 ads-automation、ads-automation-back、ads-automation-job、ads-automation-meta、ads-automation-ui 五个服务的 .ads-publish 内已确认成功的旧实际发布批次。
+- 保留规则：各服务最近两次成功发布、当前业务进程关联批次、失败/缺状态/未知内容/含 SQL 或旁路 SQL 依赖、运行日志、现用程序、配置及数据库全部保留；每批执行前重读状态、进程与依赖，并取得原 deploy.lock，存在 release.lock 时跳过。
+- 恢复与审计：先完整复制到 D:\WebCleanup-Recovery-20261016-01a1447e\<服务>\<批次>，核验内容、权限及附加数据流后才按已验证句柄移除 C 盘原件。审计、冻结辅助工具和清单保存在 D:\.PublishHistoryCleanup-20261016-01a1447e；不进行无恢复副本的永久清理，不停止业务进程。
+- 工具验收：独立 history-worker 保留既有文件处理内核，仅新增五个服务规范路径和固定恢复目录的 --history 入口；最终 DLL SHA256 为 C0AF24A00F94E8DC8774A3C2DB3A74B2698F023FEB295430E5FD2E2FDAF9E240。本地路径、错误回执、附加数据流、长路径和失败保留检查通过；服务器 sftpuser 管理员令牌的完整权限/数据流/复制/校验/移除小样本成功，三项所需权限均启用，真实清理没有跳过权限检查。
+- 执行记录：最新清单共 70 个候选、4673404259 字节；逐批重检可能继续保留已变化对象。串行复制较慢，原控制器按命令内容哈希和进程创建时间核对后暂停，等待其子操作自然结束，仅结束本次辅助控制器；前三批已完成结果复核后由 8 路复制恢复。未完成副本迁入审计目录 retained-interrupted 保留，不覆盖或清理证据。
+- 当前进度：20:02 快照已完成 10 批、1014041421 字节；尚未完成全部清理，不将本记录视为最终验收。处理期间网站及 Launcher 页面返回 200，两套 API 端口保持 401 鉴权响应；最终目录、进程、恢复副本和空间验收另行追加。
+- 修改与 Git：产品源码未改，仅本 project.md 追加操作记录。任务脚本在 C:\Users\EDY\.codex\visualizations\2026\10\16\01a1447e-7948-7523-be77-ee34a9e45cac\web-space-audit；使用独立工作树和 feature/server57-publish-history-cleanup-20261016，Issue #49。原 D:\AdsAutomationLauncher 分支及未提交文档改动保持原样。
+
+### 2026-10-16 21:19 +08:00 57 服务器旧发布历史清理完成与最终验收
+- 修改文件：仅本工作树 project.md 追加操作记录；产品源码、配置、环境变量、数据库和当前运行目录未改。原 D:\AdsAutomationLauncher 的分支及未提交文件保持原样。
+- 实际结果：70 个候选中成功处理 67 批，按逐批原生成功回执汇总为 4538265079 字节（4.227 GiB），34538 个文件/目录条目；API 30 批、调度 7 批、同步 4 批、Meta 1 批、前端 25 批。每批均在复制、内容 SHA256、ACL/SACL 和附加数据流校验后移除 C 盘原件，未跳过安全信息校验。
+- 明确保留：清单原有 54 个保护批次仍全部存在；另 3 个候选因进程检查未通过跳过，原目录均存在：API 20261016-054447-9e92bbb649c4（ApplicationPidStillExists），UI 20261014-170013-e2a7c8ca1db3 与 20261015-202028-056337cc11dc（WorkerActiveOrUnknown）。不因旧 PID 可能被复用而绕过保护；最近两次成功实际发布、失败/未知/SQL依赖及运行数据继续保留。
+- 空间：19:45:22 +08:00 清单时 C 盘可用 12363616256 字节；21:19:38 原生验收时为 16945455104 字节（15.782 GiB）。空闲净变化受同期系统写入影响，不用该差值替代逐批回执字节数。
+- 恢复与证据：67 批完整恢复副本在 D:\WebCleanup-Recovery-20261016-01a1447e\<服务>\<批次>；服务端 D:\.PublishHistoryCleanup-20261016-01a1447e 保存最终 cleanup-result.json、逐批 manifest.json/result-remove.json、复制日志及两次中断标记。两份未完成副本仍在 retained-interrupted 保留，未再次清理。
+- 执行追溯：第一次受控切换启用 8 路复制；第二次受控续跑仅延长观察连接的等待窗口，仍用相同已核验脚本和内核。二者均按精确辅助进程身份等待子操作结束后处理，仅完成记录被复核后续跑。最终脚本 21:19:00 写入成功结果，FatalError 为空。随后因原 SSH 观察连接未返回，按本机 PID、创建时间、可执行文件及完整命令行核对后仅关闭该本地观察进程；最终结果已通过另一连接完整读取，不将观察连接状态视为清理状态。
+- 最终验收：独立原生 FinalCleanupAudit v2 和 PowerShell 只读审计均通过：67 个 C 盘原目录不存在，67 个备份存在且回执/清单与路径、条目数、安全标志一致，54 个保护批次及 3 个跳过批次存在，10 个原业务/网关 PID 与创建时间保持一致。最终网站 https://yonw.club/ 返回 200，Launcher 跟随跳转至 /launcher/login 返回 200；未执行重启、发布、SQL 或登录后的真实业务操作。
+- 验收边界：文件内容/权限/数据流已在逐批移除前完整校验；最终审计交叉核对回执、清单、目录和进程，未再次读取全部备份内容做全量哈希，也未在生产运行恢复演练或完整业务回归。恢复数据仍占用 D 盘，不配置自动清理这些恢复副本。
+- 工具与本机证据：原生最终审计 DLL SHA256=9D8658B977BB04583FEE70678927DA20019EAADEFB98906BA2AEE476D940D1BD，本地 39 项测试通过；对 CIM 与原生进程时间按微秒精度核对。任务目录下 final-native-acceptance.json、final-acceptance.json、cleanup-result-downloaded.json 保存现场证据；Issue #49，草稿 PR #50，仅提交本项目记录。
