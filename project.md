@@ -533,3 +533,17 @@
 - Web 验收：真实 HTTPS /launcher/login 与实际引用的7个CSS/JS资源均200，证书校验通过；/launcher/api/overview 未认证401。最初验收误用了不存在的 /api/tasks 路由，其404记录保留，改用真实overview入口后通过。浏览器工具启动超时，未完成登录后页面交互验收；未执行真实发布/SQL，未验证服务器重启后的自启。
 - 版本边界：本轮迁移原已安装版本，没有升级功能包；现场 Agent 无 manual-sql-v1/publish-release-v1。已验收的 SQL+主动解除包仍为 manual-release\AdsLauncher-ManualRelease-launcher-20261016.zip，尚未安装；不能按相同的1.0.0版本号误判功能相同。
 - 追溯：服务器 D:\.AdsLauncherMigration-20261016-01a1440c 保留脚本、复制日志、哈希、配置备份、原失败助手记录和最终验收；临时任务无触发器且已禁用。最初停止/等待助手存在中间失败记录，以实际 D 盘运行、SYSTEM 重载结果和最终验收为准。未改产品源码，本地仅追加 project.md；Issue #41，独立 feature/launcher-migrate-d 分支，保留原工作区未提交内容。
+
+### 2026-10-16 18:38 +08:00 D 盘 Launcher 完整配套版本升级
+- 用户授权：要求“sql升级版本一起上去”，并明确“上一个最新的上去，不只是sql版本”。本轮部署上一份完整 Web + Agent 包，包含 SQL、普通发布主动解除及包内已有功能；沿用 D:\AdsLauncherServer，不执行业务 SQL 或真实发布。
+- 交付包：AdsLauncher-ManualRelease-launcher-20261016.zip，340023737 字节，SHA256=2823eb4006c54c5a3b76ccceec8e6775f992c9c7c0b51e45a2cc67ba50e584bf。服务器核验包与全部 52883 个 web/agent 文件 SHA256，展开 954560447 字节；原迁移与既有八项迁移校验兼容后才开始停机。
+- 修改范围：仅替换服务器 web、agent 两个程序目录，原 runtime、scripts、server.config.json、DPAPI connection.protected、服务/SFTP配置、git-vault.key 保持原字节。新 Agent EXE SHA256=a0d7b5400b1066c2b17774eb99edd2fc2bcf7fd2483c43418d5b62111050bc41，DLL SHA256=70c4e4d414b545bcd54901cca6a54cefadd261c56d93a9c8bd59224c975dfa3e；同为1.0.0的显示版本不能代替哈希和能力验证。仓库源码未改，Git Diff 仅本条项目记录。
+- 替换与备份：原 Administrator 账户先验证新 Agent 的 DPAPI 访问及无活动/待确认任务，再按 PID、路径和创建时间精确停止 Launcher。完整 data 复制校验后，旧 web/agent 同卷移入 D:\.AdsLauncherSqlUpgrade-20261016-01a1440c\backup，新目录再移入安装位置；Robocopy 返回1、无失败，备份库 integrity_check=ok、原任务完整行哈希一致。未永久删除任何数据或包。
+- 数据库：启动时仅应用 Launcher 内部 0008_manual_sql.sql，新增手动 SQL 计划/尝试表；九项迁移全部与包内 SHA256 匹配。原139条任务（含日志/输出）完整行 SHA256仍为632918814c6fb35c6a9462350f01a3b2cc6730979cdcf88fa6b7156f23a36a76，无新增验收任务、外键错误0，原已解除任务保持failed。
+- 运行结果：18:37:19完成启动验收；D盘 Host PID16156、Next PID8740、Agent PID11872，仍为原Agent ID server-8464465b109e4ecca11cffbc2b70aa68。新进程心跳有效且无写入阻断，能力新增manual-sql-v1、publish-release-v1，原四项能力保留。实际日志 READY: https://yonw.club/launcher (nginx 127.0.0.1:18080)。业务API PID16716、nginx master PID4572的路径与创建时间不变，旧C盘Launcher无运行实例。
+- Nginx：D:\AdsLauncherServer\data\nginx-launcher.conf的两个Launcher location仅将client_max_body_size由1m调为6m，原文件备份为暂存目录nginx-launcher.before.conf；主nginx.conf未变。原SYSTEM账户执行nginx -t及平滑reload成功（10:37:33Z）。5900000字节匿名SQL POST调整前413，调整后401且TLS有效，证明上传正文已通过代理并被应用鉴权拦截。未执行SQL。现有setup-nginx.ps1初始化模板仍为1m，以后重新初始化需保留此兼容调整。
+- 验收：最终18:37:59真实服务器43项检查全部通过，涵盖配置/密钥、原库、迁移、D盘进程、Agent、业务进程、HTTPS、9个实际CSS/JS及三个匿名API。独立Playwright在1366x768打开新版登录页并截图目视检查，页面完整；仅出现预期的匿名/api/auth/session 401，无页面脚本异常。大正文代理检查通过。交付前已有包内Agent550项、协议/SQLite120项、Chrome32项及完整包HTTP35项验证，本轮以真实服务器检查作为安装证据。
+- 运行与恢复边界：当前Web仍由原Administrator交互会话下的AdsLauncher.FullUpgradeWeb.20261016.01a1440c任务运行，无开机触发器；本轮不变更开机自启机制。安装/准备/验证/Nginx一次性任务完成后禁用，保留脚本、原包及证据；不停止当前运行任务。未登录原用户执行SQL或发布，也未做操作系统重启/注销验收；相应业务验收未完成。回退前必须停止新增接单、保存升级后的数据并评估迁移兼容性，不直接用旧库覆盖新数据。
+- 追溯：本地任务sql-upgrade目录保存final-server-receipt.json、large-post-before-nginx.json、large-post-check.json、浏览器截图和全部脚本；服务器D:\.AdsLauncherSqlUpgrade-20261016-01a1440c保存全量备份、校验与启动日志。Issue #43，feature/launcher-full-upgrade分支；记录与原迁移变更分开交付。
+
+- Git交付补充：部署记录提交0664dc1597e435daf77bed52e4f2f969413fc55c已推送feature/launcher-full-upgrade；草稿PR #45 https://github.com/hjt1314/AdsAutomationLauncher/pull/45，基线feature/launcher-migrate-d，关联Issue #43。远端分支与PR头已核对一致，未合并；PR仅记录本轮部署，不混入并行功能代码。
