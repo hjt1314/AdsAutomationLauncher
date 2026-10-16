@@ -612,3 +612,5 @@
 - 追溯：Issue #54，fix/sql-execution-compatibility，基于PR #55最终源码；主目录已有未提交内容保留，仅追加日志。本地证据C:\Users\EDY\.codex\work-output\launcher-sql-fix-20261016-a5d8196f，核心SQL自检成功记录.json、native-sql-receipt.json、server-verification-final.json、deployment-r2/collect-final-receipt.cjs.result.txt。后续自动检查已PAUSED，不再自动执行SQL/备份/部署。包内source为打包时快照，本追加记录在包外，不改变已验收程序。
 
 - 安装收尾补充：本任务10个临时安装/诊断/验收计划任务已禁用，当前启动任务 AdsLauncher.SqlFix.AdsLauncherSqlFix-20261016-a5d8196f-r2.agent 保留Running且无触发器；原Web启动任务不变。对应helper-tasks-finished.json保存实际回执。
+
+- Git交付补充：代码与现场证据提交4c61e2a10c6248beb478a7bea981cde3917b26a6；交付收据仅移除传输附加的文件末尾空行，JSON解析验收通过，不影响已部署程序。
