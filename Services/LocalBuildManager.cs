@@ -10,6 +10,10 @@ public class BuildResult
 {
     public bool Success { get; set; }
     public string OutputDir { get; set; } = "";
+    /// <summary>本次完整发布包的绝对路径；只有成功结果可用于发布和回收构建工作区。</summary>
+    public string PackagePath { get; set; } = "";
+    /// <summary>本次后端构建独占的临时根；前端构建不另建临时根。</summary>
+    public string TemporaryBuildRoot { get; set; } = "";
     public List<string> Log { get; } = new();
     public int Copied { get; set; }
     public int Skipped { get; set; }
@@ -126,6 +130,7 @@ public static class LocalBuildManager
         {
             var projectFile = ResolveProject(sourceDir, projectPath);
             var buildRoot = Path.Combine(Path.GetTempPath(), "AdsLauncherBuild", Guid.NewGuid().ToString("N"));
+            result.TemporaryBuildRoot = Path.GetFullPath(buildRoot);
             var publishDir = Path.Combine(buildRoot, "publish");
             var artifactsDir = Path.Combine(buildRoot, "artifacts");
             result.OutputDir = publishDir;
@@ -278,6 +283,7 @@ public static class LocalBuildManager
         result.Failed = package.Failed;
         result.Errors.AddRange(package.Errors);
         result.Success = package.Failed == 0 && package.Copied > 0 && File.Exists(zipPath);
+        if (result.Success) result.PackagePath = Path.GetFullPath(zipPath);
         if (package.Copied == 0) result.Errors.Add($"发布包为空，跳过 {package.Skipped} 个文件；请检查构建产物目录和跳过规则。");
         WriteLog(result, log, $"打包结果：{package.Copied} 个文件，跳过 {package.Skipped}，失败 {package.Failed}。");
     }

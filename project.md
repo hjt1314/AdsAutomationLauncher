@@ -507,3 +507,14 @@
 
 - GitHub 交付补充（2026-10-15 18:08:32 +08:00）：共享模块功能提交 5d942de099831013e9709405062b070216da853c 已推送 origin/feature/backend-one-click-release；草稿 PR #29 https://github.com/hjt1314/AdsAutomationLauncher/pull/29，关联 Issue #28，基线 feature/publish-startup-retry，依赖 #27，未合并。PR 包含三个共享 C# 文件和追加项目记录；独立 Web/Agent 无 remote，源码随 V2 更新包交付。原有未提交内容保留。
 - 最终补验：Windows PowerShell 5.1 实际驱动配模拟 ADO.NET 复跑 10 项通过，另加 1 项确认无迁移仍备份并 VERIFYONLY、不创建迁移历史、不执行增量。夹具 AdsBackendSqlDriver-9534a59558cc4358bbcf3db35763093c；没有真实数据库连接。此补充只追加项目记录，已验证程序和 V2 ZIP 未改。实际服务器安装、SQL 配置和发布/恢复演练仍待核实后执行。
+
+### 2026-10-16 17:52:56 +08:00 Agent 构建副本和历史文件保留管理
+- 用户确认：构建独立包完成后删除下载源码和依赖；已结束任务历史发布包、程序回滚备份和已退出进程日志保留 48 小时，本次明确允许限定范围永久删除。实现文件范围已说明并得到“确认”；不扩大至数据库、配置、密钥、状态或当前运行程序。
+- 修改文件：共享 Services/LocalBuildManager.cs、RemotePublishManager.cs、RemotePublishCleanupManager.cs、RemoteRuntimeLogCleanup.cs；独立 Agent 的 AgentRunner.cs、GitSource.cs、BackendReleaseRunner.cs、JobJournal.cs、SelfTest.cs、BackendReleaseSelfTest.cs、README.md，新增 AgentArtifactRetention.cs、AgentArtifactRetentionSelfTest.cs；三个 project.md 仅追加追溯记录。
+- 行为：校验 ZIP 全部条目和哈希、释放构建锁后删除本任务 source/source.zip、源码依赖和受控临时构建目录；多服务先保留全部独立包和必要 SQL，再清理共享源码。后端重试重新下载原固定 SHA，不重复成功 SQL。成功发布可移除不再依赖的远端 payload。
+- 保留期：空闲约每 10 分钟清理；新记录从真实任务结束起计 48 小时，旧记录首次安全观察后等待完整 48 小时。远端只清当前配置实际使用的目标、明确结束批次和已确认恢复的失败数据。日志从首次确认进程已退出且停止写入起至少 48 小时；活跃、Pending、文件占用、路径链接及未知内容保护，清理错误不改变业务结果。保留收据、计划、状态快照、SQLite/WAL/SHM、配置与密钥；桌面原 72 小时可恢复归档保持。
+- 验收：最终自包含 win-x64 Agent 2026.10.16.1 实际执行 568 项自检通过，含真实前端/后端构建后删除源码、解压保留包并运行后端程序。PowerShell 5.1 真实目录 43 项、构建/回调/长 stdin 17 项通过；48h边界、旧记录、运行/Pending、链接/占用、状态持久化、原SHA重试、不重放SQL、超过1000批次及停机保护均覆盖。独立交叉审查无新增确定问题。服务器只读 SSH stdin 中文与长输入验证通过。
+- 编译基线：独立 Agent 的既有 V5/manual-sql 代码依赖匹配共享源码；使用 backend-release-pathfix 工作树 Models/Services 的独立副本，加本轮四个共享文件，通过 LauncherSourceRoot 显式指定。未修改旧工作树或默认构建配置，未以缺少 V5 SQL 重载的旧 D 目录源码替代。Agent EXE SHA256=D82368374F8A31DD3818B73107FEB50E466D495683560BE41E7BACAF7F20743B。
+- Git与交付：feature/agent-artifact-retention，Issue #38 https://github.com/hjt1314/AdsAutomationLauncher/issues/38。保留全部原有未提交工作；独立 Agent 无 remote，本轮差异与完整编译源码随 delivery 交付。配套 Web 沿用 V5 的 /launcher 构建并逐文件校验，不以原服务器旧 Web 假定兼容；不适用 localhost 根路径专用 TestAgent。
+- 服务器边界：只读发现 63 个源码任务目录（59 succeeded、3 failed、1 Pending）；未完成精确递归容量统计。旧 Web构建、安装升级备份、pnpm工具、当前运行 node_modules 和站点哈希资源未按年龄删除。尚未安装新版、重启生产进程、执行真实清理或发布/SQL；没有宣称已释放服务器空间。真实账户权限、配置、首次清理与生产恢复流程仍待目标环境验收。
+- 可追溯与恢复：14 份修改前原件及哈希位于 C:\Users\EDY\.codex\visualizations\2026\10\16\01a143ec-669b-7e53-bc9a-931be3239761\before-retention，验证夹具和报告保留。delivery 含 Agent、字节一致 V5 Web、源码、聚焦diff、SHA256清单和说明；旧包全部保留。程序可用旧包回退，但已超过48h永久删除的数据无法靠程序回退恢复。

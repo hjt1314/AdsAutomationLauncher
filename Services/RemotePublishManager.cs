@@ -181,13 +181,18 @@ public static class RemotePublishManager
     }
 
     /// <summary>同步执行供后台任务调用。trustHost 仅用于首次指纹确认，已保存指纹不允许自动替换。</summary>
+    /// <param name="packageReady">构建锁释放且 ZIP 校验成功后通知调用方；异常只记日志，不改变发布结果。</param>
+    /// <param name="agentRetention">仅 Agent 显式启用成功后的解压副本回收；默认保持桌面保留行为。</param>
     public static RemotePublishResult Publish(ServiceConfig svc, string packageDirectory,
-        Func<string, bool> trustHost, Action<string> log)
-        => Execute(svc, packageDirectory, trustHost, log, restartOnly: false);
+        Func<string, bool> trustHost, Action<string> log, Action<BuildResult>? packageReady = null, bool agentRetention = false)
+        => Execute(svc, packageDirectory, trustHost, log, restartOnly: false, packageReady: packageReady, agentRetention: agentRetention);
 
     /// <summary>使用原发布器更新批次服务，服务目录租约阻止其他新版客户端插入发布。</summary>
-    public static RemotePublishResult PublishForRelease(ServiceConfig svc, string packageDirectory, string releaseId, Action<string> log, Action<string> prepared)
-        => Execute(svc, packageDirectory, _ => false, log, restartOnly: false, releaseId: releaseId, prepared: prepared);
+    /// <param name="packageReady">本方法实际构建时才触发；直接发布既有产物时不调用。</param>
+    /// <param name="agentRetention">仅 Agent 显式启用成功后的解压副本回收。</param>
+    public static RemotePublishResult PublishForRelease(ServiceConfig svc, string packageDirectory, string releaseId, Action<string> log, Action<string> prepared,
+        Action<BuildResult>? packageReady = null, bool agentRetention = false)
+        => Execute(svc, packageDirectory, _ => false, log, restartOnly: false, releaseId: releaseId, prepared: prepared, packageReady: packageReady, agentRetention: agentRetention);
 
     public static string PreflightForRelease(RemotePublishSettings settings, Action<string> log)
         => TestConnection(settings.Copy(), _ => false, log);
@@ -220,7 +225,8 @@ $state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UT
         => Execute(svc, "", trustHost, log, restartOnly: true);
 
     private static RemotePublishResult Execute(ServiceConfig svc, string packageDirectory,
-        Func<string, bool> trustHost, Action<string> log, bool restartOnly, string? releaseId = null, Action<string>? prepared = null)
+        Func<string, bool> trustHost, Action<string> log, bool restartOnly, string? releaseId = null, Action<string>? prepared = null,
+        Action<BuildResult>? packageReady = null, bool agentRetention = false)
     {
         var operation = restartOnly ? "重启" : "发布";
         var result = new RemotePublishResult();
@@ -232,6 +238,7 @@ $state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UT
             var p = svc.Publish;
             var runId = DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N")[..12];
             var files = new List<PackageFile>();
+            BuildResult? completedBuild = null;
             var packageHash = "";
             if (!restartOnly)
             {
@@ -259,6 +266,7 @@ $state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UT
                     if (!built.Success)
                         throw new InvalidOperationException("本地构建或打包失败，未上传文件：\n" + string.Join("\n", built.Errors));
                     package = new UpdateResult { Copied = built.Copied, Skipped = built.Skipped, Failed = built.Failed };
+                    completedBuild = built;
                 }
                 else
                 {
@@ -283,6 +291,14 @@ $state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UT
                 using (var packageStream = File.OpenRead(result.LocalPackagePath))
                     packageHash = Convert.ToHexString(SHA256.HashData(packageStream));
                 log($"打包完成：{package.Copied} 个文件，跳过 {package.Skipped}；发布包保留在 {result.LocalPackagePath}");
+                // 构建方法已释放文件和前端锁，完整 ZIP 已逐项读取并计算哈希，此时才允许调用方回收独占工作区。
+                if (completedBuild != null && packageReady != null)
+                    try { packageReady(completedBuild); }
+                    catch (Exception ex)
+                    {
+                        try { log("构建工作区清理未完成，已保留发布包：" + ex.Message); }
+                        catch { /* 清理日志写入失败也不能改变已校验的发布流程。 */ }
+                    }
             }
 
             using var connection = restartOnly ? new RemoteConnection(p, trustHost) : ConnectForPublish(p, trustHost, log);
@@ -309,7 +325,7 @@ $state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UT
                 throw new InvalidOperationException("SFTP 路径与 Windows 目录不对应，请配置“目标父目录的 SFTP 路径”。服务器临时目录：" + runDirectory);
             var request = new
             {
-                RemoteDirectory = target, Backend = p.Kind == PublishKind.DotNet, RestartOnly = restartOnly, ReleaseId = releaseId ?? "", Files = files,
+                RemoteDirectory = target, Backend = p.Kind == PublishKind.DotNet, RestartOnly = restartOnly, ReleaseId = releaseId ?? "", Files = files, AgentRetention = agentRetention,
                 ExpectedPackageHash = packageHash, p.DotNetPath, p.DllPath, p.Arguments, p.HealthCheckUrl,
                 p.InitialProcessId, p.InitialProcessCreatedUtc
             };
@@ -332,7 +348,8 @@ $state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UT
             // Windows PowerShell 5.1 用 BOM 识别中文脚本；请求 JSON 使用显式 UTF-8 读取。
             if (p.Kind == PublishKind.DotNet)
                 UploadText(connection.Sftp, sftpRun + "/cleanup-runtime-logs.ps1", PathHelpers + RemoteRuntimeLogCleanup.Script, withBom: true);
-            UploadText(connection.Sftp, sftpRun + "/deploy.ps1", PathHelpers + RemoteProcessLogging.Script + WorkerScript + RemoteRuntimeLogCleanup.LaunchScript, withBom: true);
+            UploadText(connection.Sftp, sftpRun + "/deploy.ps1", PathHelpers + RemoteProcessLogging.Script + WorkerScript +
+                RemotePublishCleanupManager.PayloadCleanupScript + RemoteRuntimeLogCleanup.LaunchScript, withBom: true);
             log(restartOnly ? "重启请求已准备；仅上传执行脚本和请求记录，使用服务器现有文件。" : "上传完成；服务器将校验、预解压，再开始备份更新。");
             prepared?.Invoke(runDirectory);
             var workerScript = BuildWorkerLaunchScript(p.Kind, runDirectory);
@@ -610,9 +627,11 @@ $updatesStarted = $false
 $request = $null
 $restartOnly = $false
 $deploymentSucceeded = $false
+$finishedUtc = ''
+$recoveryState = 'NotNeeded'
 
 function Save-State([string]$state, [string]$message) {
-    $data = @{ State = $state; Message = $message; Lines = @($script:lines.ToArray()); WorkerPid = $PID; ApplicationPid = $(if ($null -ne $script:newProcess) { [int]$script:newProcess.ProcessId } else { 0 }); ApplicationCreatedUtc = $(if ($null -ne $script:newProcess) { $script:newProcess.CreationDate.ToUniversalTime().ToString('o') } else { '' }); UpdatedUtc = [DateTime]::UtcNow.ToString('o') }
+    $data = @{ State = $state; Message = $message; Lines = @($script:lines.ToArray()); WorkerPid = $PID; ApplicationPid = $(if ($null -ne $script:newProcess) { [int]$script:newProcess.ProcessId } else { 0 }); ApplicationCreatedUtc = $(if ($null -ne $script:newProcess) { $script:newProcess.CreationDate.ToUniversalTime().ToString('o') } else { '' }); UpdatedUtc = [DateTime]::UtcNow.ToString('o'); FinishedUtc = $script:finishedUtc; RecoveryState = $script:recoveryState }
     [IO.File]::WriteAllText($script:statusPath, (ConvertTo-Json -InputObject $data -Depth 8), [Text.UTF8Encoding]::new($false))
 }
 function Report([string]$message) {
@@ -857,6 +876,7 @@ try {
     }
     if ($request.Backend) { $completed += ' 日志清理子任务结果：' + (Join-Path $runDirectory 'cleanup-status.json') }
     Report $completed
+    $finishedUtc = [DateTime]::UtcNow.ToString('o')
     Save-State 'Succeeded' $completed
     $deploymentSucceeded = $true
 } catch {
@@ -912,10 +932,12 @@ try {
             }
             $recovery += ' 已恢复原先运行的程序。'
         }
-    } catch { $recovery = '自动恢复未全部完成：' + $_.Exception.Message + '。请检查备份目录和进程状态。' }
+        $recoveryState = if ($updatesStarted -or $stopAttempted) { 'Completed' } else { 'NotNeeded' }
+    } catch { $recoveryState = 'Incomplete'; $recovery = '自动恢复未全部完成：' + $_.Exception.Message + '。请检查备份目录和进程状态。' }
     $message = '发布失败：' + $failure + '；' + $recovery + ' 记录目录：' + $runDirectory
     if ($restartOnly) { $message = '远端 .NET 重启失败：' + $failure + '；' + $recovery + ' 记录目录：' + $runDirectory }
     $lines.Add($message)
+    $finishedUtc = [DateTime]::UtcNow.ToString('o')
     Save-State 'Failed' $message
 } finally {
     if ($null -ne $lockHandle) { $lockHandle.Dispose() }
