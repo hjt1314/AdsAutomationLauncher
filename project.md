@@ -520,3 +520,5 @@
 - 可追溯与恢复：14 份修改前原件及哈希位于 C:\Users\EDY\.codex\visualizations\2026\10\16\01a143ec-669b-7e53-bc9a-931be3239761\before-retention，验证夹具和报告保留。delivery 含 Agent、字节一致 V5 Web、源码、聚焦diff、SHA256清单和说明；旧包全部保留。程序可用旧包回退，但已超过48h永久删除的数据无法靠程序回退恢复。
 
 - 最终清理更新包（2026-10-16 17:54:19 +08:00）：C:\Users\EDY\.codex\visualizations\2026\10\16\01a143ec-669b-7e53-bc9a-931be3239761\AdsLauncher-AgentRetention-launcher-20261016-v1-r1.zip，75269810 字节，SHA256=51624c3ee30cdff4c44e7b5f0c20de459b8664a38ec0af12b1a2c1e67dbcf07f。全部 3432 个 ZIP 文件的解压流 SHA256 与逐文件清单一致，无运行配置/数据库/密钥。聚焦 patch 已在14份修改前原件副本实际应用，连同2个新文件逐项内容核对通过（git apply --ignore-space-change，兼容原换行）；Agent 568、文件系统43、构建/stdin17项通过。包内文档为打包时快照，之后仅追加本条；未改包内容，未部署或清理服务器。
+
+- GitHub结果（2026-10-16 17:54:48 +08:00）：共享代码提交 ff7f7aa58b9690ba193cf3bb995a3704614e5766、交付记录 df3c9c9c1b2d3fbe0e1362cbbed5ff8683d4d8e4 已推送 feature/agent-artifact-retention；草稿 PR #39 https://github.com/hjt1314/AdsAutomationLauncher/pull/39，基线 feature/backend-one-click-release，关联 Issue #38。PR头、远程分支与本地HEAD已核对一致，未合并；Agent完整源码与聚焦差异随包交付，未将无remote独立仓库既有dirty改动混入共享PR。服务器仍未更新或清理。
