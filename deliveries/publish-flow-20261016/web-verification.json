@@ -1,0 +1,46 @@
+{
+  "buildDir": ".selfhost-next-20261016142208498",
+  "package": "C:\\Users\\EDY\\.codex\\work-output\\launcher-publish-flow-20261016-221839-90a89e\\web-package",
+  "basePath": "/launcher",
+  "sourceHashes": {
+    "lib/agent-store.ts": "2b595d1bd273a08edfe141e86b43fa7de92e806f5dbbbd243bcf6ee0f1c6eb2f",
+    "app/api/agent/sync/route.ts": "087a29f21db78bda1aa8ae061345a4a6f5d0453363b1bfb5c8eed05d7e0b61f1",
+    "app/api/tasks/[id]/cancel/route.ts": "1fe5e7503b5c69210267c9bbc5384ebd8d54baf593984b38b4a7250b63d2afa8",
+    "app/git-panel.tsx": "aacea342a7753e68ab09c7d188434b5df0387aa322ebf46faf05cbacf2e7fc61",
+    "app/dashboard.tsx": "dbe0830378e536c2980cc822662dbc4a9488c63984a4fd270466769540ec8646"
+  },
+  "validation": {
+    "cancelRouteSqlite": {
+      "passed": 112,
+      "report": "C:\\Users\\EDY\\AppData\\Local\\Temp\\ads-publish-cancel-GEgDGN\\report.json"
+    },
+    "existingManualRelease": {
+      "passed": 120,
+      "report": "C:\\Users\\EDY\\AppData\\Local\\Temp\\ads-publish-recovery-rnRn85\\report.json"
+    },
+    "sqlite": {
+      "passed": 129,
+      "fixture": "C:\\Users\\EDY\\AppData\\Local\\Temp\\ads-launcher-sqlite-z4TERo"
+    },
+    "cancelBrowser": {
+      "passed": 21,
+      "report": "C:\\Users\\EDY\\.codex\\work-output\\launcher-publish-flow-20261016-221839-90a89e\\verification\\publish-cancel-ui-iuuCVD\\report.json"
+    },
+    "retryBrowser": {
+      "passed": 24,
+      "report": "C:\\Users\\EDY\\.codex\\work-output\\launcher-publish-flow-20261016-221839-90a89e\\verification\\publish-retry-ui-JBh7bB\\report.json"
+    },
+    "packageHttp": {
+      "passed": 62,
+      "report": "C:\\Users\\EDY\\.codex\\work-output\\launcher-publish-flow-20261016-221839-90a89e\\package-smoke\\run-0k7Idn\\report.json"
+    },
+    "focusedEslint": "passed",
+    "selfhostTypecheck": "passed",
+    "productionBuild": "passed"
+  },
+  "limits": [
+    "All Web functional checks use isolated fixtures; no real remote publish or SQL was executed.",
+    "Whole-workspace generic tsc includes existing unrelated Sites build/hosting errors; selfhost-scope typecheck and actual production build passed."
+  ],
+  "temporaryArtifacts": "Retained for recovery; no permanent deletion."
+}

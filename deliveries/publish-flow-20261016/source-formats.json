@@ -1,0 +1,117 @@
+{
+  "shared-launcher/Services/LocalBuildManager.cs": {
+    "bom": false,
+    "newline": "CRLF",
+    "mixed": false
+  },
+  "shared-launcher/Services/PublishCancellation.cs": {
+    "bom": false,
+    "newline": "LF",
+    "mixed": false
+  },
+  "shared-launcher/Services/RemotePublishManager.cs": {
+    "bom": false,
+    "newline": "CRLF",
+    "mixed": false
+  },
+  "shared-launcher/Services/SshStartupRetry.cs": {
+    "bom": false,
+    "newline": "CRLF",
+    "mixed": false
+  },
+  "shared-launcher/Services/UpdateManager.cs": {
+    "bom": false,
+    "newline": "CRLF",
+    "mixed": false
+  },
+  "web/app/api/agent/sync/route.ts": {
+    "bom": false,
+    "newline": "CRLF",
+    "mixed": false
+  },
+  "web/app/api/tasks/[id]/cancel/route.ts": {
+    "bom": false,
+    "newline": "LF",
+    "mixed": false
+  },
+  "web/app/dashboard.tsx": {
+    "bom": false,
+    "newline": "LF",
+    "mixed": false
+  },
+  "web/app/git-panel.tsx": {
+    "bom": false,
+    "newline": "LF",
+    "mixed": false
+  },
+  "web/lib/agent-store.ts": {
+    "bom": false,
+    "newline": "CRLF",
+    "mixed": false
+  },
+  "web/local-agent/AgentRunner.cs": {
+    "bom": false,
+    "newline": "LF",
+    "mixed": false
+  },
+  "web/local-agent/BackendReleaseRunner.cs": {
+    "bom": false,
+    "newline": "CRLF",
+    "mixed": false
+  },
+  "web/local-agent/BackgroundMaintenanceSelfTest.cs": {
+    "bom": false,
+    "newline": "LF",
+    "mixed": false
+  },
+  "web/local-agent/BuildWorkspaceArchive.cs": {
+    "bom": false,
+    "newline": "LF",
+    "mixed": false
+  },
+  "web/local-agent/FrontendGitBuild.cs": {
+    "bom": false,
+    "newline": "LF",
+    "mixed": false
+  },
+  "web/local-agent/GitSource.cs": {
+    "bom": false,
+    "newline": "LF",
+    "mixed": false
+  },
+  "web/local-agent/GitSourceSelfTest.cs": {
+    "bom": false,
+    "newline": "LF",
+    "mixed": false
+  },
+  "web/local-agent/JobJournal.cs": {
+    "bom": false,
+    "newline": "LF",
+    "mixed": false
+  },
+  "web/local-agent/Program.cs": {
+    "bom": false,
+    "newline": "LF",
+    "mixed": false
+  },
+  "web/local-agent/PublishCancellationSelfTest.cs": {
+    "bom": false,
+    "newline": "LF",
+    "mixed": false
+  },
+  "web/local-agent/PublishFlowSelfTest.cs": {
+    "bom": false,
+    "newline": "LF",
+    "mixed": false
+  },
+  "web/tests/publish-cancel-ui.mjs": {
+    "bom": false,
+    "newline": "CRLF",
+    "mixed": false
+  },
+  "web/tests/publish-cancel.mjs": {
+    "bom": false,
+    "newline": "CRLF",
+    "mixed": false
+  }
+}
