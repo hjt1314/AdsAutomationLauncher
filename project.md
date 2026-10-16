@@ -551,3 +551,14 @@
 - 范围与限制：仅替换服务器web/agent程序，沿用runtime/scripts和运行配置；当前由AdsLauncher.MemoryWeb.20261016.01a14451任务运行，无开机触发器。未执行真实业务发布或SQL、未登录执行业务操作、未验证操作系统重启或实际业务构建峰值；内存准入不是运行中硬上限。已实现流式哈希、日志上限、历史按需加载和源码可恢复归档，不能以本地89.7%夹具结果宣称线上RSS同幅下降。
 - Git与追溯：Issue #46、feature/launcher-memory-budget、草稿PR #48。仓库本轮部署Diff仅追加project.md；完整匹配源码、聚焦差异、脚本、原始失败记录和最终verification.json均保留在本地任务目录及服务器D:\.AdsLauncherMemory-20261016-01a14451。回退前先暂停接单并保存当前data，只恢复程序；旧Agent重试新版本归档过的批次前需恢复对应源码。
 - 现场收尾补充：最终Host PID10156、后端PID15048、Agent PID10996；140条任务完整行SHA256=f470595feec6d720a10f1aaa40cb72f6b414004c3e690fad42093cf9e4937a0f，验收新增任务0。9个本轮临时计划任务已通过原生schtasks禁用，当前MemoryWeb运行任务保留；Agent空闲工作集88520KiB（约86.4MiB），仅单次快照，不代表构建峰值。完整服务器回执已取回deployment/server-final-receipt.json，程序与数据备份保留。SSH PowerShell辅助查询曾超时，最终以原生读取的JSON与退出码0的禁用回执核验，未把超时当成安装失败。
+
+### 2026-10-16 20:50:04 +08:00 取消构建前物理内存门槛并交付 Agent 更新包
+- 用户授权：本会话确认取消物理内存限制，并回复“确定”确认 LocalBuildManager.cs、对应构建验证程序和 project.md 的范围；授权仅本地修改、打包和验收，本轮未更新服务器、未重试真实发布或 SQL。
+- 修改文件：当前部署版本对应工作树 Services/LocalBuildManager.cs；配套 bounded-build/tests/Program.cs；本文件。主目录既有 project.md 未提交记录保留，只追加本条。
+- 直接原因：现场失败任务 2d83b2ad-62d6-45a2-8904-418c255f3676 在 19:48 可用物理内存 2294 MiB，低于规则要求 4095 MiB；等待 120 秒后失败，尚未开始构建或上传。
+- 修改与影响：移除前后端两处内存准入调用及其专属 Windows 查询/等待实现，共删除产品代码 54 行；不再依据空闲 2 GiB/总内存 25% 阻止构建。保留 64 KiB/1024 条日志尾部、完整日志落盘、单节点与禁持久编译服务器、19 分 30 秒构建超时、构建失败阻止上传及前端失败恢复。public API、配置、依赖、数据库及业务发布规则未改变。验证程序移除六项旧门槛测试，其余23项保留。
+- 源码与编译：基线 61097e937565d448875053320c2489eaa450df13，独立分支 fix/remove-build-memory-gate，Issue #51 https://github.com/hjt1314/AdsAutomationLauncher/issues/51。首次直接使用 Git 工作树全量共享代码编译时发现既有 SQL Execute 重载与已部署 Agent 不匹配，未改 SQL 代码；最终以之前实际交付包中的配套共享/Agent源码重建，只套用本次 LocalBuildManager.cs，逐文件比对确认唯一产品源码差异。原件、失败日志、匹配编译源及精确差异均保留。
+- 实际验收：最终自包含 Windows x64 Agent 编译成功，684 项离线自检通过；23 项实际构建/日志/超时/前端失败恢复检查通过；最终 DLL 两轮真实 .NET/Node 构建、打包、可恢复归档及产物使用共12项通过，观察到的构建子进程均退出。最终 DLL 无 WaitForBuildMemory/NativeMemoryStatus，日志上限与超时常量核对通过。独立复核未发现遗漏的物理内存拦截。
+- 最终包：C:\Users\EDY\.codex\visualizations\2026\10\16\01a144aa-2b21-7721-9175-8f66d091266f\remove-memory-gate\AdsLauncher-Agent-NoMemoryGate-20261016.zip，54506250 字节，SHA256=a121e311eec536e96d03344098a0ecbfbf24c49f876a6305b4351b1375e58bbb。1104 个文件全部解压流哈希/CRC通过；从最终ZIP提取Agent后再次684项自检通过，DLL哈希06800AF4AB63E771FEF4EAC06D48285D2A7B45CF48E0DCCEE03EC466F7EA43A3。
+- 交付与恢复：仅提供 Agent、匹配源码、验证记录、许可证与使用说明，无自动安装或清理脚本。将来目标为 57 的 D:\AdsLauncherServer\agent，沿用原账户与data/配置/SQLite/密钥/状态。更新前应等待队列空闲、暂停接单并保留完整备份；回退只恢复程序，保留当前数据及任务收据。Web/runtime/scripts无需变动。
+- 验收边界与当前状态：本地实现和最终包验收完成；尚未在57服务器安装、验证低物理内存下的业务构建或执行真实发布/SQL，线上仍是旧门槛。全部本轮验证产物及原件保留在上述 remove-memory-gate 目录及相关日志目录，没有永久删除。
