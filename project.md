@@ -616,3 +616,13 @@
 - Git交付补充：代码与现场证据提交4c61e2a10c6248beb478a7bea981cde3917b26a6；交付收据仅移除传输附加的文件末尾空行，JSON解析验收通过，不影响已部署程序。
 
 - PR交付：草稿PR #56 https://github.com/hjt1314/AdsAutomationLauncher/pull/56，基线fix/publish-flow-cancel（PR #55），功能提交4c61e2a10c6248beb478a7bea981cde3917b26a6、收据整理372fbc7ce44349eb79e9749934b2d227a23099c3均已推送核对；Issue #54已补今日结果、限制、下一步及PR链接。本条只追加交付记录，不改变包和现场验收。
+
+### 2026-10-17 01:50 +08:00 网页 SQL 预检失败定位与环境登记补齐（验收进行中）
+- 用户反馈“sql 上传还是失败了”，并明确为网页发布。只读核对现场任务99687a8a-f897-4c1e-99c3-5dc95f776092（01:37预检）及268c96fa-32b9-40da-bde9-5de9ce54112c（01:38查询）均Failed；Agent只保存plan.json和task.lock，尚无state文件。缺少manual-sql.json及backend-release.json导致ReadEnvironment在实际预检之前抛异常，外层显示通用配置错误；未发送用户SQL。
+- 按用户此前已明确确认的两份配置新增授权，补齐遗漏的D:\AdsLauncherServer\data\agent-state\manual-sql.json。映射DEV分组db184b78-93ec-4ffe-a415-c95a53fd8892及Ads.Api服务6ff9c4d18d0c4357b05721a16c30cfad，沿用D:\AdsLauncherServer\data\sql-runner.json；目标iZyuvp8t0uyqweZ\SQLEXPRESS、EDY_DEV，备份目录D:\SqlBack。使用排他创建、原文件不存在保护，未覆盖配置；读回SHA256=3e6ba6e8d504b87174809128c858ee55d32f4c27c65459e7aa9663ba3b354d31。
+- 程序及SQL连接配置哈希前后不变，未重启、未替换Web/Agent、未改账户权限、未备份或执行业务SQL。本轮产品源码Diff为0，项目文档只追加；本配置不含密码，继承原状态目录权限。恢复需先确认无在途SQL，再将本轮新增文件可恢复移动留档，不覆盖其它文件。
+- 网页现场验收：登录后实际进入SQL脚本/DEV/Ads.Api。Chrome扩展未开放本地文件URL，自动本地文件选择被阻止；改用网页从main选择同名20261015_check_report_archive_schema.sql，仅请求预检，不确认执行。01:48网页返回“有在途或待确认任务”；独立查询确认01:46:42启动的git-publish任务ef5c5575-455e-41f6-86a8-5358dc661577仍Running，因此尚未建立新的预检job，未中断或更改该发布。
+- 当前状态：配置缺失已修复；网页主流程验收尚待现有发布结束后继续。不能声称网页上传/SQL执行已成功。证据位于C:\Users\EDY\.codex\work-output\launcher-sql-failure-20261017-0140，保留原失败任务及所有诊断结果。沿用Issue #54、fix/sql-execution-compatibility及草稿PR #56。
+- 01:54 配置收尾：备份位置改为前次成功且已有SQL服务专属权限的D:\SqlBack\LauncherSelfCheck-20261016-a5d8196f；未改变ACL或执行备份。调整前新建登记保留为manual-sql.before-verified-backup-20261017-0154.json（SHA 3e6ba6e8d504b87174809128c858ee55d32f4c27c65459e7aa9663ba3b354d31），最终manual-sql.json SHA=6a7262354454de23ba5513b5d94fff32dbba2203d14ea616dcc9c46b9b9c53f5。Sql-runner及Agent DLL哈希保持不变，原两条SQL失败记录保留。
+- 阻塞深入核对：将当前发布ZIP哈希35f6d673b7c49a206545e16c5bf7b717c92560f541bfec23451163bfea7dc0b8绑定到唯一远端请求C:\Web\WebDev\.ads-automation.ads-publish\20261017-014652-03311c89b084。01:54:44目录尚无status.json、备份或解压结果，启动PID8652已退出，也无指向该唯一目录的PowerShell工作进程；Agent journal仍remote-publish/running。脚本语法和静态账户/目录权限检查通过，尚无直接启动错误，不能宣称发布成功、正常进行或已失败。
+- 验收边界：服务器登记格式/目标/读回哈希/继承ACL通过；登录后的网页流程实际操作已执行，预检被另一条在途发布阻断，整体SQL网页验收未完成；本地文件上传另受Chrome扩展文件URL权限限制。没有执行用户SQL、再次建表、重复整库备份、修改原任务状态或重发请求。已向用户提出是否允许使用网页“终止发布”处理这一条阻塞任务的独立确认；回复前不终止。现场截图web-preflight-blocked.png与blocking-publish-task.png、final-registration-check.cjs.result.txt及audit目录证据已保存。
