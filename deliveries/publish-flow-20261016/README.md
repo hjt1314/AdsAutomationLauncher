@@ -48,3 +48,11 @@ changes.patch 为 LF 归一化的审阅差异。运行 apply-source-patch.py，�
 - 完整包 SHA256 与字节数见 delivery.json。程序回退只恢复旧 Web/Agent，继续使用当前配置、SQLite、密钥和 Agent 收据。
 
 服务器更新结果、备份位置和启动校验记录会追加到 project.md。
+
+## 服务器安装结果
+
+57已于2026-10-16T15:20:30.806Z完成安装。原账户、原SQLite两轮启动分别47/47项通过，最终Agent37/21/12项现场功能检查通过，接单已恢复。144条原任务及迁移保持不变，业务API和Nginx原进程未重启。
+
+完整旧程序和关键状态备份：`D:\.AdsLauncherPublishFlow-20261016-90a89e\backup`。现场回执见server-verification.json；真实隔离SSH/SFTP三阶段验证见remote-cancel-verification.json。安装过程中的超时、续装、暂存文件和日志均保留。未执行真实业务发布/SQL、系统重启或生产登录后人为点击。
+
+PR：https://github.com/hjt1314/AdsAutomationLauncher/pull/55（基于PR #52）。

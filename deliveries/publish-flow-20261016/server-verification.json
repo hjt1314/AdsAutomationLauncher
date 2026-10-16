@@ -1,0 +1,1220 @@
+{
+  "ok": true,
+  "captured": "2026-10-16T15:20:43.273Z",
+  "stage": "D:\\.AdsLauncherPublishFlow-20261016-90a89e",
+  "actions": {
+    "install": 0,
+    "stop": 0,
+    "businessRequests": 0,
+    "allowedControlOperations": [
+      "status"
+    ]
+  },
+  "verifierSha256": "46f344f96869d3531edb0dbc6ddcceac87f27045446d38fc42661e75a071a284",
+  "status": {
+    "phase": "complete",
+    "started": "2026-10-16T15:14:55.964Z",
+    "root": "D:\\AdsLauncherServer",
+    "backup": "D:\\.AdsLauncherPublishFlow-20261016-90a89e\\backup",
+    "taskRowsWritten": 0,
+    "updated": "2026-10-16T15:20:30.806Z",
+    "checked": 52887,
+    "total": 52887,
+    "payloadValidation": {
+      "fullCheckBeforeStop": true,
+      "files": 52887,
+      "manifestHash": "ef30c63fa0d3cc34ad2edf62fd54d2427b7e1a6ab53ef0e99a4d4cfa55447c8e",
+      "fullCheckAfterStop": false,
+      "prepared": {
+        "files": 52887,
+        "rehashedAfterCutoff": 0,
+        "core": [
+          "web/.selfhost-next-20261016142208498/BUILD_ID",
+          "web/.selfhost-next-20261016142208498/required-server-files.json",
+          "web/.selfhost-next-20261016142208498/routes-manifest.json",
+          "web/.selfhost-next-20261016142208498/server/app-paths-manifest.json",
+          "web/launcher-build.json",
+          "web/server.js",
+          "agent/AdsLauncher.LocalAgent.dll",
+          "agent/AdsLauncher.LocalAgent.exe"
+        ],
+        "cutoff": "2026-10-16T14:59:16.733Z",
+        "previousStatus": "D:\\.AdsLauncherPublishFlow-20261016-90a89e\\install-v3\\update-status.json",
+        "originalHashStarted": "2026-10-16T14:59:16.733Z",
+        "originalPreflightFailed": "2026-10-16T15:05:38.845Z",
+        "reusedFullSha256": true
+      },
+      "installedCore": [
+        "web/.selfhost-next-20261016142208498/BUILD_ID",
+        "web/.selfhost-next-20261016142208498/required-server-files.json",
+        "web/.selfhost-next-20261016142208498/routes-manifest.json",
+        "web/.selfhost-next-20261016142208498/server/app-paths-manifest.json",
+        "web/launcher-build.json",
+        "web/server.js",
+        "agent/AdsLauncher.LocalAgent.dll",
+        "agent/AdsLauncher.LocalAgent.exe"
+      ],
+      "switchMethod": "same-volume directory rename; verified file contents were not recopied or rewritten"
+    },
+    "criticalBackup": {
+      "files": 207,
+      "unchangedInPlace": [
+        "agent-state/git-sources",
+        "agent-state/build-workspace-archive",
+        "agent-state/packages",
+        "tools",
+        "update-backups",
+        "update-stage"
+      ],
+      "fullDataBackup": false
+    },
+    "switched": [
+      {
+        "name": "web",
+        "installed": true
+      },
+      {
+        "name": "agent",
+        "installed": true
+      }
+    ],
+    "accountCheck": "CHECK_OK",
+    "installedAgentFixtureChecks": "passed",
+    "startedAfter": 1792163992456,
+    "runningTask": "AdsLauncher.PublishFlow.AdsLauncherPublishFlow-20261016-90a89e.v6-web-round-2",
+    "verificationRound1": {
+      "checks": 47,
+      "agentPid": 15728
+    },
+    "verificationRound2": {
+      "checks": 47,
+      "agentPid": 19212
+    },
+    "previousStartupTasks": [
+      {
+        "name": "AdsLauncher.MemoryWeb.20261016.01a14451",
+        "originalEnabled": false,
+        "currentEnabled": false
+      },
+      {
+        "name": "AdsLauncher.NoMemoryGateAgentV3.20261016.01a144aa",
+        "originalEnabled": false,
+        "currentEnabled": false
+      },
+      {
+        "name": "AdsLauncher.PublishFlow.AdsLauncherPublishFlow-20261016-90a89e.rollback-web",
+        "originalEnabled": true,
+        "currentEnabled": false
+      }
+    ],
+    "sameDatabaseRestartVerified": true,
+    "finished": "2026-10-16T15:20:30.806Z",
+    "currentTask": "AdsLauncher.PublishFlow.AdsLauncherPublishFlow-20261016-90a89e.v6-web-round-2"
+  },
+  "processes": {
+    "account": "IZYUVP8T0UYQWEZ\\Administrator",
+    "agents": [
+      {
+        "id": 19212,
+        "parentId": 4380,
+        "path": "D:\\AdsLauncherServer\\agent\\AdsLauncher.LocalAgent.exe",
+        "createdMs": 1792164001841,
+        "kind": "agent"
+      }
+    ],
+    "agentChildren": [],
+    "web": [
+      {
+        "id": 4380,
+        "parentId": 16000,
+        "path": "D:\\AdsLauncherServer\\runtime\\node.exe",
+        "createdMs": 1792163999645,
+        "kind": "host"
+      },
+      {
+        "id": 18652,
+        "parentId": 4380,
+        "path": "D:\\AdsLauncherServer\\runtime\\node.exe",
+        "createdMs": 1792164000001,
+        "kind": "backend"
+      }
+    ],
+    "protected": [
+      {
+        "id": 16716,
+        "path": "C:\\Program Files\\dotnet\\dotnet.exe",
+        "createdMs": 1792129114947
+      },
+      {
+        "id": 4572,
+        "path": "C:\\nginx\\nginx.exe",
+        "createdMs": 1791549836646
+      },
+      {
+        "id": 16636,
+        "path": "C:\\nginx\\nginx.exe",
+        "createdMs": 1792147053052
+      }
+    ],
+    "agentConsoles": []
+  },
+  "database": {
+    "jobCount": 144,
+    "jobIds": [
+      "015e8a04-8f8f-43fa-a5bd-1bf0550f21d3",
+      "0173b8f0-ea9f-4ead-81d9-c833b4cbc720",
+      "04325fa2-702e-45a0-bb0e-b8ad26f3ede4",
+      "0623ce23-e5cf-49cd-b3d9-99d5b2ab1610",
+      "08d08783-afe5-4919-ba58-5b8bee733d7e",
+      "0b658363-c989-4bed-a148-6e05de574bc2",
+      "0b7619d7-4911-46cd-aba8-7f9811ca4fe6",
+      "0d360116-f26e-40fe-93c9-a131fe150fd2",
+      "10c5e089-5f64-4efc-bcb8-aa66973331c6",
+      "1388a157-c46d-4f48-90f8-9a1e932fc8c4",
+      "16aa0517-70f3-4b81-b812-a7413fbffd69",
+      "193d924e-a0e6-48bd-9849-d31f94802238",
+      "1a884beb-07d0-4295-8df9-c1550c98a473",
+      "1d0d6cc9-1e5e-49c6-aee2-515132f28f67",
+      "1d442d24-c6ba-4d53-9197-208c416d3dff",
+      "1ed3519b-9e81-4fba-9b34-eb813a4980ea",
+      "1f6b8d4f-8756-49ad-a831-8c1315fe25db",
+      "209f65da-8d4e-434c-88ec-955db418eb4e",
+      "2738ba0d-b4a0-44de-ad21-0a70b5afbfe5",
+      "2d83b2ad-62d6-45a2-8904-418c255f3676",
+      "3283a3b5-830d-44bf-aca9-8c47d036cd13",
+      "332af257-0777-4d48-8229-2b15cfb80002",
+      "33fa7e22-6f18-4515-800a-5aa865c17567",
+      "37547085-2789-4e56-91cf-c4a36b41392b",
+      "38140149-22e1-4c20-8c28-8eb762837d6b",
+      "386903aa-2af5-4510-871f-2b05a6b9d4d7",
+      "399b1bd4-c60b-4fc7-ad09-8aa7b49c8011",
+      "3b036db2-5ed5-4d4c-b7c9-f42439254d0f",
+      "3cb4d05f-27d9-4615-9369-6725c8f349f7",
+      "3d2c6aa8-9126-4208-a530-5854417526ab",
+      "3dcbafc4-c8d8-4d6a-b3de-6d555e3686f8",
+      "3ddd30ff-0d48-4d13-aa1a-28b7dd4a2fb0",
+      "3ef417e9-81b4-47c6-8338-1eac9b51a6dd",
+      "40c8f7bb-58e5-4553-ba08-63d5b7b8aacf",
+      "41d0c9de-1185-4061-aa0d-63c2b8452573",
+      "43921308-dcb0-4c9d-9abd-2ca5c19e1f17",
+      "46b1f775-980e-4eaf-a3b5-5fd44982a8bb",
+      "4b545b1c-04a5-48cf-aef7-56046769a65a",
+      "4b995252-59eb-4904-9713-52b59e4be156",
+      "52327e52-4a44-4367-ac85-b7fb02806b39",
+      "5413b7ef-d96b-4d5b-ae6b-cd43773dbed2",
+      "55c0ba47-4829-4b59-927b-571740b99fc6",
+      "57af7801-499e-4340-929b-e37c15207fd2",
+      "5b174307-95b2-4a5e-95b9-ad3a62143469",
+      "61ab2f19-d11f-45ca-869f-91a3caed5087",
+      "61b1203e-c2f0-4a75-b239-bc81b7163a97",
+      "62f3509a-f6b1-4d42-b3fb-060988fb82ee",
+      "63766348-bc54-47ae-a421-713b87f09ce3",
+      "65b81093-768e-4c2e-9d0d-4ed674f984f8",
+      "6730d78c-59b9-4935-a05c-739147de0284",
+      "682999e0-d0a8-47ba-847a-ac25cbb0764b",
+      "68a00b0a-4c1a-4dd1-a378-95f833232bee",
+      "6ab6e55e-90b1-417a-9ad5-5ecdf2dd654e",
+      "6be91f31-deb6-4ba8-90fa-21750b78fa7d",
+      "6d6613a2-f379-4ee2-9cf2-8723532cb292",
+      "6efe6194-dc5b-4794-9ab0-eb0035b6827f",
+      "6f57395f-c774-4c81-9ca4-b4d7cdcbc4f6",
+      "70d6d856-a72b-4fb7-b4eb-16afbe0e8ca1",
+      "71985aa7-6c5a-4ecd-aa98-d076a3182392",
+      "729a01ae-6771-4092-8b9f-b24bc7dd17e8",
+      "7320e423-eaa1-4562-af60-fd5300a7d861",
+      "78dc03a9-8333-4ce9-8f9d-e8943c2f216c",
+      "7a629555-996a-4aef-a34a-f66cda1dffaf",
+      "7aca3b5c-3bb7-48b6-acf8-a106e9226640",
+      "801042bc-6c55-4900-bb7a-dcd542f3e552",
+      "826265f1-51d5-4daa-8b72-67f7d04d575f",
+      "85836fda-58b4-45da-b1ed-c71bc74d2a88",
+      "85e52d5c-d6a5-44a5-91c8-34f7f21899c4",
+      "88dd07a4-2d4b-4167-a5f3-ac52f909cde7",
+      "8b024eeb-45c0-402a-99f3-dbdeaa4b6e88",
+      "8c8936bf-761a-4d15-bc2b-a745dbe8b8b9",
+      "8d46bfb0-f064-4c33-8af0-11e9bfe7e2ca",
+      "8d47e904-90f4-4f70-8983-59c81d693a65",
+      "8d6adb22-f15d-4e7f-84e4-555ba3560338",
+      "8d9789c4-a049-4c51-aa7e-dfc74ec9dd36",
+      "8f637cf5-e03e-4d4c-91c2-59c193e66c43",
+      "8fe5456e-3b5f-4128-8aae-70be03e99fa8",
+      "9021785e-ef8d-4e59-b077-118bf04b34cd",
+      "908775a2-ae0f-4fdb-aee2-0e9163d90909",
+      "90dd2503-3bdf-4ac9-b245-8e9ed24431c6",
+      "9406c7b6-b7a6-4804-a12a-999d7be8e0a9",
+      "96b8e3ff-400d-4968-8452-614375a8551b",
+      "97ece8f9-1395-40a4-8c29-8460b230d851",
+      "99de5739-2c2e-4620-b16b-bfaef5dc9d32",
+      "9a61eaee-d374-46eb-90dc-19cdf6492f66",
+      "9aa9aee5-7efd-4bee-a15e-281c2708efa9",
+      "9dbe1e9d-be7b-424b-9ea6-c3f0c54b31fc",
+      "a419663c-e3bc-4a27-b89d-84e03309f695",
+      "a4bea1fa-7337-49e4-85fd-4b06f3459d71",
+      "a5f310b8-8d06-4320-98d2-8aacfffd4e86",
+      "a644edc6-c41e-482d-b5db-d3a44b1461e1",
+      "a6f99311-9402-4cb9-acec-6a095022c43c",
+      "a8e1bd45-3d69-4231-b9e7-996a64ac1ba0",
+      "a9c7d6fb-78b6-477c-8b68-3b01c1602f1c",
+      "ac0d733d-b6c3-43ca-84d8-c469b2635148",
+      "ad67c8bc-b788-4166-830d-cb447668ca1b",
+      "adf03317-bebf-4e17-b63b-02e0d4292758",
+      "b373d62f-1b6f-4251-b46a-910f75812743",
+      "b5ef7721-ffb9-4b1e-af89-39029fe67840",
+      "b7f6c965-fd9b-4d3e-8b56-971198b6a399",
+      "b86bd3b6-c5ad-4aca-b08a-209a31160548",
+      "b97e513a-71d0-4f7f-9a18-235379fba43d",
+      "ba1d4288-0538-499f-bf10-ca440bcb374d",
+      "babc5729-7f32-4bb8-b0ee-eaec8308785d",
+      "bc8d7f7d-16ec-4cc7-9718-597d653287c7",
+      "c546ebab-7bb7-4c66-a535-99a8f5557905",
+      "c715a127-e49c-41d2-9d3b-b679d9a67a6d",
+      "c882ad47-cef4-48f1-9be8-6b98cf69ca3c",
+      "c94efbf4-07bb-4dd6-84fa-3346fef9fc66",
+      "c9648792-6a64-4011-a9e3-12d1768dc6fb",
+      "caaa3508-78fe-42bd-bd42-d9309dea0473",
+      "cf362f03-d5f4-4c0c-bfed-c4b46eb3dd24",
+      "d1880abf-5c69-43b4-8a0d-db6aa778c562",
+      "d20f2236-f81f-4f8b-af34-dd67aeb46ed9",
+      "d3b4f10a-64a2-49f1-924d-db41ac93f664",
+      "d49ee95a-ea08-4e60-ba58-c4aed30debbd",
+      "d4c319da-3059-4d30-90f0-14113310bd0a",
+      "d6e065a3-055a-4a32-bc40-a57ed36bf28d",
+      "d90d0b8d-2aef-405c-b80b-6f099aedb2b7",
+      "d978423b-b1da-4ef8-9ce0-d26f80226034",
+      "d9c2afcd-6b66-46e1-89c1-e2aa383197aa",
+      "dba33b73-d302-42da-ae21-bef66eeb212e",
+      "dff59c9f-cf10-4055-a305-b71678820261",
+      "e1e07ed0-c1fe-4153-80b6-df01ee98f3bf",
+      "e62cd3f7-52b8-4a9b-8d1d-f3fd33392fa3",
+      "e6e7ca9a-de17-4586-bb03-50f19e4e0fe3",
+      "e74983a7-fe79-4cf7-aa9b-f982a37a3c3e",
+      "e97eb48e-ed16-4507-9ffc-8f7660ea5af8",
+      "ec37dbec-bd97-4b94-9d90-b23fd3593700",
+      "ed2602f7-fbc5-4883-aa58-da705ee64dd7",
+      "ee11de1c-67b2-4d1d-8deb-57a1855e77e2",
+      "ef24419b-c0a3-4688-abd3-2f5da5af93f9",
+      "ef2a4335-0375-4cf8-8510-0228abe6e610",
+      "f4968559-77c8-4102-92f3-ae1556b10c3a",
+      "f6d0ef8f-3924-4f1f-86e6-03004fe5f53b",
+      "f753f575-1969-4a4e-95ad-7c82fdb1e0ca",
+      "f7b8cf51-4971-49cf-93c1-cde8d5a671c5",
+      "fafaa9ad-8942-47ee-9bb6-b00382d9f265",
+      "fc077287-97c6-42b7-bb2d-bf4e636e0e11",
+      "fc1c1fe5-0123-43eb-bbfa-8314569e33c8",
+      "fd406b43-7308-4c96-a464-744d63a98ad8",
+      "fd8f3c15-d8e3-4b8b-8fa3-de0679316e5c",
+      "ff3fce42-b52a-4013-87a2-0055130a9685",
+      "ffc3adc6-af3d-4682-8fcd-8e1df7fdbba3"
+    ],
+    "jobHash": "5f35aa0aee13e67892e398f7abdd13e782502599013df4b6d9c9073544c4e0a0",
+    "active": [],
+    "agent": {
+      "active_agent_id": "server-8464465b109e4ecca11cffbc2b70aa68",
+      "last_seen_at": "2026-10-16T15:20:53.714Z",
+      "write_blocked_reason": "",
+      "capabilities": "[\"git-publish-v1\",\"publish-steps-v1\",\"git-frontend-v1\",\"backend-release-v1\",\"manual-sql-v1\",\"publish-release-v1\",\"publish-cancel-v1\"]"
+    },
+    "migrations": [
+      {
+        "name": "0000_fluffy_captain_midlands.sql",
+        "checksum": "6694d756386ca36a4b608680dd10c3d1c20842ba6618bccd2fa0fac8115ea1ec"
+      },
+      {
+        "name": "0001_perfect_guardian.sql",
+        "checksum": "59cb77b89c0fe8352c521fa79530807202d89943905ab0205700d44d277b6687"
+      },
+      {
+        "name": "0002_brave_quasar.sql",
+        "checksum": "cc6a773eab5c741d794a1bdd4e9cefea27ee6882a13e072c2833d042791b047b"
+      },
+      {
+        "name": "0003_dazzling_la_nuit.sql",
+        "checksum": "f0a211d035655f1ead0e73d7cf330fb0e21213da7fa20fa3dd8fbe2fc86f4e06"
+      },
+      {
+        "name": "0004_wise_tarantula.sql",
+        "checksum": "7829c22be503f238c1870afaf6f911a34ec59f4a1b3a006440add950433a3d44"
+      },
+      {
+        "name": "0005_service_management.sql",
+        "checksum": "55325a48ad654e1a27fe7a902db7c61dbdf86f49c62d295505c38e3929862878"
+      },
+      {
+        "name": "0006_git_integration.sql",
+        "checksum": "46e0dc5141a5acfcbf366d9916c2e81d70c9a3c043a320ee31a94397f9abe1f1"
+      },
+      {
+        "name": "0007_backend_release.sql",
+        "checksum": "adfb4b131632ba8ba774b90df7a6e4df43e7000a0887fd3e4456052549e05cb4"
+      },
+      {
+        "name": "0008_manual_sql.sql",
+        "checksum": "e3d0bfcfa50dd3ee84f4538900f6265a23bcccc93c86e6aeaf1550a09236aeaa"
+      }
+    ],
+    "integrity": true,
+    "foreignKeys": 0
+  },
+  "control": {
+    "version": 1,
+    "id": "a6195547-7cdd-4315-a02b-ef0ff73db1ba",
+    "success": true,
+    "code": "ok",
+    "message": "执行端状态已读取。",
+    "status": null,
+    "agent": {
+      "accepting": true,
+      "activeJob": "",
+      "pending": false,
+      "storageFailed": false,
+      "configurationRevision": "76d26aaec1f62c1623cb70cc22d73f2020842b49096425e7bc3ed8ae59fb2af8"
+    }
+  },
+  "core": [
+    "web/.selfhost-next-20261016142208498/BUILD_ID",
+    "web/.selfhost-next-20261016142208498/required-server-files.json",
+    "web/.selfhost-next-20261016142208498/routes-manifest.json",
+    "web/.selfhost-next-20261016142208498/server/app-paths-manifest.json",
+    "web/launcher-build.json",
+    "web/server.js",
+    "agent/AdsLauncher.LocalAgent.dll",
+    "agent/AdsLauncher.LocalAgent.exe"
+  ],
+  "reports": [
+    {
+      "started": "2026-10-16T15:18:48.422Z",
+      "checks": [
+        {
+          "name": "compiled /launcher and cancel route",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/.selfhost-next-20261016142208498/BUILD_ID",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/.selfhost-next-20261016142208498/required-server-files.json",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/.selfhost-next-20261016142208498/routes-manifest.json",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/.selfhost-next-20261016142208498/server/app-paths-manifest.json",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/launcher-build.json",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/server.js",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: agent/AdsLauncher.LocalAgent.dll",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: agent/AdsLauncher.LocalAgent.exe",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/server.config.json",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/agent-state/connection.protected",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/configuration/services.json",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/configuration/sftp-profiles.json",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/git-vault.key",
+          "passed": true
+        },
+        {
+          "name": "preserved file: runtime/node.exe",
+          "passed": true
+        },
+        {
+          "name": "preserved file: scripts/standalone-host.mjs",
+          "passed": true
+        },
+        {
+          "name": "preserved file: scripts/server-executor.mjs",
+          "passed": true
+        },
+        {
+          "name": "preserved file: run-component.ps1",
+          "passed": true
+        },
+        {
+          "name": "preserved file: web-process.ps1",
+          "passed": true
+        },
+        {
+          "name": "preserved file: start-server.ps1",
+          "passed": true
+        },
+        {
+          "name": "Nginx configuration preserved",
+          "passed": true
+        },
+        {
+          "name": "same original tasks and migrations",
+          "passed": true
+        },
+        {
+          "name": "SQLite integrity and foreign keys",
+          "passed": true
+        },
+        {
+          "name": "original account and business processes",
+          "passed": true
+        },
+        {
+          "name": "one Launcher host, backend and Agent",
+          "passed": true
+        },
+        {
+          "name": "Agent has no child worker",
+          "passed": true
+        },
+        {
+          "name": "database and paused Agent idle",
+          "passed": true
+        },
+        {
+          "name": "original and cancel capabilities",
+          "passed": true
+        },
+        {
+          "name": "same Agent identity",
+          "passed": true
+        },
+        {
+          "name": "fresh heartbeat from this Agent",
+          "passed": true
+        },
+        {
+          "name": "Agent actually restarted",
+          "passed": true
+        },
+        {
+          "name": "new Web READY log",
+          "passed": true
+        },
+        {
+          "name": "HTTPS login",
+          "passed": true
+        },
+        {
+          "name": "actual JS/CSS asset references",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/css/52599d284d4abe2d.css",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/css/1f6fb23d8e8f3ccb.css",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/webpack-8eedafd39a7b8aea.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/b5614202-1b37f908eeae7230.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/438-cc565c9a560990ff.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/main-app-f9d3b1dce997a003.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/810-2b8a13a0d8b81174.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/app/login/page-9bb521dfa134bbd4.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/polyfills-42372ed130431b0a.js",
+          "passed": true
+        },
+        {
+          "name": "anonymous GET denied: /launcher/api/overview",
+          "passed": true
+        },
+        {
+          "name": "anonymous GET denied: /launcher/api/manual-sql",
+          "passed": true
+        },
+        {
+          "name": "anonymous GET denied: /launcher/api/tasks/015e8a04-8f8f-43fa-a5bd-1bf0550f21d3",
+          "passed": true
+        },
+        {
+          "name": "HTTP probes preserve tasks",
+          "passed": true
+        }
+      ],
+      "ok": true,
+      "businessRequestsSent": 0,
+      "agentPid": 15728,
+      "processes": {
+        "account": "IZYUVP8T0UYQWEZ\\Administrator",
+        "agents": [
+          {
+            "id": 15728,
+            "parentId": 7256,
+            "path": "D:\\AdsLauncherServer\\agent\\AdsLauncher.LocalAgent.exe",
+            "createdMs": 1792163926750,
+            "kind": "agent"
+          }
+        ],
+        "agentChildren": [],
+        "web": [
+          {
+            "id": 7256,
+            "parentId": 19272,
+            "path": "D:\\AdsLauncherServer\\runtime\\node.exe",
+            "createdMs": 1792163924986,
+            "kind": "host"
+          },
+          {
+            "id": 18740,
+            "parentId": 7256,
+            "path": "D:\\AdsLauncherServer\\runtime\\node.exe",
+            "createdMs": 1792163925284,
+            "kind": "backend"
+          }
+        ],
+        "protected": [
+          {
+            "id": 16716,
+            "path": "C:\\Program Files\\dotnet\\dotnet.exe",
+            "createdMs": 1792129114947
+          },
+          {
+            "id": 4572,
+            "path": "C:\\nginx\\nginx.exe",
+            "createdMs": 1791549836646
+          },
+          {
+            "id": 16636,
+            "path": "C:\\nginx\\nginx.exe",
+            "createdMs": 1792147053052
+          }
+        ],
+        "agentConsoles": []
+      },
+      "capabilities": [
+        "git-publish-v1",
+        "publish-steps-v1",
+        "git-frontend-v1",
+        "backend-release-v1",
+        "manual-sql-v1",
+        "publish-release-v1",
+        "publish-cancel-v1"
+      ],
+      "finished": "2026-10-16T15:18:59.607Z"
+    },
+    {
+      "started": "2026-10-16T15:20:05.159Z",
+      "checks": [
+        {
+          "name": "compiled /launcher and cancel route",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/.selfhost-next-20261016142208498/BUILD_ID",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/.selfhost-next-20261016142208498/required-server-files.json",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/.selfhost-next-20261016142208498/routes-manifest.json",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/.selfhost-next-20261016142208498/server/app-paths-manifest.json",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/launcher-build.json",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/server.js",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: agent/AdsLauncher.LocalAgent.dll",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: agent/AdsLauncher.LocalAgent.exe",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/server.config.json",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/agent-state/connection.protected",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/configuration/services.json",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/configuration/sftp-profiles.json",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/git-vault.key",
+          "passed": true
+        },
+        {
+          "name": "preserved file: runtime/node.exe",
+          "passed": true
+        },
+        {
+          "name": "preserved file: scripts/standalone-host.mjs",
+          "passed": true
+        },
+        {
+          "name": "preserved file: scripts/server-executor.mjs",
+          "passed": true
+        },
+        {
+          "name": "preserved file: run-component.ps1",
+          "passed": true
+        },
+        {
+          "name": "preserved file: web-process.ps1",
+          "passed": true
+        },
+        {
+          "name": "preserved file: start-server.ps1",
+          "passed": true
+        },
+        {
+          "name": "Nginx configuration preserved",
+          "passed": true
+        },
+        {
+          "name": "same original tasks and migrations",
+          "passed": true
+        },
+        {
+          "name": "SQLite integrity and foreign keys",
+          "passed": true
+        },
+        {
+          "name": "original account and business processes",
+          "passed": true
+        },
+        {
+          "name": "one Launcher host, backend and Agent",
+          "passed": true
+        },
+        {
+          "name": "Agent has no child worker",
+          "passed": true
+        },
+        {
+          "name": "database and paused Agent idle",
+          "passed": true
+        },
+        {
+          "name": "original and cancel capabilities",
+          "passed": true
+        },
+        {
+          "name": "same Agent identity",
+          "passed": true
+        },
+        {
+          "name": "fresh heartbeat from this Agent",
+          "passed": true
+        },
+        {
+          "name": "Agent actually restarted",
+          "passed": true
+        },
+        {
+          "name": "new Web READY log",
+          "passed": true
+        },
+        {
+          "name": "HTTPS login",
+          "passed": true
+        },
+        {
+          "name": "actual JS/CSS asset references",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/css/52599d284d4abe2d.css",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/css/1f6fb23d8e8f3ccb.css",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/webpack-8eedafd39a7b8aea.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/b5614202-1b37f908eeae7230.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/438-cc565c9a560990ff.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/main-app-f9d3b1dce997a003.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/810-2b8a13a0d8b81174.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/app/login/page-9bb521dfa134bbd4.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/polyfills-42372ed130431b0a.js",
+          "passed": true
+        },
+        {
+          "name": "anonymous GET denied: /launcher/api/overview",
+          "passed": true
+        },
+        {
+          "name": "anonymous GET denied: /launcher/api/manual-sql",
+          "passed": true
+        },
+        {
+          "name": "anonymous GET denied: /launcher/api/tasks/015e8a04-8f8f-43fa-a5bd-1bf0550f21d3",
+          "passed": true
+        },
+        {
+          "name": "HTTP probes preserve tasks",
+          "passed": true
+        }
+      ],
+      "ok": true,
+      "businessRequestsSent": 0,
+      "agentPid": 19212,
+      "processes": {
+        "account": "IZYUVP8T0UYQWEZ\\Administrator",
+        "agents": [
+          {
+            "id": 19212,
+            "parentId": 4380,
+            "path": "D:\\AdsLauncherServer\\agent\\AdsLauncher.LocalAgent.exe",
+            "createdMs": 1792164001841,
+            "kind": "agent"
+          }
+        ],
+        "agentChildren": [],
+        "web": [
+          {
+            "id": 4380,
+            "parentId": 16000,
+            "path": "D:\\AdsLauncherServer\\runtime\\node.exe",
+            "createdMs": 1792163999645,
+            "kind": "host"
+          },
+          {
+            "id": 18652,
+            "parentId": 4380,
+            "path": "D:\\AdsLauncherServer\\runtime\\node.exe",
+            "createdMs": 1792164000001,
+            "kind": "backend"
+          }
+        ],
+        "protected": [
+          {
+            "id": 16716,
+            "path": "C:\\Program Files\\dotnet\\dotnet.exe",
+            "createdMs": 1792129114947
+          },
+          {
+            "id": 4572,
+            "path": "C:\\nginx\\nginx.exe",
+            "createdMs": 1791549836646
+          },
+          {
+            "id": 16636,
+            "path": "C:\\nginx\\nginx.exe",
+            "createdMs": 1792147053052
+          }
+        ],
+        "agentConsoles": []
+      },
+      "capabilities": [
+        "git-publish-v1",
+        "publish-steps-v1",
+        "git-frontend-v1",
+        "backend-release-v1",
+        "manual-sql-v1",
+        "publish-release-v1",
+        "publish-cancel-v1"
+      ],
+      "finished": "2026-10-16T15:20:13.397Z"
+    }
+  ],
+  "protectedFiles": [
+    "data/server.config.json",
+    "data/agent-state/connection.protected",
+    "data/configuration/services.json",
+    "data/configuration/sftp-profiles.json",
+    "data/git-vault.key",
+    "runtime/node.exe",
+    "scripts/standalone-host.mjs",
+    "scripts/server-executor.mjs",
+    "run-component.ps1",
+    "web-process.ps1",
+    "start-server.ps1"
+  ],
+  "recovery": [
+    {
+      "folder": "recovery",
+      "attempt": "attempt-53ceeee27c1e4cd69246c3c32d29e51c"
+    },
+    {
+      "folder": "recovery-v2",
+      "attempt": "attempt-be9bf72980d84dbb97cd8401a20dc87a",
+      "extraction-verified.json": {
+        "complete": true,
+        "files": 53953,
+        "reused": 45387,
+        "written": 8566,
+        "replaced": 0,
+        "archiveSha256": "aca66dd31f7912301fc0f72085c9cc1ce3528c045d4c7678f810d7f89494533f",
+        "workers": 8,
+        "bufferBytes": 65536,
+        "started": "2026-10-16T14:44:39.6800966Z",
+        "completed": "2026-10-16T14:58:42.1815643Z"
+      }
+    }
+  ],
+  "checks": {
+    "publish-flow": {
+      "sha256": "9b9b2da6754b661426e161c5a0c3660d8e7564e290fb7795c6323f2f7f358fc5",
+      "lines": [
+        "PASS: active cancellation is persisted before signalling execution",
+        "PASS: progress initialization preserves cancellation request",
+        "PASS: only confirmed stop produces cancelled terminal receipt",
+        "PASS: late completion cannot overwrite a terminal receipt",
+        "PASS: repeated cancellation is idempotent",
+        "PASS: late cancellation preserves natural failure",
+        "PASS: restart preserves unconfirmed cancellation and blocks duplicate publication",
+        "PASS: invalid cancellation identity is rejected",
+        "PASS: manual pending release removes incompatible unconfirmed cancellation from terminal update",
+        "PASS: cancelled extraction does not open an archive",
+        "PASS: cancelled extraction keeps source absent",
+        "PASS: package hash observes cancellation",
+        "PASS: directory traversal cancels even before finding a file",
+        "PASS: dependency cancellation is acknowledged after process-group shutdown",
+        "PASS: dependency cancellation stops the spawned child as well as its parent",
+        "PASS: normal short process still completes after cancellation support 0",
+        "PASS: normal short process still completes after cancellation support 1",
+        "PASS: normal short process still completes after cancellation support 2",
+        "PASS: frontend build propagates confirmed cancellation",
+        "PASS: cancelled frontend build restores previous output",
+        "PASS: confirmed cancelled process group does not leave an uncertain-build lock",
+        "PASS: real PowerShell worker completes cancellation fixture: ",
+        "PASS: remote cancellation before write returns failed/cancelled",
+        "PASS: remote cancellation preserves or restores original target bytes",
+        "PASS: remote worker releases its publish lock after cancellation",
+        "PASS: real PowerShell worker completes cancellation fixture: ",
+        "PASS: remote cancellation after write returns failed/cancelled",
+        "PASS: remote cancellation preserves or restores original target bytes",
+        "PASS: remote worker releases its publish lock after cancellation",
+        "PASS: real PowerShell worker completes cancellation fixture: ",
+        "PASS: wrong cancellation identity cannot stop another remote task",
+        "PASS: ordinary deployment still writes verified package contents",
+        "PASS: remote worker releases its publish lock after cancellation",
+        "PASS: queueing maintenance does not synchronously scan or move publication inputs",
+        "PASS: pending publication blocks its background archive",
+        "PASS: idle maintenance archives completed publication inputs recoverably",
+        "PASS: post-publish cleanup failure preserves success and records warning",
+        "PUBLISH-FLOW PASS: 37 checks; only isolated local fixtures used."
+      ]
+    },
+    "background-maintenance": {
+      "sha256": "e5d5fa0f10988f9bccaefa69bfd342827dc4168985949c3754faec0d9146419f",
+      "lines": [
+        "PASS: each malformed request has an independent failure receipt",
+        "PASS: broken originals and unfinished temporary requests are retained",
+        "PASS: valid work completes despite malformed requests ahead of it",
+        "PASS: successful enqueue leaves only the explicitly unfinished temporary file",
+        "PASS: durable cleanup request contains identities and revision without credentials or remote settings",
+        "PASS: pending job retains its cleanup request without invoking remote work",
+        "PASS: terminal job cleanup reads saved configuration and uses the exact release",
+        "PASS: cleanup does not rewrite the published job receipt",
+        "PASS: changed saved configuration blocks cleanup and records an independent failure",
+        "PASS: cleanup failure is isolated, redacted and does not block later archive work",
+        "PASS: failed cleanup leaves successful publish receipt unchanged",
+        "PASS: queueing does not wait for a running remote cleanup",
+        "PASS: repeated idle notifications cannot overlap maintenance workers",
+        "PASS: queued cleanups execute serially",
+        "PASS: one idle round completes all eligible leases before older archive work",
+        "PASS: shutdown wait is bounded while unresolved cleanup keeps its request",
+        "PASS: cancelled maintenance cannot record a late success after shutdown",
+        "PASS: a later idle worker resumes the retained cleanup request",
+        "PASS: transport failure after pause also retains the unresolved cleanup for retry",
+        "PASS: actual lease script refuses another release and preserves its lock",
+        "PASS: actual lease script archives only the matching release lock",
+        "BACKGROUND-MAINTENANCE PASS: 21 checks; fixtures retained at C:\\Users\\Administrator\\AppData\\Local\\Temp\\AdsLauncher-Maintenance-56480a6ffd474384ba651ec2aacf68e2"
+      ]
+    },
+    "actual-builds": {
+      "sha256": "a495fbda495142132611ffaec013196145a3b2a3a84b43876e8f7b41ee2080bf",
+      "lines": [
+        "PASS: real dotnet backend fixture builds and packages: ",
+        "PASS: real backend source and temporary output are archived after packaging",
+        "PASS: retained backend package runs after source archival: ",
+        "PASS: real Node frontend fixture builds and packages: ",
+        "PASS: real frontend source archived after build lock released",
+        "PASS: retained frontend package preserves generated page after source archival",
+        "PASS: real dotnet backend fixture builds and packages: ",
+        "PASS: real backend source and temporary output are archived after packaging",
+        "PASS: retained backend package runs after source archival: ",
+        "PASS: real Node frontend fixture builds and packages: ",
+        "PASS: real frontend source archived after build lock released",
+        "PASS: retained frontend package preserves generated page after source archival",
+        "BUILD-FLOW PASS: 12 checks; fixtures retained at C:\\Users\\Administrator\\AppData\\Local\\Temp\\AdsLauncher-ActualBuilds-eee350e949304bcf98594957a5f9220d"
+      ]
+    }
+  },
+  "preparation": {
+    "phase": "failed",
+    "time": "2026-10-16T14:40:23.680Z",
+    "error": "spawnSync powershell.exe ETIMEDOUT"
+  },
+  "agentDllSha256": "792f9c804cbad1e631e5b7612e1e335310656c1a1b59743a280bc236f2a6d865",
+  "finalDatabase": {
+    "jobCount": 144,
+    "jobIds": [
+      "015e8a04-8f8f-43fa-a5bd-1bf0550f21d3",
+      "0173b8f0-ea9f-4ead-81d9-c833b4cbc720",
+      "04325fa2-702e-45a0-bb0e-b8ad26f3ede4",
+      "0623ce23-e5cf-49cd-b3d9-99d5b2ab1610",
+      "08d08783-afe5-4919-ba58-5b8bee733d7e",
+      "0b658363-c989-4bed-a148-6e05de574bc2",
+      "0b7619d7-4911-46cd-aba8-7f9811ca4fe6",
+      "0d360116-f26e-40fe-93c9-a131fe150fd2",
+      "10c5e089-5f64-4efc-bcb8-aa66973331c6",
+      "1388a157-c46d-4f48-90f8-9a1e932fc8c4",
+      "16aa0517-70f3-4b81-b812-a7413fbffd69",
+      "193d924e-a0e6-48bd-9849-d31f94802238",
+      "1a884beb-07d0-4295-8df9-c1550c98a473",
+      "1d0d6cc9-1e5e-49c6-aee2-515132f28f67",
+      "1d442d24-c6ba-4d53-9197-208c416d3dff",
+      "1ed3519b-9e81-4fba-9b34-eb813a4980ea",
+      "1f6b8d4f-8756-49ad-a831-8c1315fe25db",
+      "209f65da-8d4e-434c-88ec-955db418eb4e",
+      "2738ba0d-b4a0-44de-ad21-0a70b5afbfe5",
+      "2d83b2ad-62d6-45a2-8904-418c255f3676",
+      "3283a3b5-830d-44bf-aca9-8c47d036cd13",
+      "332af257-0777-4d48-8229-2b15cfb80002",
+      "33fa7e22-6f18-4515-800a-5aa865c17567",
+      "37547085-2789-4e56-91cf-c4a36b41392b",
+      "38140149-22e1-4c20-8c28-8eb762837d6b",
+      "386903aa-2af5-4510-871f-2b05a6b9d4d7",
+      "399b1bd4-c60b-4fc7-ad09-8aa7b49c8011",
+      "3b036db2-5ed5-4d4c-b7c9-f42439254d0f",
+      "3cb4d05f-27d9-4615-9369-6725c8f349f7",
+      "3d2c6aa8-9126-4208-a530-5854417526ab",
+      "3dcbafc4-c8d8-4d6a-b3de-6d555e3686f8",
+      "3ddd30ff-0d48-4d13-aa1a-28b7dd4a2fb0",
+      "3ef417e9-81b4-47c6-8338-1eac9b51a6dd",
+      "40c8f7bb-58e5-4553-ba08-63d5b7b8aacf",
+      "41d0c9de-1185-4061-aa0d-63c2b8452573",
+      "43921308-dcb0-4c9d-9abd-2ca5c19e1f17",
+      "46b1f775-980e-4eaf-a3b5-5fd44982a8bb",
+      "4b545b1c-04a5-48cf-aef7-56046769a65a",
+      "4b995252-59eb-4904-9713-52b59e4be156",
+      "52327e52-4a44-4367-ac85-b7fb02806b39",
+      "5413b7ef-d96b-4d5b-ae6b-cd43773dbed2",
+      "55c0ba47-4829-4b59-927b-571740b99fc6",
+      "57af7801-499e-4340-929b-e37c15207fd2",
+      "5b174307-95b2-4a5e-95b9-ad3a62143469",
+      "61ab2f19-d11f-45ca-869f-91a3caed5087",
+      "61b1203e-c2f0-4a75-b239-bc81b7163a97",
+      "62f3509a-f6b1-4d42-b3fb-060988fb82ee",
+      "63766348-bc54-47ae-a421-713b87f09ce3",
+      "65b81093-768e-4c2e-9d0d-4ed674f984f8",
+      "6730d78c-59b9-4935-a05c-739147de0284",
+      "682999e0-d0a8-47ba-847a-ac25cbb0764b",
+      "68a00b0a-4c1a-4dd1-a378-95f833232bee",
+      "6ab6e55e-90b1-417a-9ad5-5ecdf2dd654e",
+      "6be91f31-deb6-4ba8-90fa-21750b78fa7d",
+      "6d6613a2-f379-4ee2-9cf2-8723532cb292",
+      "6efe6194-dc5b-4794-9ab0-eb0035b6827f",
+      "6f57395f-c774-4c81-9ca4-b4d7cdcbc4f6",
+      "70d6d856-a72b-4fb7-b4eb-16afbe0e8ca1",
+      "71985aa7-6c5a-4ecd-aa98-d076a3182392",
+      "729a01ae-6771-4092-8b9f-b24bc7dd17e8",
+      "7320e423-eaa1-4562-af60-fd5300a7d861",
+      "78dc03a9-8333-4ce9-8f9d-e8943c2f216c",
+      "7a629555-996a-4aef-a34a-f66cda1dffaf",
+      "7aca3b5c-3bb7-48b6-acf8-a106e9226640",
+      "801042bc-6c55-4900-bb7a-dcd542f3e552",
+      "826265f1-51d5-4daa-8b72-67f7d04d575f",
+      "85836fda-58b4-45da-b1ed-c71bc74d2a88",
+      "85e52d5c-d6a5-44a5-91c8-34f7f21899c4",
+      "88dd07a4-2d4b-4167-a5f3-ac52f909cde7",
+      "8b024eeb-45c0-402a-99f3-dbdeaa4b6e88",
+      "8c8936bf-761a-4d15-bc2b-a745dbe8b8b9",
+      "8d46bfb0-f064-4c33-8af0-11e9bfe7e2ca",
+      "8d47e904-90f4-4f70-8983-59c81d693a65",
+      "8d6adb22-f15d-4e7f-84e4-555ba3560338",
+      "8d9789c4-a049-4c51-aa7e-dfc74ec9dd36",
+      "8f637cf5-e03e-4d4c-91c2-59c193e66c43",
+      "8fe5456e-3b5f-4128-8aae-70be03e99fa8",
+      "9021785e-ef8d-4e59-b077-118bf04b34cd",
+      "908775a2-ae0f-4fdb-aee2-0e9163d90909",
+      "90dd2503-3bdf-4ac9-b245-8e9ed24431c6",
+      "9406c7b6-b7a6-4804-a12a-999d7be8e0a9",
+      "96b8e3ff-400d-4968-8452-614375a8551b",
+      "97ece8f9-1395-40a4-8c29-8460b230d851",
+      "99de5739-2c2e-4620-b16b-bfaef5dc9d32",
+      "9a61eaee-d374-46eb-90dc-19cdf6492f66",
+      "9aa9aee5-7efd-4bee-a15e-281c2708efa9",
+      "9dbe1e9d-be7b-424b-9ea6-c3f0c54b31fc",
+      "a419663c-e3bc-4a27-b89d-84e03309f695",
+      "a4bea1fa-7337-49e4-85fd-4b06f3459d71",
+      "a5f310b8-8d06-4320-98d2-8aacfffd4e86",
+      "a644edc6-c41e-482d-b5db-d3a44b1461e1",
+      "a6f99311-9402-4cb9-acec-6a095022c43c",
+      "a8e1bd45-3d69-4231-b9e7-996a64ac1ba0",
+      "a9c7d6fb-78b6-477c-8b68-3b01c1602f1c",
+      "ac0d733d-b6c3-43ca-84d8-c469b2635148",
+      "ad67c8bc-b788-4166-830d-cb447668ca1b",
+      "adf03317-bebf-4e17-b63b-02e0d4292758",
+      "b373d62f-1b6f-4251-b46a-910f75812743",
+      "b5ef7721-ffb9-4b1e-af89-39029fe67840",
+      "b7f6c965-fd9b-4d3e-8b56-971198b6a399",
+      "b86bd3b6-c5ad-4aca-b08a-209a31160548",
+      "b97e513a-71d0-4f7f-9a18-235379fba43d",
+      "ba1d4288-0538-499f-bf10-ca440bcb374d",
+      "babc5729-7f32-4bb8-b0ee-eaec8308785d",
+      "bc8d7f7d-16ec-4cc7-9718-597d653287c7",
+      "c546ebab-7bb7-4c66-a535-99a8f5557905",
+      "c715a127-e49c-41d2-9d3b-b679d9a67a6d",
+      "c882ad47-cef4-48f1-9be8-6b98cf69ca3c",
+      "c94efbf4-07bb-4dd6-84fa-3346fef9fc66",
+      "c9648792-6a64-4011-a9e3-12d1768dc6fb",
+      "caaa3508-78fe-42bd-bd42-d9309dea0473",
+      "cf362f03-d5f4-4c0c-bfed-c4b46eb3dd24",
+      "d1880abf-5c69-43b4-8a0d-db6aa778c562",
+      "d20f2236-f81f-4f8b-af34-dd67aeb46ed9",
+      "d3b4f10a-64a2-49f1-924d-db41ac93f664",
+      "d49ee95a-ea08-4e60-ba58-c4aed30debbd",
+      "d4c319da-3059-4d30-90f0-14113310bd0a",
+      "d6e065a3-055a-4a32-bc40-a57ed36bf28d",
+      "d90d0b8d-2aef-405c-b80b-6f099aedb2b7",
+      "d978423b-b1da-4ef8-9ce0-d26f80226034",
+      "d9c2afcd-6b66-46e1-89c1-e2aa383197aa",
+      "dba33b73-d302-42da-ae21-bef66eeb212e",
+      "dff59c9f-cf10-4055-a305-b71678820261",
+      "e1e07ed0-c1fe-4153-80b6-df01ee98f3bf",
+      "e62cd3f7-52b8-4a9b-8d1d-f3fd33392fa3",
+      "e6e7ca9a-de17-4586-bb03-50f19e4e0fe3",
+      "e74983a7-fe79-4cf7-aa9b-f982a37a3c3e",
+      "e97eb48e-ed16-4507-9ffc-8f7660ea5af8",
+      "ec37dbec-bd97-4b94-9d90-b23fd3593700",
+      "ed2602f7-fbc5-4883-aa58-da705ee64dd7",
+      "ee11de1c-67b2-4d1d-8deb-57a1855e77e2",
+      "ef24419b-c0a3-4688-abd3-2f5da5af93f9",
+      "ef2a4335-0375-4cf8-8510-0228abe6e610",
+      "f4968559-77c8-4102-92f3-ae1556b10c3a",
+      "f6d0ef8f-3924-4f1f-86e6-03004fe5f53b",
+      "f753f575-1969-4a4e-95ad-7c82fdb1e0ca",
+      "f7b8cf51-4971-49cf-93c1-cde8d5a671c5",
+      "fafaa9ad-8942-47ee-9bb6-b00382d9f265",
+      "fc077287-97c6-42b7-bb2d-bf4e636e0e11",
+      "fc1c1fe5-0123-43eb-bbfa-8314569e33c8",
+      "fd406b43-7308-4c96-a464-744d63a98ad8",
+      "fd8f3c15-d8e3-4b8b-8fa3-de0679316e5c",
+      "ff3fce42-b52a-4013-87a2-0055130a9685",
+      "ffc3adc6-af3d-4682-8fcd-8e1df7fdbba3"
+    ],
+    "jobHash": "5f35aa0aee13e67892e398f7abdd13e782502599013df4b6d9c9073544c4e0a0",
+    "active": [],
+    "agent": {
+      "active_agent_id": "server-8464465b109e4ecca11cffbc2b70aa68",
+      "last_seen_at": "2026-10-16T15:20:53.714Z",
+      "write_blocked_reason": "",
+      "capabilities": "[\"git-publish-v1\",\"publish-steps-v1\",\"git-frontend-v1\",\"backend-release-v1\",\"manual-sql-v1\",\"publish-release-v1\",\"publish-cancel-v1\"]"
+    },
+    "migrations": [
+      {
+        "name": "0000_fluffy_captain_midlands.sql",
+        "checksum": "6694d756386ca36a4b608680dd10c3d1c20842ba6618bccd2fa0fac8115ea1ec"
+      },
+      {
+        "name": "0001_perfect_guardian.sql",
+        "checksum": "59cb77b89c0fe8352c521fa79530807202d89943905ab0205700d44d277b6687"
+      },
+      {
+        "name": "0002_brave_quasar.sql",
+        "checksum": "cc6a773eab5c741d794a1bdd4e9cefea27ee6882a13e072c2833d042791b047b"
+      },
+      {
+        "name": "0003_dazzling_la_nuit.sql",
+        "checksum": "f0a211d035655f1ead0e73d7cf330fb0e21213da7fa20fa3dd8fbe2fc86f4e06"
+      },
+      {
+        "name": "0004_wise_tarantula.sql",
+        "checksum": "7829c22be503f238c1870afaf6f911a34ec59f4a1b3a006440add950433a3d44"
+      },
+      {
+        "name": "0005_service_management.sql",
+        "checksum": "55325a48ad654e1a27fe7a902db7c61dbdf86f49c62d295505c38e3929862878"
+      },
+      {
+        "name": "0006_git_integration.sql",
+        "checksum": "46e0dc5141a5acfcbf366d9916c2e81d70c9a3c043a320ee31a94397f9abe1f1"
+      },
+      {
+        "name": "0007_backend_release.sql",
+        "checksum": "adfb4b131632ba8ba774b90df7a6e4df43e7000a0887fd3e4456052549e05cb4"
+      },
+      {
+        "name": "0008_manual_sql.sql",
+        "checksum": "e3d0bfcfa50dd3ee84f4538900f6265a23bcccc93c86e6aeaf1550a09236aeaa"
+      }
+    ],
+    "integrity": true,
+    "foreignKeys": 0
+  },
+  "finished": "2026-10-16T15:20:55.047Z"
+}
