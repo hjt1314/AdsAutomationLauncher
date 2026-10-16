@@ -115,7 +115,18 @@ function Write-AtomicJson([string]$path,$value) {
         $revision = [guid]::NewGuid().ToString('N')
         $pending = $path+'.pending-'+$revision
         Write-NewJson $pending $value
-        if ([IO.File]::Exists($path)) { [IO.File]::Replace($pending,$path,$path+'.backup-'+$revision) }
+        if ([IO.File]::Exists($path)) {
+            for ($attempt=0; ; $attempt++) {
+                try { [IO.File]::Replace($pending,$path,$path+'.backup-'+$revision); break }
+                catch {
+                    $failure=$_.Exception
+                    while ($null -ne $failure.InnerException) { $failure=$failure.InnerException }
+                    # SFTP 进度读取可能短暂占用状态文件；仅重试同一替换，不重写文件或重跑 SQL。
+                    if ($attempt -ge 19 -or $failure -isnot [IO.IOException] -or ($failure.HResult -band 65535) -notin @(32,33)) { throw }
+                    Start-Sleep -Milliseconds 100
+                }
+            }
+        }
         else { [IO.File]::Move($pending,$path) }
     } catch { Fail 'StateUnavailable' }
 }
@@ -142,7 +153,7 @@ function Request-Fingerprint {
 function New-State([string]$state,[string]$code='') {
     if (!$code) { $code=$state }
     return [pscustomobject][ordered]@{
-        State=$state; Success=($state -in @('Ready','Succeeded','Acknowledged')); Pending=($state -eq 'Pending')
+        State=$state; Success=($state -in @('Ready','Succeeded')); Pending=($state -in @('Running','Pending'))
         ErrorCode=$code; Message=$script:messages[$code]
         RequestId=[string](Get-Value $script:request 'RequestId' '')
         RemoteRunDirectory=[string](Get-Value $script:request 'ExecutionDirectory' '')
@@ -155,13 +166,27 @@ function New-State([string]$state,[string]$code='') {
 function Set-RecordState([string]$state,[string]$code='') {
     if (!$code) { $code=$state }
     $script:record.State=$state
-    $script:record.Success=($state -in @('Ready','Succeeded','Acknowledged'))
-    $script:record.Pending=($state -eq 'Pending')
+    $script:record.Success=($state -in @('Ready','Succeeded'))
+    $script:record.Pending=($state -in @('Running','Pending'))
     $script:record.ErrorCode=$code
     $script:record.Message=$script:messages[$code]
     $script:record.UpdatedUtc=[DateTime]::UtcNow.ToString('o')
 }
+function Normalize-RecordFlags($value) {
+    if ($null -eq $value) { return }
+    if ($value -is [Collections.IDictionary]) {
+        $state=[string]$value['State']
+        $value['Success']=($state -in @('Ready','Succeeded'))
+        $value['Pending']=($state -in @('Running','Pending'))
+    } else {
+        $state=[string](Get-Value $value 'State' '')
+        Add-Member -InputObject $value -MemberType NoteProperty -Name Success -Value ($state -in @('Ready','Succeeded')) -Force
+        Add-Member -InputObject $value -MemberType NoteProperty -Name Pending -Value ($state -in @('Running','Pending')) -Force
+    }
+}
 function Save-Record {
+    # 两条执行入口共用落盘函数，先归一标志，避免状态已成功而旧布尔值仍表示失败。
+    Normalize-RecordFlags $script:record
     $script:record.UpdatedUtc=[DateTime]::UtcNow.ToString('o')
     Write-AtomicJson (Join-Path $script:request.ExecutionDirectory 'status.json') $script:record
 }
@@ -282,6 +307,10 @@ namespace AdsLauncherSql {
             return output.ToString();
         }
         public static string Quote(string value) {
+            bool needsQuotes=value.Length==0;
+            foreach(char c in value) if(char.IsWhiteSpace(c)||c=='"') { needsQuotes=true; break; }
+            // sqlcmd 会自行解析开关；只有空参数或含空白、引号的值才需要 Windows 引用。
+            if(!needsQuotes) return value;
             StringBuilder output=new StringBuilder("\""); int slashes=0;
             foreach(char c in value) {
                 if(c=='\\') { slashes++; continue; }
@@ -327,8 +356,9 @@ function Test-SqlEnvironment($context) {
     $script:failureCode='SqlCmdUnavailable'
     $help=[AdsLauncherSql.SafeProcess]::Run($context.SqlCmd,[string[]]@('-?'),$null,[IO.Path]::GetDirectoryName($context.SqlCmd),20,$true,$null)
     if ($help.TimedOut -or $help.ExitCode -ne 0) { Fail 'SqlCmdUnavailable' }
-    $version=[regex]::Match($help.Output,'(?im)\bVersion\s+(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?')
-    if ($help.Output -notmatch 'Microsoft\s*\(R\)\s*SQL Server Command Line Tool' -or !$version.Success -or [int]$version.Groups[1].Value -lt 15) { Fail 'SqlCmdUnsupported' }
+    # 本地化或 GBK 解码可能改变说明文字；版本必须紧随 ASCII 产品标识，不能误取版权或参数中的数字。
+    $version=[regex]::Match($help.Output,'(?im)^[ \t]*Microsoft[ \t]*\(R\)[ \t]*SQL[ \t]+Server\b[^\r\n]*\r?\n[^\r\n]*?[ \t]+(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?[ \t]+NT[ \t]*\r?$')
+    if (!$version.Success -or [int]$version.Groups[1].Value -lt 15) { Fail 'SqlCmdUnsupported' }
     $modernEncryption=$help.Output -match '-N\s*\[\s*s\s*\|\s*m\s*\|\s*o\s*\]'
     $arguments=New-Object 'System.Collections.Generic.List[string]'
     foreach ($value in @('-S',$context.Connection.DataSource,'-d',$context.Connection.InitialCatalog,'-b','-x','-r','1','-f','i:65001,o:65001','-l',[string]$context.Connection.ConnectTimeout)) { $arguments.Add($value) }
@@ -514,6 +544,7 @@ try {
     if ($null -ne $script:configurationGate) { $script:configurationGate.Dispose() }
 }
 if ($null -eq $script:record) { $script:record=New-State 'Pending' 'Unexpected' }
+Normalize-RecordFlags $script:record
 # 原始 sqlcmd 输出始终在服务器进程中排空并丢弃；只返回固定脱敏文案和逐文件状态。
 ConvertTo-Json -InputObject $script:record -Depth 12 -Compress
 

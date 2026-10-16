@@ -54,9 +54,11 @@ if([IO.Directory]::Exists($stage)){
         get
         {
             const string marker = "\ntry {\n    $RequestPath=Full-Path";
-            var boundary = RemoteSqlExecutionScript.Content.IndexOf(marker, StringComparison.Ordinal);
+            // Git 的 Windows 检出可能使用 CRLF；脚本边界不应依赖源码文件行尾。
+            var sql = RemoteSqlExecutionScript.Content.Replace("\r\n", "\n", StringComparison.Ordinal);
+            var boundary = sql.IndexOf(marker, StringComparison.Ordinal);
             if (boundary < 0) throw new InvalidOperationException("SQL helper boundary missing");
-            return RemoteSqlExecutionScript.Content[..boundary] + Upgrade;
+            return sql[..boundary] + Upgrade;
         }
     }
 
@@ -207,7 +209,8 @@ try {
     }
 } catch {
     if ($null -ne $transaction) { try { $transaction.Rollback() } catch { $commitUncertain=$true }; $transaction.Dispose() }
-    $state=$(if($Mode -eq 'Query' -or $commitUncertain){'Pending'}else{'Failed'})
+    # 状态记账失败时数据库动作可能已经提交，只能查询原请求，不能当作可重试失败。
+    $state=$(if($Mode -eq 'Query' -or $commitUncertain -or $_.Exception.Message -eq 'StateUnavailable'){'Pending'}else{'Failed'})
     $message=$(if($state -eq 'Pending'){'数据库结果待核查，未重新执行 SQL。'}else{'数据库预检、备份或升级未通过，后续服务未发布。请技术核查服务器。'})
     if ($claimed -and $null -ne $script:record) { $script:record.State=$state; $script:record.Message=$message; $script:record.Pending=($state -eq 'Pending'); $script:record.Success=$false }
     else { $script:record=[ordered]@{ RequestId=$(if($script:request){$script:request.RequestId}else{''}); State=$state; Message=$message; Pending=($state -eq 'Pending'); Success=$false } }
@@ -216,8 +219,7 @@ try {
     if ($null -ne $script:db) { $script:db.Dispose() }
     if ($null -ne $gate) { $gate.Dispose() }
 }
-$script:record.Success=($script:record.State -in @('Ready','Succeeded'))
-$script:record.Pending=($script:record.State -in @('Running','Pending'))
+Normalize-RecordFlags $script:record
 ConvertTo-Json -InputObject $script:record -Depth 10 -Compress
 """;
 }

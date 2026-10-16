@@ -1,0 +1,177 @@
+{
+  "completedAt": "2026-10-17T00:20:01+08:00",
+  "server": "47.242.21.57",
+  "installation": "D:\\AdsLauncherServer",
+  "updatedComponent": "Agent only",
+  "package": {
+    "package": "C:\\Users\\EDY\\.codex\\work-output\\launcher-sql-fix-20261016-a5d8196f\\AdsLauncher-SqlExecutionFix-20261017-R2.zip",
+    "bytes": 53339746,
+    "sha256": "fb6f29cfdc48d6c7324a9e7c3a17fbf8e442d69c40f250ce0fd1fb19fa86feb3",
+    "entries": 334,
+    "agentFiles": 275,
+    "changedAgentFiles": [
+      "AdsLauncher.LocalAgent.dll",
+      "AdsLauncher.LocalAgent.pdb"
+    ],
+    "dllSha256": "8f2b31093d7b5a93829fa4d2dfa601f2473a3112452ed13e74bc29efc7534550",
+    "crcAndAllEntryHashesVerified": true
+  },
+  "requestId": "7fec45959f8c499886a15dd654b4b211",
+  "nativeSqlStatus": {
+    "State": "Succeeded",
+    "ErrorCode": "Succeeded",
+    "Message": "本次 SQL 文件全部执行完成。",
+    "RequestId": "7fec45959f8c499886a15dd654b4b211",
+    "RemoteRunDirectory": "C:\\Web\\.LauncherSqlFix-20261016-a5d8196f-r2.ads-sql-execution\\7fec45959f8c499886a15dd654b4b211",
+    "ConfigurationHash": "52C8152092F1606B84A60B494C0B452D8D2FA33642F81E8F7442022678D7186A",
+    "ConfigurationStateDirectory": "D:\\AdsLauncherServer\\data\\.sql-runner-state-337ADBB6F31BD2B1",
+    "RequestFingerprint": "874050B3C4EC09BBE03AE2D8D276B0CC4C674A88C883131168EF537CC5103C9B",
+    "WorkerPid": 7776,
+    "WorkerCreatedUtcTicks": 639277638423372000,
+    "SqlCmdPid": 16916,
+    "SqlCmdCreatedUtcTicks": 639277638484804600,
+    "LaunchIdentityIncomplete": false,
+    "UpdatedUtc": "2026-10-16T16:10:48.9354423Z",
+    "Files": [
+      {
+        "RelativePath": "readonly-final-verify.sql",
+        "State": "Succeeded",
+        "Message": "执行完成。",
+        "ExitCode": 0
+      }
+    ],
+    "Success": true,
+    "Pending": false
+  },
+  "database": {
+    "verifiedAtUtc": "2026-10-16T16:11:45.9511848Z",
+    "database": "EDY_DEV",
+    "table": [
+      {
+        "SchemaName": "dbo",
+        "TableName": "LauncherSqlSelfCheck_20261016_A5D8196F",
+        "CreatedAtServerLocal": "2026-10-16T23:13:00.227"
+      }
+    ],
+    "columns": [
+      {
+        "ColumnCount": 4
+      }
+    ],
+    "rowCount": [
+      {
+        "RowCount": 0
+      }
+    ],
+    "migration": [
+      {
+        "MigrationId": "launcher_sql_selfcheck_20261016_a5d8196f",
+        "Sha256": "2DFD8A3667A322392F29BE1741F225D130F4A830C8E19C5FC3A7EEC4A9AD4749",
+        "ReleaseId": "8f02ba1a-e548-4d5b-9015-168eb40512ce",
+        "AppliedUtc": "2026-10-16T15:13:00.2716267Z"
+      }
+    ],
+    "originalBackup": {
+      "path": "D:\\SqlBack\\LauncherSelfCheck-20261016-a5d8196f\\backend-4375e77f21a94423abc9c1cff9d4cbc4.bak",
+      "bytes": 12841372160,
+      "newBackupExecuted": false
+    },
+    "passed": true
+  },
+  "agent": {
+    "id": 17960,
+    "parentId": 14692,
+    "name": "AdsLauncher.LocalAgent.exe",
+    "path": "D:\\AdsLauncherServer\\agent\\AdsLauncher.LocalAgent.exe",
+    "createdMs": 1792166997819
+  },
+  "jobCount": 144,
+  "jobHash": "5f35aa0aee13e67892e398f7abdd13e782502599013df4b6d9c9073544c4e0a0",
+  "resumed": true,
+  "control": {
+    "accepting": true,
+    "activeJob": "",
+    "pending": false,
+    "storageFailed": false,
+    "configurationRevision": "76d26aaec1f62c1623cb70cc22d73f2020842b49096425e7bc3ed8ae59fb2af8"
+  },
+  "preservedProcesses": [
+    {
+      "id": 4380,
+      "parentId": 16000,
+      "path": "D:\\AdsLauncherServer\\runtime\\node.exe",
+      "createdMs": 1792163999645,
+      "kind": "host"
+    },
+    {
+      "id": 18652,
+      "parentId": 4380,
+      "path": "D:\\AdsLauncherServer\\runtime\\node.exe",
+      "createdMs": 1792164000001,
+      "kind": "backend"
+    },
+    {
+      "id": 16716,
+      "parentId": 14584,
+      "name": "dotnet.exe",
+      "path": "C:\\Program Files\\dotnet\\dotnet.exe",
+      "createdMs": 1792129114947
+    },
+    {
+      "id": 4572,
+      "parentId": 3232,
+      "name": "nginx.exe",
+      "path": "C:\\nginx\\nginx.exe",
+      "createdMs": 1791549836646
+    },
+    {
+      "id": 16636,
+      "parentId": 4572,
+      "name": "nginx.exe",
+      "path": "C:\\nginx\\nginx.exe",
+      "createdMs": 1792147053052
+    }
+  ],
+  "checks": [
+    {
+      "name": "Actual SQL upload and execution with consistent persisted state",
+      "passed": true
+    },
+    {
+      "name": "Installed DLL SQL process/state tests: 85",
+      "passed": true
+    },
+    {
+      "name": "Actual SSH/SFTP upload cancellation, remote cancellation and following full publish",
+      "passed": true
+    },
+    {
+      "name": "Installed background maintenance: 21",
+      "passed": true
+    },
+    {
+      "name": "Independent read-only database verification",
+      "passed": true
+    },
+    {
+      "name": "TLS login, compiled CSS/JS and API authentication",
+      "passed": true
+    }
+  ],
+  "fullServerSelfTestsPassed": false,
+  "knownUnpassedChecks": [
+    {
+      "name": "Full 769 and local cancellation CLI on server",
+      "reason": "Existing frontend/cancellation PowerShell reader-failure fixtures use a 2-second startup budget and timed out before output; failures retained. Same final package passed 769/37/21 locally. Actual installed SQL 85 and real SSH/SFTP cancellation checks passed."
+    }
+  ],
+  "notExecuted": [
+    "Authenticated Web manual-SQL click flow",
+    "Operating system restart",
+    "Database restore drill",
+    "Repeated database backup or DDL/DML"
+  ],
+  "backup": "D:\\.AdsLauncherSqlFix-20261016-a5d8196f-r2\\backup",
+  "originalProgramBackup": "D:\\.AdsLauncherSqlFix-20261016-a5d8196f\\backup\\agent",
+  "remoteCancelFixture": "C:\\Web\\.LauncherSqlFixCancel-509c4be3719947fba63aee7525f472ad"
+}

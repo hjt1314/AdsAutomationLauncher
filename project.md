@@ -598,3 +598,17 @@
 - 仓库追溯：Issue #53，PR #55 https://github.com/hjt1314/AdsAutomationLauncher/pull/55，分支fix/publish-flow-cancel，功能提交36c23972111ff3f2f451a642e6f3cc24ccb6b8c9。本轮仓库增加现场回执与本追加记录，完整文件清单/补丁在deliveries/publish-flow-20261016，原主目录未提交改动保持不动。
 - 验收边界：真实SSH/SFTP隔离目录上传取消、远程执行取消、取消后完整重发三阶段通过。未触发真实业务发布或SQL，未验证操作系统重启、真实大项目峰值负载及生产登录后人为点击；对应按钮与API在独立真实浏览器/SQLite中验收通过。通用全工作区tsc既有Sites类型问题仍在，自托管范围类型检查与最终构建通过。
 - 安装收尾：8个本轮临时安装/验收任务已逐一禁用并核对XML，当前正式启动任务保留。任务日志、旧程序和临时文件全部保留，没有永久删除。
+
+
+### 2026-10-17T00:20:01+08:00 SQL上传执行修复及57 Agent定点更新完成
+- 用户授权：确认两执行脚本、SqlExecutionProcessSelfTest.cs、SelfTest.cs注册及project.md范围，验证后仅更新57 Agent；另一任务实际安装验收完成后才开始。本轮未替换Web/runtime/scripts，未改配置、凭据或依赖，只读SQL且未重做建表/整库备份。
+- 基线与文件：已安装发布取消版792f9c804cbad1e631e5b7612e1e335310656c1a1b59743a280bc236f2a6d865，Git 5f328b35302017d0059e96e638d4ae13514fc4ad。修改Services/RemoteSqlExecutionScript.cs、RemoteDatabaseUpgradeScript.cs，Agent新增local-agent/SqlExecutionProcessSelfTest.cs并在SelfTest.cs注册；两测试文件与哈希/格式清单在deliveries/sql-execution-20261016。取消/维护源码与基线字节一致；保留已部署CRLF边界归一。产品Diff +44/-11。
+- 修复及影响：简单sqlcmd开关不加多余引号，值按Windows规则转义；中文/GBK产品版本识别保留低版/Go拒绝和加密规则；状态落盘/输出统一Success/Pending。同一次原子替换仅对IOException32/33有界重试20次、间隔100ms，不重发SQL，其他错误仍停止；ADO提交后状态保存不明确保持Pending。影响SQL执行器与状态持久化，无业务SQL/结构变更。
+- 现场追溯：第一轮只读2899d4148b6742f6bef753d4619d8775文件exit0而落盘StateUnavailable，仅核实结束后Acknowledge，未伪造成功或重放。真实服务器隔离fixture证明SFTP保持读取句柄时File.Replace返回32、释放后同一pending替换成功；原请求吞掉底层异常，机制复现不等同该请求原异常码的直接记录。诊断超时、外围记录文件名冲突和第一轮失败证据保留。
+- 最终包：AdsLauncher-SqlExecutionFix-20261017-R2.zip，53339746字节，SHA256 fb6f29cfdc48d6c7324a9e7c3a17fbf8e442d69c40f250ce0fd1fb19fa86feb3；334项ZIP CRC及逐项流SHA通过，275个Agent文件仅DLL/PDB改变。最终DLL 8f2b31093d7b5a93829fa4d2dfa601f2473a3112452ed13e74bc29efc7534550。目标D盘AdsLauncherServer的agent按drain/正常stop/同卷保留旧目录更新；Administrator及原state-dir的--server-check通过。PID17960，accepting=true、activeJob为空、pending=false、storageFailed=false，7能力含publish-cancel-v1。
+- 数据和恢复：原Agent在D盘.AdsLauncherSqlFix-20261016-a5d8196f/backup/agent，第二轮程序与217份关键数据、一致性SQLite在同名-r2/backup；原data不替换，不是整份data全量备份。144条任务完整行SHA 5f35aa0aee13e67892e398f7abdd13e782502599013df4b6d9c9073544c4e0a0不变；9项迁移、完整性/外键和配置哈希通过。Web4380/18652、业务API16716及nginx4572/16636的路径/创建时间不变。回退先暂停空闲、保存当前data、正常stop，仅恢复程序并沿用最新状态/收据；全部原件可恢复保留。
+- 真实SQL：新请求7fec45959f8c499886a15dd654b4b211的服务器原status为Succeeded/Success=true/Pending=false，readonly-final-verify.sql退出0；上传runner/request/输入SQL SHA与最终DLL和本地文件一致。独立查询EDY_DEV确认dbo.LauncherSqlSelfCheck_20261016_A5D8196F四列零行及迁移launcher_sql_selfcheck_20261016_a5d8196f，SHA 2DFD8A3667A322392F29BE1741F225D130F4A830C8E19C5FC3A7EEC4A9AD4749。原4375e77f21a94423abc9c1cff9d4cbc4建表于2026-10-16T15:13:00Z成功，D盘SqlBack/LauncherSelfCheck-20261016-a5d8196f的backend-4375e77f21a94423abc9c1cff9d4cbc4.bak仍12841372160字节；原COPY_ONLY/CHECKSUM和VERIFYONLY通过，本轮只读元数据，未重新备份或恢复。
+- 验收情况：最终包本地769/取消37/维护21通过；服务器已安装DLL的SQL定向85、维护21、实际SSH/SFTP上传取消/远端取消/随后全量发布三阶段通过，隔离目录C:\Web\.LauncherSqlFixCancel-509c4be3719947fba63aee7525f472ad。TLS登录200、实际CSS/JS200、匿名API401通过。服务器全量769及取消CLI在既有2秒PowerShell读取异常夹具超时，未得到预期异常，明确未通过；未修改范围外代码或隐藏失败。登录后Web手动SQL点击（manual-sql注册未新增）、OS重启、真实业务发布及数据库恢复演练未执行。
+- 追溯：Issue #54，fix/sql-execution-compatibility，基于PR #55最终源码；主目录已有未提交内容保留，仅追加日志。本地证据C:\Users\EDY\.codex\work-output\launcher-sql-fix-20261016-a5d8196f，核心SQL自检成功记录.json、native-sql-receipt.json、server-verification-final.json、deployment-r2/collect-final-receipt.cjs.result.txt。后续自动检查已PAUSED，不再自动执行SQL/备份/部署。包内source为打包时快照，本追加记录在包外，不改变已验收程序。
+
+- 安装收尾补充：本任务10个临时安装/诊断/验收计划任务已禁用，当前启动任务 AdsLauncher.SqlFix.AdsLauncherSqlFix-20261016-a5d8196f-r2.agent 保留Running且无触发器；原Web启动任务不变。对应helper-tasks-finished.json保存实际回执。

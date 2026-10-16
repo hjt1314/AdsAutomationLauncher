@@ -1,0 +1,13 @@
+{
+  "package": "C:\\Users\\EDY\\.codex\\work-output\\launcher-sql-fix-20261016-a5d8196f\\AdsLauncher-SqlExecutionFix-20261017-R2.zip",
+  "bytes": 53339746,
+  "sha256": "fb6f29cfdc48d6c7324a9e7c3a17fbf8e442d69c40f250ce0fd1fb19fa86feb3",
+  "entries": 334,
+  "agentFiles": 275,
+  "changedAgentFiles": [
+    "AdsLauncher.LocalAgent.dll",
+    "AdsLauncher.LocalAgent.pdb"
+  ],
+  "dllSha256": "8f2b31093d7b5a93829fa4d2dfa601f2473a3112452ed13e74bc29efc7534550",
+  "crcAndAllEntryHashesVerified": true
+}

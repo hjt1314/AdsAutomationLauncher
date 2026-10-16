@@ -1,0 +1,22 @@
+{
+  "shared-launcher/Services/RemoteSqlExecutionScript.cs": {
+    "bom": false,
+    "newline": "CRLF",
+    "mixed": false
+  },
+  "shared-launcher/Services/RemoteDatabaseUpgradeScript.cs": {
+    "bom": false,
+    "newline": "CRLF",
+    "mixed": false
+  },
+  "web/local-agent/SelfTest.cs": {
+    "bom": false,
+    "newline": "CRLF",
+    "mixed": true
+  },
+  "web/local-agent/SqlExecutionProcessSelfTest.cs": {
+    "bom": false,
+    "newline": "LF",
+    "mixed": false
+  }
+}

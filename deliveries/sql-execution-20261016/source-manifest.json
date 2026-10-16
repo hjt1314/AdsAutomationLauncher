@@ -1,0 +1,34 @@
+[
+  {
+    "path": "shared-launcher/Services/RemoteSqlExecutionScript.cs",
+    "repositoryPath": "Services/RemoteSqlExecutionScript.cs",
+    "sha256": "951a27a778e6d9c7a6eebfe4d073a48e3d58b0b9ba13f21871f2e69509510298",
+    "beforeSha256": "ab1eda0e1b5351d70e50e490172230412d95aedba9e83e241842a3093ddb55dc",
+    "changed": true,
+    "added": false
+  },
+  {
+    "path": "shared-launcher/Services/RemoteDatabaseUpgradeScript.cs",
+    "repositoryPath": "Services/RemoteDatabaseUpgradeScript.cs",
+    "sha256": "2f9cfd3e5dad29cabd78aa76057cb344f9f4bbb046c008a0fd66982d2933aca5",
+    "beforeSha256": "675b8eb71fe80934b427177147a83a4029035be63910d113e1672f82b92197b8",
+    "changed": true,
+    "added": false
+  },
+  {
+    "path": "web/local-agent/SelfTest.cs",
+    "repositoryPath": "deliveries/sql-execution-20261016/source/web/local-agent/SelfTest.cs",
+    "sha256": "00a1a3138f6b211a8c7b24eecd60566030dc2165407405c8de260303abb50f64",
+    "beforeSha256": "26a5d00d7ac2b2d575fb65fae20652e29261023fc3c92f99590541a59be0d771",
+    "changed": true,
+    "added": false
+  },
+  {
+    "path": "web/local-agent/SqlExecutionProcessSelfTest.cs",
+    "repositoryPath": "deliveries/sql-execution-20261016/source/web/local-agent/SqlExecutionProcessSelfTest.cs",
+    "sha256": "73726c670b7c1cf5c471541e4966c2e2872591600ee178c368df08a73c6f0042",
+    "beforeSha256": null,
+    "changed": true,
+    "added": true
+  }
+]
