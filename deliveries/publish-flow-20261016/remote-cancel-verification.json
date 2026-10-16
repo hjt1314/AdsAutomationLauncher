@@ -1,0 +1,71 @@
+{
+  "RunId": "d43062d07766429d9bd8c9c9c18ad1ab",
+  "Dll": "C:\\Users\\EDY\\.codex\\work-output\\launcher-publish-flow-20261016-221839-90a89e\\agent-release\\AdsLauncher.LocalAgent.dll",
+  "DllSha256": "792F9C804CBAD1E631E5B7612E1E335310656C1A1B59743A280BC236F2A6D865",
+  "RemoteRoot": "C:\\Web\\.LauncherPublishFlowFixture-d43062d07766429d9bd8c9c9c18ad1ab",
+  "PayloadMiB": 16,
+  "Success": true,
+  "Error": "",
+  "LocalFiles": [
+    {
+      "Name": "index.html",
+      "Bytes": 88,
+      "Sha256": "9088207F18E566546BCA387CA530B6AF4CBFD8A28D9EBE247ED9EBE30464071C"
+    },
+    {
+      "Name": "payload.bin",
+      "Bytes": 16777216,
+      "Sha256": "9F5280322E289A7065CAD7EEA9AAFB616B677F6AC37A7578599114DD51960254"
+    }
+  ],
+  "Phases": [
+    {
+      "Name": "upload-cancel",
+      "TargetDirectory": "C:\\Web\\.LauncherPublishFlowFixture-d43062d07766429d9bd8c9c9c18ad1ab\\upload-cancel",
+      "Success": false,
+      "Pending": false,
+      "Cancelled": true,
+      "CancelRequested": true,
+      "Prepared": false,
+      "RemoteStarted": false,
+      "StatusFileExists": false,
+      "RemoteRunDirectory": "C:\\Web\\.LauncherPublishFlowFixture-d43062d07766429d9bd8c9c9c18ad1ab\\.upload-cancel.ads-publish\\20261016-222733-91d3cbefc616",
+      "Message": "\u53D1\u5E03\u4EFB\u52A1\u5DF2\u7EC8\u6B62\uFF1B\u5C1A\u672A\u53D1\u9001\u670D\u52A1\u5668\u6267\u884C\u8BF7\u6C42\uFF0C\u6784\u5EFA\u5B50\u8FDB\u7A0B\u5DF2\u7ED3\u675F\uFF0C\u73B0\u6709\u6587\u4EF6\u4E0E\u65E5\u5FD7\u4FDD\u7559\u3002",
+      "WorkerState": "",
+      "WorkerPid": 0,
+      "Verified": true
+    },
+    {
+      "Name": "remote-cancel",
+      "TargetDirectory": "C:\\Web\\.LauncherPublishFlowFixture-d43062d07766429d9bd8c9c9c18ad1ab\\remote-cancel",
+      "Success": false,
+      "Pending": false,
+      "Cancelled": true,
+      "CancelRequested": true,
+      "Prepared": true,
+      "RemoteStarted": true,
+      "StatusFileExists": true,
+      "RemoteRunDirectory": "C:\\Web\\.LauncherPublishFlowFixture-d43062d07766429d9bd8c9c9c18ad1ab\\.remote-cancel.ads-publish\\20261016-222743-3ebf6e58b2da",
+      "Message": "\u53D1\u5E03\u5931\u8D25\uFF1A\u7528\u6237\u5DF2\u8BF7\u6C42\u7EC8\u6B62\u672C\u6B21\u53D1\u5E03\u3002\uFF1B\u672A\u4FEE\u6539\u76EE\u6807\u6587\u4EF6\u3002 \u8BB0\u5F55\u76EE\u5F55\uFF1AC:\\Web\\.LauncherPublishFlowFixture-d43062d07766429d9bd8c9c9c18ad1ab\\.remote-cancel.ads-publish\\20261016-222743-3ebf6e58b2da",
+      "WorkerState": "Failed",
+      "WorkerPid": 14088,
+      "Verified": true
+    },
+    {
+      "Name": "normal-publish",
+      "TargetDirectory": "C:\\Web\\.LauncherPublishFlowFixture-d43062d07766429d9bd8c9c9c18ad1ab\\remote-cancel",
+      "Success": true,
+      "Pending": false,
+      "Cancelled": false,
+      "CancelRequested": false,
+      "Prepared": true,
+      "RemoteStarted": true,
+      "StatusFileExists": true,
+      "RemoteRunDirectory": "C:\\Web\\.LauncherPublishFlowFixture-d43062d07766429d9bd8c9c9c18ad1ab\\.remote-cancel.ads-publish\\20261016-222802-be468ccf2ff3",
+      "Message": "\u53D1\u5E03\u5B8C\u6210\u3002\u65E7\u6587\u4EF6\u5907\u4EFD\u3001\u53D1\u5E03\u5305\u548C\u6267\u884C\u8BB0\u5F55\u4FDD\u7559\u5728\uFF1AC:\\Web\\.LauncherPublishFlowFixture-d43062d07766429d9bd8c9c9c18ad1ab\\.remote-cancel.ads-publish\\20261016-222802-be468ccf2ff3",
+      "WorkerState": "Succeeded",
+      "WorkerPid": 16536,
+      "Verified": true
+    }
+  ]
+}

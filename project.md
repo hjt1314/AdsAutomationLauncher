@@ -573,3 +573,28 @@
 - 首次尝试及修正：第一次服务器12项功能已经通过，但旧验收宿主在自身退出前把其conhost.exe算作残留，触发保护回退。保留原失败、旧程序和全部回执；第二次只修正外围验收时机，不改产品DLL。仅对该特定终检异常，要求两轮各6项、最终DLL哈希匹配，并在宿主真正退出后逐一按PID和创建时间检查全部19个观察子进程。最终19项均已退出，宿主不存在，补充回执通过；没有将其它异常或真实残留当成功。
 - 进程边界：Web Host PID10156、Web后端PID15048、业务API PID16716、Nginx PID4572的路径与创建时间前后完全一致。没有重试用户真实发布、执行真实业务SQL或修改原任务状态；本轮验证仅使用隔离小项目，不代表真实大项目的峰值内存验收；系统重启未验证。
 - 追溯：本地deployment/completion-proof.json已取回服务器最终回执，服务器证据位于D:\.AdsLauncherNoMemoryGate-20261016-01a144aa-v3，包含prepared/status/completion、原始失败和supplemental-validation。前两次准备/回退目录和本轮文件均保留，无永久删除。关联Issue #51、PR #52；本次仓库Diff仅追加部署记录，产品源码与已验收包未再次修改。
+
+### 2026-10-16T22:33:42+08:00 发布主流程解除归档阻塞并增加主动终止
+- 用户授权：明确要求本版暂不做增量比对、更新到57，并确认新增取消范围和按计划更新。取消按钮针对发布任务，不用于停止正常业务服务；本次授权不自动终止此前真实发布。原任务41d0c9de-1185-4061-aa0d-63c2b8452573已于22:01自然成功，没有人为改写其状态。
+- 依据：原前端构建21:43打包完成，同步源码归档遍历约4.1万个依赖文件后才开始SFTP/SSH，22:01完成发布。新流程打包后直接上传，仍全量下载固定最新SHA、完整构建和发布，不增加版本文件增量比较。
+- 源码边界：沿用实际NoMemoryGate Agent及匹配Web源码。工作树fix/publish-flow-cancel基于781a81af；Issue #53。桌面仓库RemotePublishManager含未部署自动清理变更，本次没有用它覆盖线上匹配源。23个产品/测试文件的清单、前后SHA256和完整补丁位于deliveries/publish-flow-20261016，最终ZIP包含完整source。原主目录已有project.md修改保持不动。
+- 修改：Web新增取消路由与发布/历史操作入口；独立心跳控制返回取消请求，排队取消原子结束、执行中先持久化意图。Agent按任务传递取消令牌，Windows JobObject确认整个构建进程组退出；远端按独立批次key合作终止并恢复，确认退出才写failed/cancelled，不明确继续pending。自然完成与取消竞争保持原终态；取消待确认后手动解除的同步兼容已补验。
+- 发布后维护：归档及后端租约清理进入持久化串行空闲队列，仅处理已终态任务；租约优先、校验原配置revision及releaseId。半写请求隔离不拖住后续队列，停机最多等待维护5秒，未确认结果保留请求；不改原发布结果。所有构建包、日志、备份及失败夹具可恢复保留，无永久清理。
+- 验收：Release编译0错误0警告；原离线684项；最终ZIP提取Agent发布流程37项；最终后台维护21项；两轮真实.NET/Node构建/打包/归档/产物12项。Web真实取消路由SQLite112、原解除120、SQLite129、Chrome取消21/旧重试24、最终/launcher包HTTP62项。类型/ESLint和实际Web构建通过。
+- 实际网络：使用最终DLL 792f9c804cbad1e631e5b7612e1e335310656c1a1b59743a280bc236f2a6d865，在57全新C:/Web/.LauncherPublishFlowFixture-d43062d07766429d9bd8c9c9c18ad1ab测试SFTP上传中取消、SSH执行中取消及取消后完整发布；三阶段通过，产物SHA256一致。未触碰业务目标、未新增真实业务发布任务或SQL。
+- 包：AdsLauncher-PublishFlow-Cancel-20261016.zip，339165608字节，SHA256 aca66dd31f7912301fc0f72085c9cc1ce3528c045d4c7678f810d7f89494533f；53951文件，52887个Web/Agent负载文件，全部ZIP解压流哈希和CRC通过。源码补丁+1868/-143行；新增仅验收与可复现交付文档。配置、依赖和数据库迁移未变。
+- 当前状态：服务器包已上传并在D:/.AdsLauncherPublishFlow-20261016-90a89e暂存展开；尚未在本条记录时完成切换。部署脚本要求数据库和Agent双重空闲、正常stop、关键状态/SQLite备份与旧Web/Agent同卷保留，再验证原账户与两轮同SQLite启动。最终现场结果另行追加。实际业务大负载和操作系统重启未验收。
+
+### 2026-10-16T23:21:14+08:00 57服务器发布流程与主动终止版本更新完成
+- 用户授权与范围：沿用本轮确认，更新47.242.21.57的D:\AdsLauncherServer\web及agent。原Administrator、/launcher、nginx 127.0.0.1:18080、SQLite及Agent状态目录保持一致。未自动终止旧真实发布，原41d0c9de-1185-4061-aa0d-63c2b8452573已自然成功。
+- 最终交付：339165608字节完整包，SHA256 aca66dd31f7912301fc0f72085c9cc1ce3528c045d4c7678f810d7f89494533f；已安装Agent DLL SHA256 792f9c804cbad1e631e5b7612e1e335310656c1a1b59743a280bc236f2a6d865。实际程序与最终包一致，新增publish-cancel-v1，共7项能力。
+- 安装过程：首轮系统解压600秒超时，尚未停机或切换；保留partial后采用8路有界续装。逐文件强制刷盘版偏慢，核验未有update-status/backup且距离展开完成仍超过1000文件后，仅停止精确安装助手PID6300，再用正常流关闭及全量内容校验版本续装。53953项全部通过后，PowerShell 5.1按CP936读取无BOM脚本使中文注释吞掉后续Node命令，入口返回空退出码；程序尚未被替换，改为纯ASCII独立入口启动冻结安装器，没有重做解压。原文件、两版尝试及失败证据保留，无永久删除。后续完整校验全部52887个Web/Agent文件，再进行正常停止、备份及同卷目录切换；没有在业务发布中启用增量比较。
+- 备份与恢复：D:\.AdsLauncherPublishFlow-20261016-90a89e\backup保留完整旧web/agent和207份关键状态文件、配置及SQLite一致性副本。原data未替换；git-sources、build-workspace-archive、packages、tools、update-backups/update-stage保持原地，不宣称整份data全量备份。回退须先空闲/暂停，保存当前状态，只恢复旧程序并沿用当前数据，不能覆盖任务收据。
+- 安装预检修正：全部52887个文件SHA通过后，旧检查将Agent14452的系统控制台子进程18880误作活动发布任务，停止在切换前。实际核对其为C:\Windows\system32\conhost.exe且创建于Agent后195毫秒；V4仅将名称、系统路径、直接父Agent及启动时间窗同时匹配的控制台分开记录，其余所有子进程仍阻止切换。复用刚完成的完整SHA回执，重新核对全文件集合/长度及核心SHA，并重哈希原校验开始后改动的文件；原失败日志原样移入install-v3，无再次展开或修改产品代码。
+- 服务器实际验收：最终安装Agent发布流程37项、后台维护21项、两轮.NET/Node构建/打包/归档12项通过。相同SQLite的两轮实际启动检查分别47、47项通过，包含原账户、最终程序哈希、编译的/launcher取消路由、READY、TLS登录与真实JS/CSS、匿名API拒绝、心跳及7项能力。最终accepting=true、activeJob为空、pending=false、storageFailed=false。
+- 历史终态预检修正：V4将8条历史expired记录误列为活动任务，未进入暂停/切换。源码确认expired仅由排队任务超过接收期限产生，属于未执行终态；V5只修正外围检查，将succeeded/failed/expired视为终态，queued/running/pending及NULL/未知状态继续阻断，9项实际SQLite状态检查通过。原144条任务一行未改，原失败回执保留在install-v4；最终产品包未改动。ZIP共53953项，其中53951项内容文件及2项元数据，澄清前条内容文件计数。
+- SQLite备份修正与恢复验证：V5在校验备份数据库时生成了备份侧launcher.sqlite-shm，随后误与源库临时共享内存做字节比较，触发失败，尚未切换程序。自动恢复旧程序及接单成功；再次实查144条任务完整行哈希不变、原核心哈希匹配、业务API/Nginx原PID与创建时间不变。V6仅在外围备份清单中排除精确根目录SQLite临时WAL/SHM文件，仍保留这些文件和主库完整性/外键/行哈希验证；实际WAL夹具验收后重试。V5失败备份、原计划、before/status/events保留于install-v5，V6计划覆盖当前恢复入口，各新启动入口采用独立前缀。
+- 数据与进程：144条原任务完整行SHA256=5f35aa0aee13e67892e398f7abdd13e782502599013df4b6d9c9073544c4e0a0，原迁移及SQLite完整性/外键检查通过，未写入业务任务。原业务API PID16716、Nginx主PID4572及worker PID16636的路径与创建时间不变。最终Launcher进程信息见server-verification.json；当前入口任务AdsLauncher.PublishFlow.AdsLauncherPublishFlow-20261016-90a89e.v6-web-round-2，原Launcher入口、临时恢复入口及第一轮验证入口已禁用，未新增开机触发器。
+- 仓库追溯：Issue #53，PR #55 https://github.com/hjt1314/AdsAutomationLauncher/pull/55，分支fix/publish-flow-cancel，功能提交36c23972111ff3f2f451a642e6f3cc24ccb6b8c9。本轮仓库增加现场回执与本追加记录，完整文件清单/补丁在deliveries/publish-flow-20261016，原主目录未提交改动保持不动。
+- 验收边界：真实SSH/SFTP隔离目录上传取消、远程执行取消、取消后完整重发三阶段通过。未触发真实业务发布或SQL，未验证操作系统重启、真实大项目峰值负载及生产登录后人为点击；对应按钮与API在独立真实浏览器/SQLite中验收通过。通用全工作区tsc既有Sites类型问题仍在，自托管范围类型检查与最终构建通过。
+- 安装收尾：8个本轮临时安装/验收任务已逐一禁用并核对XML，当前正式启动任务保留。任务日志、旧程序和临时文件全部保留，没有永久删除。

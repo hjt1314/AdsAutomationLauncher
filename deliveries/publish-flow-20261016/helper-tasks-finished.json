@@ -1,0 +1,39 @@
+{
+  "at": "2026-10-16T15:21:12.205Z",
+  "helpers": [
+    {
+      "name": "AdsLauncher.PublishFlowPrepare.20261016.90a89e",
+      "disabled": true
+    },
+    {
+      "name": "AdsLauncher.PublishFlowRecovery.20261016.90a89e",
+      "disabled": true
+    },
+    {
+      "name": "AdsLauncher.PublishFlowRecoveryV2.20261016.90a89e",
+      "disabled": true
+    },
+    {
+      "name": "AdsLauncher.PublishFlowInstall.20261016.90a89e",
+      "disabled": true
+    },
+    {
+      "name": "AdsLauncher.PublishFlowInstallV4.20261016.90a89e",
+      "disabled": true
+    },
+    {
+      "name": "AdsLauncher.PublishFlowInstallV5.20261016.90a89e",
+      "disabled": true
+    },
+    {
+      "name": "AdsLauncher.PublishFlowInstallV6.20261016.90a89e",
+      "disabled": true
+    },
+    {
+      "name": "AdsLauncher.FinalReceipt.2026-10-16T15-20-39-033Z-5ff85f4e",
+      "disabled": true
+    }
+  ],
+  "currentTask": "AdsLauncher.PublishFlow.AdsLauncherPublishFlow-20261016-90a89e.v6-web-round-2",
+  "programsOrDataRemoved": false
+}
