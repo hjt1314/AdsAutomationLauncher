@@ -507,3 +507,16 @@
 
 - GitHub 交付补充（2026-10-15 18:08:32 +08:00）：共享模块功能提交 5d942de099831013e9709405062b070216da853c 已推送 origin/feature/backend-one-click-release；草稿 PR #29 https://github.com/hjt1314/AdsAutomationLauncher/pull/29，关联 Issue #28，基线 feature/publish-startup-retry，依赖 #27，未合并。PR 包含三个共享 C# 文件和追加项目记录；独立 Web/Agent 无 remote，源码随 V2 更新包交付。原有未提交内容保留。
 - 最终补验：Windows PowerShell 5.1 实际驱动配模拟 ADO.NET 复跑 10 项通过，另加 1 项确认无迁移仍备份并 VERIFYONLY、不创建迁移历史、不执行增量。夹具 AdsBackendSqlDriver-9534a59558cc4358bbcf3db35763093c；没有真实数据库连接。此补充只追加项目记录，已验证程序和 V2 ZIP 未改。实际服务器安装、SQL 配置和发布/恢复演练仍待核实后执行。
+
+
+### 2026-10-16T17:52:02+08:00 普通发布主动解除待确认及现场单任务恢复
+- 用户授权：已列明 Web、Agent、测试及项目记录范围，用户回复“确认”；随后明确优先结束 ec37dbec-bd97-4b94-9d90-b23fd3593700，让其他人继续发布。本轮不加入15分钟自动失败，不自动重发业务发布。
+- 功能文件：app/dashboard.tsx; app/git-panel.tsx; lib/agent-store.ts; app/api/agent/sync/route.ts; app/api/tasks/[id]/release/route.ts; local-agent/AgentRunner.cs; local-agent/JobJournal.cs; local-agent/PublishRecoverySelfTest.cs; local-agent/SelfTest.cs; local-agent/GitSourceSelfTest.cs; tests/publish-recovery.mjs; tests/publish-recovery-ui.mjs。界面支持普通 publish/git-publish 的解除按钮、必填原因和二次确认；独立 release-pending 审计任务在 Agent 保存原任务失败收据后回传，Web 校验同 Agent、服务、目标及原因，保留原日志和步骤。旧 Agent、离线、其他任务及重复请求受保护；迟到成功回执可恢复界面。
+- 持久化与兼容：新能力 publish-release-v1；无数据库结构或配置/依赖修改。Agent 原收据采用追加 releaseJobId 标记，跨重启补齐解除审计；其他 SQL/后端批次的既有恢复规则不变。
+- 验证：最终自包含 win-x64 Agent 自检550项通过、编译0警告0错误；真实路由/独立SQLite120项通过；Chrome交互32项通过，1366桌面与390手机截图已检查。最终 /launcher Web构建 .selfhost-next-20261016094924230 编译与TypeScript通过，源码hash与打包输入一致。独立复核发现并修复了失败后迟到成功回执的弹窗同步问题。
+- 现场恢复：47.242.21.57 原 C:\WebDev\AdsLauncherServer，目标任务日志显示远程Worker PID10324已退出且status.json缺失，既有API进程创建于本次任务之前。用户明确指定结束后，备份SQLite及完整原收据，只将目标任务标为人工失败并追加sequence8；原Agent15288由原Administrator账户重载为16940。09:51:27Z只读核验：Web/Agent均failed，pending=0、write_blocked_reason为空，原收据前缀、日志、输出完整。原Web三进程及业务API16716的PID/创建时间未变。
+- 恢复备份：C:\WebDev\AdsLauncherServer\data\manual-recovery-ec37dbec-01a1440c 内 launcher-before-node.sqlite、receipt-before-node.json、job-before-node.json、verified-final.json。前两次PowerShell恢复助手未完成预检查，未改状态；保留失败证据。最终恢复使用原账号追加收据与定点SQL更新。现场CPU采样100%，新Agent继承BelowNormal，调回Normal后出现真实心跳；不据此认定原发布失败的根因。未关闭业务程序，未修改服务配置/密钥/SQL业务库。
+- 边界：本地已有桌面Launcher占用原保护，所以未把隔离AgentRunner直接连接真实环境验收；真实服务器仅旧版本任务恢复，新的主动解除功能尚未安装。更新包的Web和Agent需配套更新后验收；不改变正式部署路径。
+- 追溯：Issue #37 https://github.com/hjt1314/AdsAutomationLauncher/issues/37；工作副本独立 feature/publish-manual-release，起始共享仓库 f4c3c33，独立Web无远程仓库，保留原未提交工作。原D盘共享源是较旧SQL签名，构建采用既有V6 sandbox-localhost/shared-launcher匹配源，不为编译修改兼容逻辑。所有旧包、夹具、备份均保留。
+
+- 并行开发保护：交付前发现原独立Web的AgentRunner等文件正在加入另一任务的产物保留逻辑；本任务源码继续保存在独立工作副本，不覆盖原目录的并行修改。更新包仅基于本轮已验证快照，后续合并需保留该并行差异；本轮未部署新包。
