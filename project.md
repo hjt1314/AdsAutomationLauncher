@@ -563,3 +563,13 @@
 - 交付与恢复：仅提供 Agent、匹配源码、验证记录、许可证与使用说明，无自动安装或清理脚本。将来目标为 57 的 D:\AdsLauncherServer\agent，沿用原账户与data/配置/SQLite/密钥/状态。更新前应等待队列空闲、暂停接单并保留完整备份；回退只恢复程序，保留当前数据及任务收据。Web/runtime/scripts无需变动。
 - 验收边界与当前状态：本地实现和最终包验收完成；尚未在57服务器安装、验证低物理内存下的业务构建或执行真实发布/SQL，线上仍是旧门槛。全部本轮验证产物及原件保留在上述 remove-memory-gate 目录及相关日志目录，没有永久删除。
 - GitHub交付：功能提交 ac4927d1ff293efe7cb1e23eff8a71853eb95758 已推送 fix/remove-build-memory-gate，草稿 PR #52 https://github.com/hjt1314/AdsAutomationLauncher/pull/52，基线 feature/launcher-memory-budget，关联 Issue #51；远端分支与 PR 头已核对一致。未合并、未更新服务器。
+
+### 2026-10-16 21:29:22 +08:00 57 服务器取消内存门槛 Agent 更新完成
+- 用户明确授权“直接更新上去”，执行目标为47.242.21.57的D:\AdsLauncherServer\agent。沿用原Administrator和D:\AdsLauncherServer\data\agent-state；Web/runtime/scripts、业务API及Nginx未替换或重启，运行配置、依赖和数据库结构未变。
+- 交付与实际变更：沿用上述最终ZIP（SHA256 a121e311eec536e96d03344098a0ecbfbf24c49f876a6305b4351b1375e58bbb），仅DLL和PDB字节变化；275个Agent文件完整匹配新清单后可恢复切换整个agent目录。最终DLL SHA256=06800af4ab63e771fef4eac06d48285d2a7b45cf48e0dccee03ec466f7ea43a3，进程PID14452，创建时间2026-10-16T13:27:50.8084578Z。
+- 停机与恢复边界：先确认无queued/running/pending任务，通过控制管道drain和stop正常退出旧Agent，不强杀业务进程；新Agent通过原账户--server-check，以独立触发器为空的NoMemoryGateAgentV3计划任务运行原run-component.ps1 -Component agent。验收前保持暂停，验收后resume并将本次启动脚本改为默认接单。四个已完成/旧尝试临时任务已禁用，没有添加系统重启触发器。
+- 备份：D:\.AdsLauncherNoMemoryGate-20261016-01a144aa-v3\backup，保留完整旧agent目录、SQLite一致性快照、配置、凭据/密钥、Agent收据/状态及日志共200份关键数据文件和哈希清单；SQLite integrity_check及143条任务完整行哈希通过。git-sources、build-workspace-archive、tools、update-backups及update-stage保持原地不动，未纳入本次关键状态副本，不宣称整份data全量备份。回退只能恢复程序并沿用当前data/状态，不能覆盖任务收据。
+- 实际服务器验收：在可用物理内存2395.10MiB（约2.34GiB，低于原4095MiB门槛）时，使用最终已安装DLL完成两轮.NET/Node小项目构建、打包、可恢复归档及产物使用，共12项通过。143条任务完整行SHA256=de1c14db906930ddbc46e06c93d09504f9656804f1a6ed5bf10b76c2ee47c749，保持不变。新心跳、原Agent ID、六项能力、无写入阻断、accepting=true、pending=false及空活动队列核验通过；登录页HTTP200。
+- 首次尝试及修正：第一次服务器12项功能已经通过，但旧验收宿主在自身退出前把其conhost.exe算作残留，触发保护回退。保留原失败、旧程序和全部回执；第二次只修正外围验收时机，不改产品DLL。仅对该特定终检异常，要求两轮各6项、最终DLL哈希匹配，并在宿主真正退出后逐一按PID和创建时间检查全部19个观察子进程。最终19项均已退出，宿主不存在，补充回执通过；没有将其它异常或真实残留当成功。
+- 进程边界：Web Host PID10156、Web后端PID15048、业务API PID16716、Nginx PID4572的路径与创建时间前后完全一致。没有重试用户真实发布、执行真实业务SQL或修改原任务状态；本轮验证仅使用隔离小项目，不代表真实大项目的峰值内存验收；系统重启未验证。
+- 追溯：本地deployment/completion-proof.json已取回服务器最终回执，服务器证据位于D:\.AdsLauncherNoMemoryGate-20261016-01a144aa-v3，包含prepared/status/completion、原始失败和supplemental-validation。前两次准备/回退目录和本轮文件均保留，无永久删除。关联Issue #51、PR #52；本次仓库Diff仅追加部署记录，产品源码与已验收包未再次修改。
