@@ -1,0 +1,67 @@
+{
+  "verifiedAtUtc": "2026-10-16T16:11:40.479Z",
+  "requestId": "7fec45959f8c499886a15dd654b4b211",
+  "statusPath": "C:\\Web\\.LauncherSqlFix-20261016-a5d8196f-r2.ads-sql-execution\\7fec45959f8c499886a15dd654b4b211\\status.json",
+  "status": {
+    "State": "Succeeded",
+    "ErrorCode": "Succeeded",
+    "Message": "本次 SQL 文件全部执行完成。",
+    "RequestId": "7fec45959f8c499886a15dd654b4b211",
+    "RemoteRunDirectory": "C:\\Web\\.LauncherSqlFix-20261016-a5d8196f-r2.ads-sql-execution\\7fec45959f8c499886a15dd654b4b211",
+    "ConfigurationHash": "52C8152092F1606B84A60B494C0B452D8D2FA33642F81E8F7442022678D7186A",
+    "ConfigurationStateDirectory": "D:\\AdsLauncherServer\\data\\.sql-runner-state-337ADBB6F31BD2B1",
+    "RequestFingerprint": "874050B3C4EC09BBE03AE2D8D276B0CC4C674A88C883131168EF537CC5103C9B",
+    "WorkerPid": 7776,
+    "WorkerCreatedUtcTicks": 639277638423372000,
+    "SqlCmdPid": 16916,
+    "SqlCmdCreatedUtcTicks": 639277638484804600,
+    "LaunchIdentityIncomplete": false,
+    "UpdatedUtc": "2026-10-16T16:10:48.9354423Z",
+    "Files": [
+      {
+        "RelativePath": "readonly-final-verify.sql",
+        "State": "Succeeded",
+        "Message": "执行完成。",
+        "ExitCode": 0
+      }
+    ],
+    "Success": true,
+    "Pending": false
+  },
+  "helpers": [
+    {
+      "directory": "C:\\Web\\.LauncherSqlFix-20261016-a5d8196f-r2.ads-sql-execution\\helpers\\6140d6d9973642088849bc830a87810c",
+      "runnerSha256": "14e26271f726e5a1398a2d16df26780b5ccb818ec49c52c3915a0c825c2dcaff",
+      "requestSha256": "5060411398a0c0b188d2988fb3a9358cb0989844cfa93ecc05d4bb53303f9db3",
+      "requestId": "7fec45959f8c499886a15dd654b4b211",
+      "sqlSha256": "7F5AB8D103AFB25A3DE1DFC6FED91B9205BDBC13BC3D68467F81AFABD0AB2C4C"
+    }
+  ],
+  "inputs": [
+    {
+      "path": "C:\\Web\\.LauncherSqlFix-20261016-a5d8196f-r2.ads-sql-execution\\7fec45959f8c499886a15dd654b4b211\\inputs\\000000.sql",
+      "sha256": "7f5ab8d103afb25a3de1dfc6fed91b9205bdbc13bc3d68467f81afabd0ab2c4c",
+      "bytes": 523
+    }
+  ],
+  "installedAgentDllSha256": "8f2b31093d7b5a93829fa4d2dfa601f2473a3112452ed13e74bc29efc7534550",
+  "checks": [
+    {
+      "name": "Persisted Succeeded and consistent flags",
+      "passed": true
+    },
+    {
+      "name": "Uploaded runner and request match final module",
+      "passed": true
+    },
+    {
+      "name": "Executed SQL input hash matches read-only local file",
+      "passed": true
+    },
+    {
+      "name": "Installed Agent DLL matches tested module",
+      "passed": true
+    }
+  ],
+  "passed": true
+}
