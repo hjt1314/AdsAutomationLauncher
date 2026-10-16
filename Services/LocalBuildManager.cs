@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using AdsAutomationLauncher.Models;
@@ -14,7 +15,13 @@ public class BuildResult
     public string PackagePath { get; set; } = "";
     /// <summary>本次后端构建独占的临时根；前端构建不另建临时根。</summary>
     public string TemporaryBuildRoot { get; set; } = "";
+    /// <summary>最近最多 64 KiB 的 UTF-8 日志内容；完整日志在 LogPath，避免构建输出长期占用内存。</summary>
     public List<string> Log { get; } = new();
+    /// <summary>独立于源码和构建临时目录保存的本次完整日志文件。</summary>
+    public string LogPath { get; internal set; } = "";
+    internal StreamWriter? LogWriter { get; set; }
+    internal string? LogWriteError { get; set; }
+    internal int LogBytes { get; set; }
     public int Copied { get; set; }
     public int Skipped { get; set; }
     public int Failed { get; set; }
@@ -27,6 +34,10 @@ public static class LocalBuildManager
     // 未确认子进程结束时保留源码锁至启动器退出，避免后续任务更换仍在写入的前端产物。
     private static readonly Dictionary<string, FileStream> UncertainFrontendBuilds = new(StringComparer.OrdinalIgnoreCase);
     private const string UncertainBuildMessage = "此源码目录的前端构建尚未确认结束；请确认构建进程已停止后重新打开启动器，再执行操作。";
+    private const int LogTailBytes = 64 * 1024;
+    private static readonly int LogNewLineBytes = Encoding.UTF8.GetByteCount(Environment.NewLine);
+    private const int OutputChunkCharacters = 4096;
+    private static readonly TimeSpan BuildStageTimeout = TimeSpan.FromSeconds(19 * 60 + 30);
 
     /// <summary>是否与本进程中尚未确认结束的前端构建源码目录相同或存在父子重叠。</summary>
     internal static bool HasUncertainBuild(string sourceDirectory)
@@ -126,9 +137,12 @@ public static class LocalBuildManager
         ServiceConfig? svc, bool remote, Action<string>? log)
     {
         var result = new BuildResult();
+        var buildClock = Stopwatch.StartNew();
         try
         {
+            OpenBuildLog(result);
             var projectFile = ResolveProject(sourceDir, projectPath);
+            WaitForBuildMemory(result, log);
             var buildRoot = Path.Combine(Path.GetTempPath(), "AdsLauncherBuild", Guid.NewGuid().ToString("N"));
             result.TemporaryBuildRoot = Path.GetFullPath(buildRoot);
             var publishDir = Path.Combine(buildRoot, "publish");
@@ -138,9 +152,10 @@ public static class LocalBuildManager
             WriteLog(result, log, "本次独立构建目录：" + artifactsDir);
             var start = new ProcessStartInfo { FileName = "dotnet", WorkingDirectory = Path.GetDirectoryName(projectFile)! };
             // 连同项目引用的 bin/obj 一起隔离，避免多个发布任务争用同一源码的中间产物。
-            foreach (var argument in new[] { "publish", projectFile, "-c", "Release", "-o", publishDir, "--artifacts-path", artifactsDir, "--nologo" })
+            foreach (var argument in new[] { "publish", projectFile, "-c", "Release", "-o", publishDir, "--artifacts-path", artifactsDir,
+                "--nologo", "-m:1", "--disable-build-servers", "/nr:false", "/p:UseSharedCompilation=false" })
                 start.ArgumentList.Add(argument);
-            if (!RunBuild(start, result, log))
+            if (!RunBuild(start, result, log, BuildStageTimeout - buildClock.Elapsed))
                 throw new InvalidOperationException("dotnet publish 失败，未上传文件，请查看构建日志。");
             PackOutput(publishDir, zipPath, svc, remote, result, log);
         }
@@ -149,6 +164,7 @@ public static class LocalBuildManager
         {
             if (!string.IsNullOrEmpty(result.OutputDir))
                 WriteLog(result, log, "本次后端构建产物保留在：" + result.OutputDir);
+            CloseBuildLog(result, log);
         }
         return result;
     }
@@ -156,16 +172,20 @@ public static class LocalBuildManager
     private static BuildResult BuildFrontendPackage(ServiceConfig svc, string zipPath, Action<string> log)
     {
         var result = new BuildResult();
+        var buildClock = Stopwatch.StartNew();
         string? output = null, previous = null, recoveryRoot = null;
         var prepared = false;
         FileStream? buildLock = null;
         try
         {
+            OpenBuildLog(result);
             var source = Path.GetFullPath(svc.LocalSourceDir);
             if (!Directory.Exists(source)) throw new InvalidOperationException("前端源码目录不存在：" + source);
             if (HasUncertainBuild(source)) throw new InvalidOperationException(UncertainBuildMessage);
             output = GetFrontendOutput(source, svc.Publish.FrontendOutputDirectory);
             var command = ResolveFrontendCommand(source, svc.Publish.FrontendBuildCommand);
+            // 内存不足时尚未创建源码锁、移动旧产物或启动构建进程。
+            WaitForBuildMemory(result, log);
             result.OutputDir = output;
             var lockPath = Path.Combine(source, ".ads-launcher-build.lock");
             AssertNoReparse(lockPath);
@@ -190,7 +210,7 @@ public static class LocalBuildManager
                 Arguments = "/d /s /c \"" + command + "\"",
                 WorkingDirectory = source
             };
-            if (!RunBuild(start, result, log))
+            if (!RunBuild(start, result, log, BuildStageTimeout - buildClock.Elapsed))
                 throw new InvalidOperationException("前端构建失败，未上传文件；请查看日志并确认本机 Node.js、包管理器及依赖已准备好。");
             if (!Directory.Exists(output))
                 throw new InvalidOperationException("构建命令已结束，但没有生成配置的前端产物目录：" + output);
@@ -225,7 +245,7 @@ public static class LocalBuildManager
                 }
             }
         }
-        finally { buildLock?.Dispose(); }
+        finally { buildLock?.Dispose(); CloseBuildLog(result, log); }
         return result;
     }
 
@@ -290,11 +310,145 @@ public static class LocalBuildManager
 
     private static void WriteLog(BuildResult result, Action<string>? log, string message)
     {
-        lock (result.Log) { result.Log.Add(message); log?.Invoke(message); }
+        lock (result.Log)
+        {
+            WriteFullLog(result, message + Environment.NewLine);
+            AppendLogTail(result, message);
+            log?.Invoke(message);
+        }
     }
 
-    private static bool RunBuild(ProcessStartInfo start, BuildResult result, Action<string>? log)
+    private static void OpenBuildLog(BuildResult result)
     {
+        var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "AdsAutomationLauncher", "BuildLogs", DateTime.UtcNow.ToString("yyyyMMdd"));
+        Directory.CreateDirectory(root);
+        var path = Path.Combine(root, DateTime.UtcNow.ToString("HHmmss") + "-" + Guid.NewGuid().ToString("N") + ".log");
+        result.LogWriter = new StreamWriter(new FileStream(path, FileMode.CreateNew, FileAccess.Write,
+            FileShare.Read, 4096, FileOptions.SequentialScan), new UTF8Encoding(false), 4096) { AutoFlush = true };
+        result.LogPath = path;
+    }
+
+    private static void CloseBuildLog(BuildResult result, Action<string>? log)
+    {
+        if (result.LogPath.Length > 0) WriteLog(result, log, "完整构建日志：" + result.LogPath + "（内存仅保留最近 64 KiB）。");
+        lock (result.Log)
+        {
+            try { result.LogWriter?.Dispose(); }
+            catch (Exception ex) { result.LogWriteError ??= ex.Message; }
+            result.LogWriter = null;
+            if (result.LogWriteError != null)
+            {
+                result.Success = false;
+                var message = "完整构建日志写入失败，未允许发布：" + result.LogWriteError;
+                result.Errors.Add(message);
+                AppendLogTail(result, message);
+                log?.Invoke(message);
+            }
+        }
+    }
+
+    private static void WriteFullLog(BuildResult result, string text)
+    {
+        if (result.LogWriteError != null) return;
+        try { result.LogWriter?.Write(text); }
+        catch (Exception ex) { result.LogWriteError = ex.Message; }
+    }
+
+    private static void AppendLogTail(BuildResult result, string message)
+    {
+        message = KeepLogMessageTail(message, LogTailBytes - LogNewLineBytes);
+        result.Log.Add(message);
+        result.LogBytes += Encoding.UTF8.GetByteCount(message) + LogNewLineBytes;
+        var remove = 0;
+        // 同时限制短行数量，避免大量空行让字符串/列表元数据突破内存预期。
+        while (result.LogBytes > LogTailBytes || result.Log.Count - remove > 1024)
+        {
+            var oldest = result.Log[remove];
+            var oldestBytes = Encoding.UTF8.GetByteCount(oldest) + LogNewLineBytes;
+            var keepBytes = oldestBytes - (result.LogBytes - LogTailBytes);
+            if (result.Log.Count - remove <= 1024 && keepBytes > LogNewLineBytes)
+            {
+                var trimmed = KeepLogMessageTail(oldest, keepBytes - LogNewLineBytes);
+                result.Log[remove] = trimmed;
+                result.LogBytes -= oldestBytes - Encoding.UTF8.GetByteCount(trimmed) - LogNewLineBytes;
+                break;
+            }
+            result.LogBytes -= oldestBytes;
+            remove++;
+        }
+        if (remove > 0) result.Log.RemoveRange(0, remove);
+    }
+
+    private static string KeepLogMessageTail(string message, int maxBytes)
+    {
+        if (Encoding.UTF8.GetByteCount(message) <= maxBytes) return message;
+        var left = 0;
+        var right = message.Length;
+        while (left < right)
+        {
+            var middle = left + (right - left) / 2;
+            if (Encoding.UTF8.GetByteCount(message.AsSpan(middle)) > maxBytes) left = middle + 1;
+            else right = middle;
+        }
+        if (left < message.Length && char.IsLowSurrogate(message[left])) left++;
+        return message[left..];
+    }
+
+    internal readonly record struct BuildMemoryStatus(ulong TotalBytes, ulong AvailableBytes);
+
+    internal static void WaitForBuildMemory(BuildResult result, Action<string>? log,
+        Func<BuildMemoryStatus>? readMemory = null, TimeSpan? maxWait = null, Action<TimeSpan>? wait = null)
+    {
+        var clock = Stopwatch.StartNew();
+        var timeout = maxWait ?? TimeSpan.FromMinutes(2);
+        var reported = false;
+        while (true)
+        {
+            var memory = (readMemory ?? ReadBuildMemory)();
+            if (memory.TotalBytes == 0 || memory.AvailableBytes > memory.TotalBytes)
+                throw new InvalidOperationException("无法确认可用物理内存，未启动构建。");
+            var reserve = Math.Max(2UL * 1024 * 1024 * 1024, memory.TotalBytes / 4);
+            if (memory.AvailableBytes >= reserve)
+            {
+                if (reported) WriteLog(result, log, "可用物理内存已恢复，继续构建。");
+                return;
+            }
+            if (!reported)
+            {
+                WriteLog(result, log, $"可用物理内存 {memory.AvailableBytes / (1024 * 1024)} MiB，开始构建前至少需要 {reserve / (1024 * 1024)} MiB 可用物理内存；最多等待 {timeout.TotalSeconds:0} 秒。");
+                reported = true;
+            }
+            var remaining = timeout - clock.Elapsed;
+            if (remaining <= TimeSpan.Zero)
+                throw new InvalidOperationException($"等待可用物理内存超时（{timeout.TotalSeconds:0} 秒），未启动构建；请停止其他高内存任务后重试。");
+            (wait ?? Thread.Sleep)(remaining < TimeSpan.FromSeconds(5) ? remaining : TimeSpan.FromSeconds(5));
+        }
+    }
+
+    private static BuildMemoryStatus ReadBuildMemory()
+    {
+        var memory = new NativeMemoryStatus { Length = (uint)Marshal.SizeOf<NativeMemoryStatus>() };
+        if (!GlobalMemoryStatusEx(ref memory))
+            throw new InvalidOperationException("无法读取可用物理内存，未启动构建（Windows 错误 " + Marshal.GetLastWin32Error() + "）。");
+        return new BuildMemoryStatus(memory.TotalPhysical, memory.AvailablePhysical);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeMemoryStatus
+    {
+        public uint Length, MemoryLoad;
+        public ulong TotalPhysical, AvailablePhysical, TotalPageFile, AvailablePageFile, TotalVirtual, AvailableVirtual, AvailableExtendedVirtual;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GlobalMemoryStatusEx(ref NativeMemoryStatus memory);
+
+    private static bool RunBuild(ProcessStartInfo start, BuildResult result, Action<string>? log, TimeSpan timeout)
+    {
+        if (timeout <= TimeSpan.Zero) throw new TimeoutException("构建准备阶段已超时，未启动本地构建命令。");
+        if (result.LogWriteError != null) throw new IOException("无法保存完整构建日志，未启动构建：" + result.LogWriteError);
         start.UseShellExecute = false;
         start.CreateNoWindow = true;
         start.WindowStyle = ProcessWindowStyle.Hidden;
@@ -303,24 +457,77 @@ public static class LocalBuildManager
         start.StandardOutputEncoding = Encoding.UTF8;
         start.StandardErrorEncoding = Encoding.UTF8;
         using var process = Process.Start(start) ?? throw new InvalidOperationException("无法启动本地构建命令。");
-        async Task ReadLines(StreamReader reader)
+        using var cancelRead = new CancellationTokenSource();
+        async Task ReadOutput(StreamReader reader)
         {
-            while (await reader.ReadLineAsync() is { } line) WriteLog(result, log, line);
+            var buffer = new char[OutputChunkCharacters];
+            var line = new StringBuilder(OutputChunkCharacters);
+            var pendingCarriageReturn = false;
+            var pendingHighSurrogate = '\0';
+            void EmitLine()
+            {
+                var text = line.ToString();
+                line.Clear();
+                lock (result.Log) { AppendLogTail(result, text); log?.Invoke(text); }
+            }
+            try
+            {
+                int count;
+                while ((count = await reader.ReadAsync(buffer.AsMemory(), cancelRead.Token)) > 0)
+                {
+                    // stdout/stderr 共用日志文件；单个代理对不能跨两路写入交错而损坏。
+                    var rawCount = count;
+                    if (char.IsHighSurrogate(buffer[count - 1])) rawCount--;
+                    var raw = (pendingHighSurrogate == '\0' ? "" : pendingHighSurrogate.ToString()) + new string(buffer, 0, rawCount);
+                    pendingHighSurrogate = rawCount == count ? '\0' : buffer[count - 1];
+                    lock (result.Log) WriteFullLog(result, raw);
+                    for (var i = 0; i < count; i++)
+                    {
+                        var ch = buffer[i];
+                        if (ch == '\n' && pendingCarriageReturn) { pendingCarriageReturn = false; continue; }
+                        pendingCarriageReturn = ch == '\r';
+                        if (ch is '\r' or '\n') EmitLine();
+                        else
+                        {
+                            line.Append(ch);
+                            if (line.Length >= OutputChunkCharacters && !char.IsHighSurrogate(ch)) EmitLine();
+                        }
+                    }
+                }
+                if (pendingHighSurrogate != '\0')
+                    lock (result.Log) WriteFullLog(result, pendingHighSurrogate.ToString());
+                if (line.Length > 0) EmitLine();
+            }
+            catch (OperationCanceledException) when (cancelRead.IsCancellationRequested) { }
         }
-        var output = ReadLines(process.StandardOutput);
-        var error = ReadLines(process.StandardError);
-        if (!process.WaitForExit(20 * 60 * 1000))
+        var readers = Task.WhenAll(ReadOutput(process.StandardOutput), ReadOutput(process.StandardError));
+        var clock = Stopwatch.StartNew();
+        try
         {
-            try { process.Kill(entireProcessTree: true); process.WaitForExit(5000); } catch { }
-            if (!process.HasExited) throw new BuildStillRunningException("构建超时且未能确认进程已停止；旧产物和当前产物均保持原位，未上传文件。");
-            throw new TimeoutException("本地构建超过 20 分钟，已停止本次构建进程，未上传文件。");
+            while (!process.WaitForExit(500))
+            {
+                if (readers.IsFaulted) readers.GetAwaiter().GetResult();
+                if (result.LogWriteError != null) throw new IOException("无法保存完整构建日志：" + result.LogWriteError);
+                if (clock.Elapsed >= timeout) throw new TimeoutException("本地构建阶段超时，已请求停止本次构建进程，未上传文件。");
+            }
+            if (!readers.Wait(TimeSpan.FromSeconds(10)))
+                throw new BuildStillRunningException("构建命令已退出，但其子进程仍占用输出流；未确认构建结束，产物保持原位，未上传文件。");
+            readers.GetAwaiter().GetResult();
+            if (result.LogWriteError != null) throw new IOException("无法保存完整构建日志：" + result.LogWriteError);
+            WriteLog(result, log, "构建命令退出码：" + process.ExitCode);
+            return process.ExitCode == 0;
         }
-        var readers = Task.WhenAll(output, error);
-        if (!readers.Wait(TimeSpan.FromSeconds(10)))
-            throw new BuildStillRunningException("构建命令已退出，但其子进程仍占用输出流；未确认构建结束，产物保持原位，未上传文件。");
-        readers.GetAwaiter().GetResult();
-        WriteLog(result, log, "构建命令退出码：" + process.ExitCode);
-        return process.ExitCode == 0;
+        catch
+        {
+            try { if (!process.HasExited) { process.Kill(entireProcessTree: true); process.WaitForExit(5000); } } catch { }
+            if (!process.HasExited) throw new BuildStillRunningException("构建失败且未能确认进程已停止；旧产物和当前产物均保持原位，未上传文件。");
+            throw;
+        }
+        finally
+        {
+            cancelRead.Cancel();
+            try { readers.Wait(TimeSpan.FromSeconds(1)); } catch { }
+        }
     }
 
     private sealed class BuildStillRunningException(string message) : IOException(message);

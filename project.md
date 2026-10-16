@@ -522,3 +522,15 @@
 - 最终清理更新包（2026-10-16 17:54:19 +08:00）：C:\Users\EDY\.codex\visualizations\2026\10\16\01a143ec-669b-7e53-bc9a-931be3239761\AdsLauncher-AgentRetention-launcher-20261016-v1-r1.zip，75269810 字节，SHA256=51624c3ee30cdff4c44e7b5f0c20de459b8664a38ec0af12b1a2c1e67dbcf07f。全部 3432 个 ZIP 文件的解压流 SHA256 与逐文件清单一致，无运行配置/数据库/密钥。聚焦 patch 已在14份修改前原件副本实际应用，连同2个新文件逐项内容核对通过（git apply --ignore-space-change，兼容原换行）；Agent 568、文件系统43、构建/stdin17项通过。包内文档为打包时快照，之后仅追加本条；未改包内容，未部署或清理服务器。
 
 - GitHub结果（2026-10-16 17:54:48 +08:00）：共享代码提交 ff7f7aa58b9690ba193cf3bb995a3704614e5766、交付记录 df3c9c9c1b2d3fbe0e1362cbbed5ff8683d4d8e4 已推送 feature/agent-artifact-retention；草稿 PR #39 https://github.com/hjt1314/AdsAutomationLauncher/pull/39，基线 feature/backend-one-click-release，关联 Issue #38。PR头、远程分支与本地HEAD已核对一致，未合并；Agent完整源码与聚焦差异随包交付，未将无remote独立仓库既有dirty改动混入共享PR。服务器仍未更新或清理。
+
+
+### 2026-10-16T18:58:34+08:00 Launcher 内存优化与临时源码可恢复归档
+- 用户授权：用户确认“按这个实行”，按已说明方案完成实现、隔离验收与更新包；本轮未获生产安装/业务发布授权，不连接或修改真实服务器。
+- 追溯：Issue #46，独立 feature/launcher-memory-budget 工作树；起始 e6a0a328b6f8a02c582026e6e956b007297c2a21。实际 Web/Agent 以已部署 ManualRelease 完整源码为基础，共享代码使用该版本匹配源；保留原目录已有修改，不混入未安装的自动永久清理。
+- 文件：共享 Services/LocalBuildManager.cs、Services/RemotePublishManager.cs；独立 Web 的 app/git-panel.tsx、app/api/overview/route.ts、lib/agent-store.ts；Agent 的 AgentRunner.cs、BackendReleaseRunner.cs、GitSource.cs、JobJournal.cs，新增 BuildWorkspaceArchive.cs；相关 SelfTest、JournalMemorySelfTest、BuildWorkspaceArchiveSelfTest、sqlite 和浏览器检查；项目记录仅追加。产品源码和精确差异在本任务 memory-optimization/source-manifest.json 与 changes.patch，完整匹配源码随更新包提供。
+- 内容：ZIP 流式哈希；构建日志仅保留64KiB/1024条内存尾部，完整文件保存在运行账号LocalAppData/AdsAutomationLauncher/BuildLogs；长行分块读取。构建单节点、禁持久编译服务器，开始前可用内存至少max(2GiB,物理内存25%)，不足最多等2分钟，预算计入构建超时。此检查不是运行中硬限制。
+- 历史：活动/Pending保持驻留，终态详情缓存最多20条；ACK追加落盘后释放日志，历史按需读取，旧完整收据保留、重启防重复执行。工作台轮询只取摘要/步骤，打开单任务再加载完整日志。
+- 源码：每个新任务含后端失败重试重新全量下载原固定SHA；同批次共享本次下载。独立包校验且SQL输入固定后，同卷移动本次源码及受控中间产物到可恢复归档，不永久删除，不碰运行程序、数据库、配置、密钥或收据；成功SQL不重跑。归档失败保留原件且不改变发布结果。
+- 验收：最终Agent自包含Release编译成功，自检684项；SQLite129、主动解除120、手动SQL72、后端94、Chrome33、实际编译Web包HTTP38项通过。两轮实际.NET/Node最小项目构建/打包/归档/使用产物12项通过，已观察子进程均退出。日志/超时/准入29项通过。相同73条历史夹具托管留存12485992到1285296字节（约下降89.7%）；不作为真实服务器RSS或业务构建峰值。
+- 交付：更新包定位本任务 memory-optimization，Web路径/launcher、Agent保留manual-sql-v1/publish-release-v1。完整备份、失败夹具及验证产物保留，未永久清理；最终ZIP哈希在后续交付记录。
+- 当前状态与影响：影响构建调度/日志内存、历史任务读取及源码存放；原业务SQL、发布/恢复规则和运行配置不变。尚未在D:\AdsLauncherServer安装，真实业务构建峰值、目标账户权限、在线发布和系统重启验收未完成。
