@@ -545,3 +545,5 @@
 - 验收：最终18:37:59真实服务器43项检查全部通过，涵盖配置/密钥、原库、迁移、D盘进程、Agent、业务进程、HTTPS、9个实际CSS/JS及三个匿名API。独立Playwright在1366x768打开新版登录页并截图目视检查，页面完整；仅出现预期的匿名/api/auth/session 401，无页面脚本异常。大正文代理检查通过。交付前已有包内Agent550项、协议/SQLite120项、Chrome32项及完整包HTTP35项验证，本轮以真实服务器检查作为安装证据。
 - 运行与恢复边界：当前Web仍由原Administrator交互会话下的AdsLauncher.FullUpgradeWeb.20261016.01a1440c任务运行，无开机触发器；本轮不变更开机自启机制。安装/准备/验证/Nginx一次性任务完成后禁用，保留脚本、原包及证据；不停止当前运行任务。未登录原用户执行SQL或发布，也未做操作系统重启/注销验收；相应业务验收未完成。回退前必须停止新增接单、保存升级后的数据并评估迁移兼容性，不直接用旧库覆盖新数据。
 - 追溯：本地任务sql-upgrade目录保存final-server-receipt.json、large-post-before-nginx.json、large-post-check.json、浏览器截图和全部脚本；服务器D:\.AdsLauncherSqlUpgrade-20261016-01a1440c保存全量备份、校验与启动日志。Issue #43，feature/launcher-full-upgrade分支；记录与原迁移变更分开交付。
+
+- Git交付补充：部署记录提交0664dc1597e435daf77bed52e4f2f969413fc55c已推送feature/launcher-full-upgrade；草稿PR #45 https://github.com/hjt1314/AdsAutomationLauncher/pull/45，基线feature/launcher-migrate-d，关联Issue #43。远端分支与PR头已核对一致，未合并；PR仅记录本轮部署，不混入并行功能代码。
