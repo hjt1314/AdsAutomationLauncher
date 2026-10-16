@@ -614,3 +614,5 @@
 - 安装收尾补充：本任务10个临时安装/诊断/验收计划任务已禁用，当前启动任务 AdsLauncher.SqlFix.AdsLauncherSqlFix-20261016-a5d8196f-r2.agent 保留Running且无触发器；原Web启动任务不变。对应helper-tasks-finished.json保存实际回执。
 
 - Git交付补充：代码与现场证据提交4c61e2a10c6248beb478a7bea981cde3917b26a6；交付收据仅移除传输附加的文件末尾空行，JSON解析验收通过，不影响已部署程序。
+
+- PR交付：草稿PR #56 https://github.com/hjt1314/AdsAutomationLauncher/pull/56，基线fix/publish-flow-cancel（PR #55），功能提交4c61e2a10c6248beb478a7bea981cde3917b26a6、收据整理372fbc7ce44349eb79e9749934b2d227a23099c3均已推送核对；Issue #54已补今日结果、限制、下一步及PR链接。本条只追加交付记录，不改变包和现场验收。
