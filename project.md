@@ -522,3 +522,14 @@
 - 最终清理更新包（2026-10-16 17:54:19 +08:00）：C:\Users\EDY\.codex\visualizations\2026\10\16\01a143ec-669b-7e53-bc9a-931be3239761\AdsLauncher-AgentRetention-launcher-20261016-v1-r1.zip，75269810 字节，SHA256=51624c3ee30cdff4c44e7b5f0c20de459b8664a38ec0af12b1a2c1e67dbcf07f。全部 3432 个 ZIP 文件的解压流 SHA256 与逐文件清单一致，无运行配置/数据库/密钥。聚焦 patch 已在14份修改前原件副本实际应用，连同2个新文件逐项内容核对通过（git apply --ignore-space-change，兼容原换行）；Agent 568、文件系统43、构建/stdin17项通过。包内文档为打包时快照，之后仅追加本条；未改包内容，未部署或清理服务器。
 
 - GitHub结果（2026-10-16 17:54:48 +08:00）：共享代码提交 ff7f7aa58b9690ba193cf3bb995a3704614e5766、交付记录 df3c9c9c1b2d3fbe0e1362cbbed5ff8683d4d8e4 已推送 feature/agent-artifact-retention；草稿 PR #39 https://github.com/hjt1314/AdsAutomationLauncher/pull/39，基线 feature/backend-one-click-release，关联 Issue #38。PR头、远程分支与本地HEAD已核对一致，未合并；Agent完整源码与聚焦差异随包交付，未将无remote独立仓库既有dirty改动混入共享PR。服务器仍未更新或清理。
+
+### 2026-10-16 18:21 +08:00 服务器 Launcher 清理构建缓存并迁移至 D 盘
+- 用户授权：C:\WebDev\AdsLauncherServer 迁移到 D:\AdsLauncherServer，先停止再迁移、完成后重启；明确跳过磁盘容量检查。用户随后选择先清理已结束任务的下载源码、依赖和临时构建目录，采用可恢复处理。
+- 清理范围：仅 Agent 完整末条收据与 SQLite 均为终态的 git-sources/<任务>/source、source.zip；复核配置路径重叠、活动任务引用和进程引用后，将 55 项、409276 个文件、6385121286 字节同卷移动至 C:\WebDev\.AdsLauncherRetiredSources-20261016-01a1440c。未永久删除，未释放 C 盘空间；包、回滚备份、收据、SQL、密钥和数据库均不在清理范围。
+- 迁移结果：16449 个文件、1205341258 字节复制至 D，Robocopy 零失败，后续清单待复制数为零；4112 个核心程序和 Agent 状态文件的 SHA256 一致。C 盘原安装和数据保留，缓存另在隔离目录可恢复。
+- 实际配置变化：D:\AdsLauncherServer\data\server.config.json 的 SQLITE_PATH 与 LAUNCHER_MIGRATIONS_PATH 改为 D 盘；原 Administrator 账户下仅更新 connection.protected 中 servicesPath/profilesPath，保留 Agent ID、Token 和其它字段。C:\nginx\conf\nginx.conf 的 Launcher include 改为 D:/AdsLauncherServer/data/nginx-launcher.conf；未修改业务 API 配置或 SQL 数据。
+- 运行验证：D 盘 Host PID7404、Next PID17516、Agent PID19040，Agent --state-dir 指向 D:\AdsLauncherServer\data\agent-state；旧 C 盘 Launcher 实例已停止。业务 API PID16716 与 nginx master PID4572 的创建时间保持原值。Administrator 重载 nginx 遇到全局事件权限拒绝，最终在原 SYSTEM 服务账户执行 nginx -t 与平滑 reload 成功，时间为 2026-10-16T10:21:09Z；未停止 nginx 服务或业务 API。
+- 数据验收：18:21:17 现场核对，SQLite integrity_check=ok、外键错误0；139条任务完整行（含日志/输出）与 C 盘原库 SHA256 均为632918814c6fb35c6a9462350f01a3b2cc6730979cdcf88fa6b7156f23a36a76。原 ec37dbec-bd97-4b94-9d90-b23fd3593700 保持 failed，活动队列为空；原 Agent ID 不变、心跳新鲜、write_blocked_reason 为空。
+- Web 验收：真实 HTTPS /launcher/login 与实际引用的7个CSS/JS资源均200，证书校验通过；/launcher/api/overview 未认证401。最初验收误用了不存在的 /api/tasks 路由，其404记录保留，改用真实overview入口后通过。浏览器工具启动超时，未完成登录后页面交互验收；未执行真实发布/SQL，未验证服务器重启后的自启。
+- 版本边界：本轮迁移原已安装版本，没有升级功能包；现场 Agent 无 manual-sql-v1/publish-release-v1。已验收的 SQL+主动解除包仍为 manual-release\AdsLauncher-ManualRelease-launcher-20261016.zip，尚未安装；不能按相同的1.0.0版本号误判功能相同。
+- 追溯：服务器 D:\.AdsLauncherMigration-20261016-01a1440c 保留脚本、复制日志、哈希、配置备份、原失败助手记录和最终验收；临时任务无触发器且已禁用。最初停止/等待助手存在中间失败记录，以实际 D 盘运行、SYSTEM 重载结果和最终验收为准。未改产品源码，本地仅追加 project.md；Issue #41，独立 feature/launcher-migrate-d 分支，保留原工作区未提交内容。
