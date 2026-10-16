@@ -562,3 +562,4 @@
 - 最终包：C:\Users\EDY\.codex\visualizations\2026\10\16\01a144aa-2b21-7721-9175-8f66d091266f\remove-memory-gate\AdsLauncher-Agent-NoMemoryGate-20261016.zip，54506250 字节，SHA256=a121e311eec536e96d03344098a0ecbfbf24c49f876a6305b4351b1375e58bbb。1104 个文件全部解压流哈希/CRC通过；从最终ZIP提取Agent后再次684项自检通过，DLL哈希06800AF4AB63E771FEF4EAC06D48285D2A7B45CF48E0DCCEE03EC466F7EA43A3。
 - 交付与恢复：仅提供 Agent、匹配源码、验证记录、许可证与使用说明，无自动安装或清理脚本。将来目标为 57 的 D:\AdsLauncherServer\agent，沿用原账户与data/配置/SQLite/密钥/状态。更新前应等待队列空闲、暂停接单并保留完整备份；回退只恢复程序，保留当前数据及任务收据。Web/runtime/scripts无需变动。
 - 验收边界与当前状态：本地实现和最终包验收完成；尚未在57服务器安装、验证低物理内存下的业务构建或执行真实发布/SQL，线上仍是旧门槛。全部本轮验证产物及原件保留在上述 remove-memory-gate 目录及相关日志目录，没有永久删除。
+- GitHub交付：功能提交 ac4927d1ff293efe7cb1e23eff8a71853eb95758 已推送 fix/remove-build-memory-gate，草稿 PR #52 https://github.com/hjt1314/AdsAutomationLauncher/pull/52，基线 feature/launcher-memory-budget，关联 Issue #51；远端分支与 PR 头已核对一致。未合并、未更新服务器。
