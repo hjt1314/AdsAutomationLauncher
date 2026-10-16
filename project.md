@@ -522,3 +522,23 @@
 - 最终清理更新包（2026-10-16 17:54:19 +08:00）：C:\Users\EDY\.codex\visualizations\2026\10\16\01a143ec-669b-7e53-bc9a-931be3239761\AdsLauncher-AgentRetention-launcher-20261016-v1-r1.zip，75269810 字节，SHA256=51624c3ee30cdff4c44e7b5f0c20de459b8664a38ec0af12b1a2c1e67dbcf07f。全部 3432 个 ZIP 文件的解压流 SHA256 与逐文件清单一致，无运行配置/数据库/密钥。聚焦 patch 已在14份修改前原件副本实际应用，连同2个新文件逐项内容核对通过（git apply --ignore-space-change，兼容原换行）；Agent 568、文件系统43、构建/stdin17项通过。包内文档为打包时快照，之后仅追加本条；未改包内容，未部署或清理服务器。
 
 - GitHub结果（2026-10-16 17:54:48 +08:00）：共享代码提交 ff7f7aa58b9690ba193cf3bb995a3704614e5766、交付记录 df3c9c9c1b2d3fbe0e1362cbbed5ff8683d4d8e4 已推送 feature/agent-artifact-retention；草稿 PR #39 https://github.com/hjt1314/AdsAutomationLauncher/pull/39，基线 feature/backend-one-click-release，关联 Issue #38。PR头、远程分支与本地HEAD已核对一致，未合并；Agent完整源码与聚焦差异随包交付，未将无remote独立仓库既有dirty改动混入共享PR。服务器仍未更新或清理。
+
+
+### 2026-10-16 18:55 +08:00 服务器 C:\WebDev 可恢复清理准备与备份
+- 用户已确认：将 47.242.21.57 的 C:\WebDev 完整备份到 D:\WebDev-Recovery-20261016，校验通过后清除 C 盘原目录以释放空间。禁止无备份永久删除；当前运行安装为 D:\AdsLauncherServer。
+- 当前进度：18:51:10 完成带权限、目录链接和数据流的 Robocopy 完整复制，退出码 1；逐项内容、权限及原始链接校验进行中，尚未删除 C 盘原文件，不宣称已释放空间。
+- 安全边界：处理精确绝对路径，不跟随链接；核对原路径进程、服务、计划任务和 nginx 引用。发现另一任务正在升级 D 盘实例时，清理预检查停止且未动源文件；升级完成后才继续。没有停止业务进程或改写业务配置、数据库。
+- 验证：独立工具已通过真实长路径、文件与目录数据流、只读文件、目录链接及失败保留测试；服务器原 Administrator 账户的小样本验证通过。当前工具 v4 DLL SHA256 为 E4C7F5BE747570CA9538EBE9E5182DAAD4716B5AF0DE5511C3B98BB5A4F31C17。
+- 追溯：服务器脚本、进度、清单与校验报告位于 D:\.WebDevCleanup-20261016-01a1443e；旧尝试仅为只读扫描或可恢复复制，证据保留。恢复副本中的绝对目录链接应恢复到原 C:\WebDev 路径后使用，不能直接作为现用 D 盘安装。
+- 修改范围：本地 project.md 追加操作记录，产品源码未改。Issue #44：https://github.com/hjt1314/AdsAutomationLauncher/issues/44；独立工作分支 feature/webdev-recoverable-cleanup-20261016，保留原工作区改动。
+
+### 2026-10-16 19:06:13 +08:00 57 服务器 C:\WebDev 文件清理完成
+- 最终授权：用户随后明确“无需核对，直接清除”，并再次限定“只是清理 C:\WebDev”。因此停止后续逐文件哈希核对，在已完成的 D:\WebDev-Recovery-20261016 备份基础上直接清理 C 盘源目录；没有扩展清理到其他目录。
+- 备份与验证边界：18:51:10 完成 Robocopy 完整复制，退出码 1。逐文件内容、权限与链接的最终一致性验收未完成，按用户要求不再继续，不能将备份表述为已完成全面哈希验证。D 盘恢复副本及审计文件保留。
+- 实际操作结果：19:02:17 开始内容优先删除，19:06:13 完成，结果为 contents-cleared、无错误。源目录所有文件已移除；C:\WebDev、AdsLauncherServer、AdsLauncherServer\data、AdsLauncherServer\data\configuration 四级空目录仍有进程占用，保留空壳，未强杀进程。
+- 空间结果：删除开始时 C 盘可用 6,521,163,776 字节，结束时 8,449,245,184 字节，净增加 1,928,081,408 字节（约 1.80 GiB）。其他服务持续运行可能使后续可用空间小幅变化。
+- 影响范围与恢复：只删除 C:\WebDev 的文件和可删除子目录，不改 D:\AdsLauncherServer、nginx、业务配置、数据库或服务状态。需要恢复时从 D:\WebDev-Recovery-20261016 恢复到原 C:\WebDev 路径，绝对目录链接依赖原路径；不要直接运行该备份。
+- 实际验收：删除器报告无错误并保留恢复副本；仅剩被占用空目录，不将“文件清空”表述为根目录已删除。全面内容/权限/链接校验按用户明确要求未继续。审计为 D:\.WebDevCleanup-20261016-01a1443e\direct-remove-result.json，最终仅做剩余文件计数与备份存在性检查。
+- 修改文件与 Git Diff：仅在本地 project.md 追加准备、执行及验收记录，没有产品代码变更；保留原工作区其他修改。关联 Issue #44，分支 feature/webdev-recoverable-cleanup-20261016。当前产品版本与业务功能未因本次文件清理改变。
+
+- 完工抽查（19:07:28 +08:00）：C:\WebDev 剩余文件数为 0，只余上述三级子目录与根目录空壳；D:\WebDev-Recovery-20261016 仍存在。8 个本任务临时计划任务均已禁用，审计与备份保留；未停止业务进程。最终检查记录为 D:\.WebDevCleanup-20261016-01a1443e\completion.json。
