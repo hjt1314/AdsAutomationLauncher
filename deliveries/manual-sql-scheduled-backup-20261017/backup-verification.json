@@ -1,0 +1,254 @@
+{
+  "schemaVersion": 1,
+  "capturedUtc": "2026-10-16T18:48:54.0589634Z",
+  "passed": true,
+  "scope": "Real scheduled Full and Differential backups of EDY_DEV with original VERIFYONLY and independent HEADERONLY/msdb/LSN checks",
+  "full": {
+    "record": {
+      "SchemaVersion": 1,
+      "RecordKind": "Result",
+      "RunId": "20261016T183548664Z-7898511c5b184dc181358c41ebd9adf6",
+      "StartedUtc": "2026-10-17T02:35:48.6643646+08:00",
+      "CompletedUtc": "2026-10-17T02:44:50.2902128+08:00",
+      "DaySingapore": "2026-10-17",
+      "RequestedMode": "Auto",
+      "BackupType": "Full",
+      "Status": "Succeeded",
+      "Code": "VerifiedBaseMissing",
+      "Success": true,
+      "Verified": true,
+      "Server": "iZyuvp8t0uyqweZ\\SQLEXPRESS",
+      "Database": "EDY_DEV",
+      "BackupPath": "D:\\SqlBack\\LauncherSelfCheck-20261016-a5d8196f\\EDY_DEV-full-20261016T183548664Z-7898511c5b184dc181358c41ebd9adf6.bak",
+      "Bytes": 13549488640,
+      "BackupSetId": 9,
+      "CheckpointLsn": "1818000001975900141",
+      "BackupSetGuid": "22B0633D-EB40-4FA5-9333-7149CE1CDF9B",
+      "BaseBackupSetId": null,
+      "BaseCheckpointLsn": null,
+      "BaseBackupSetGuid": null,
+      "Stage": "Complete"
+    },
+    "history": [
+      {
+        "BackupSetId": 9,
+        "DatabaseName": "EDY_DEV",
+        "Type": "D",
+        "IsCopyOnly": false,
+        "HasChecksums": true,
+        "IsDamaged": false,
+        "CheckpointLsn": "1818000001975900141",
+        "DatabaseBackupLsn": "837000001003500148",
+        "DifferentialBaseLsn": null,
+        "BackupSetGuid": "22B0633D-EB40-4FA5-9333-7149CE1CDF9B",
+        "DifferentialBaseGuid": null,
+        "BackupStartLocal": "2026-10-17T02:36:17",
+        "BackupFinishLocal": "2026-10-17T02:42:20"
+      }
+    ],
+    "header": [
+      {
+        "DatabaseName": "EDY_DEV",
+        "BackupType": 1,
+        "Position": 1,
+        "CheckpointLSN": "1818000001975900141",
+        "DatabaseBackupLSN": "837000001003500148",
+        "DifferentialBaseLSN": null,
+        "BackupSetGUID": "22b0633d-eb40-4fa5-9333-7149ce1cdf9b",
+        "DifferentialBaseGUID": null,
+        "IsCopyOnly": false,
+        "HasBackupChecksums": true,
+        "IsDamaged": false
+      }
+    ],
+    "file": {
+      "path": "D:\\SqlBack\\LauncherSelfCheck-20261016-a5d8196f\\EDY_DEV-full-20261016T183548664Z-7898511c5b184dc181358c41ebd9adf6.bak",
+      "mtimeUtc": "2026-10-16T18:42:20.9114Z",
+      "bytes": 13549488640
+    },
+    "elapsedSeconds": 541.6258482
+  },
+  "differential": {
+    "record": {
+      "SchemaVersion": 1,
+      "RecordKind": "Result",
+      "RunId": "20261016T184647904Z-6ccc40b349e447f18c627331d53fcdf9",
+      "StartedUtc": "2026-10-17T02:46:47.9047615+08:00",
+      "CompletedUtc": "2026-10-17T02:47:06.1129702+08:00",
+      "DaySingapore": "2026-10-17",
+      "RequestedMode": "Auto",
+      "BackupType": "Differential",
+      "Status": "Succeeded",
+      "Code": "VerifiedDailyBase",
+      "Success": true,
+      "Verified": true,
+      "Server": "iZyuvp8t0uyqweZ\\SQLEXPRESS",
+      "Database": "EDY_DEV",
+      "BackupPath": "D:\\SqlBack\\LauncherSelfCheck-20261016-a5d8196f\\EDY_DEV-differential-20261016T184647904Z-6ccc40b349e447f18c627331d53fcdf9.bak",
+      "Bytes": 94226944,
+      "BackupSetId": 10,
+      "CheckpointLsn": "1818000002970300001",
+      "BackupSetGuid": "351E9C38-B911-4032-AE32-09B115753E22",
+      "BaseBackupSetId": 9,
+      "BaseCheckpointLsn": "1818000001975900141",
+      "BaseBackupSetGuid": "22B0633D-EB40-4FA5-9333-7149CE1CDF9B",
+      "Stage": "Complete"
+    },
+    "history": [
+      {
+        "BackupSetId": 10,
+        "DatabaseName": "EDY_DEV",
+        "Type": "I",
+        "IsCopyOnly": false,
+        "HasChecksums": true,
+        "IsDamaged": false,
+        "CheckpointLsn": "1818000002970300001",
+        "DatabaseBackupLsn": "1818000001975900141",
+        "DifferentialBaseLsn": "1818000001975900141",
+        "BackupSetGuid": "351E9C38-B911-4032-AE32-09B115753E22",
+        "DifferentialBaseGuid": "22B0633D-EB40-4FA5-9333-7149CE1CDF9B",
+        "BackupStartLocal": "2026-10-17T02:46:56",
+        "BackupFinishLocal": "2026-10-17T02:46:58"
+      }
+    ],
+    "header": [
+      {
+        "DatabaseName": "EDY_DEV",
+        "BackupType": 5,
+        "Position": 1,
+        "CheckpointLSN": "1818000002970300001",
+        "DatabaseBackupLSN": "1818000001975900141",
+        "DifferentialBaseLSN": "1818000001975900141",
+        "BackupSetGUID": "351e9c38-b911-4032-ae32-09b115753e22",
+        "DifferentialBaseGUID": "22b0633d-eb40-4fa5-9333-7149ce1cdf9b",
+        "IsCopyOnly": false,
+        "HasBackupChecksums": true,
+        "IsDamaged": false
+      }
+    ],
+    "file": {
+      "path": "D:\\SqlBack\\LauncherSelfCheck-20261016-a5d8196f\\EDY_DEV-differential-20261016T184647904Z-6ccc40b349e447f18c627331d53fcdf9.bak",
+      "mtimeUtc": "2026-10-16T18:46:58.9509526Z",
+      "bytes": 94226944
+    },
+    "elapsedSeconds": 18.2082087
+  },
+  "checks": [
+    {
+      "name": "full present",
+      "passed": true
+    },
+    {
+      "name": "full verified record",
+      "passed": true
+    },
+    {
+      "name": "full file bytes",
+      "passed": true
+    },
+    {
+      "name": "full one history/header",
+      "passed": true
+    },
+    {
+      "name": "full type identity",
+      "passed": true
+    },
+    {
+      "name": "full checksum ordinary",
+      "passed": true
+    },
+    {
+      "name": "full exact LSN GUID",
+      "passed": true
+    },
+    {
+      "name": "diff present",
+      "passed": true
+    },
+    {
+      "name": "diff verified record",
+      "passed": true
+    },
+    {
+      "name": "diff file bytes",
+      "passed": true
+    },
+    {
+      "name": "diff one history/header",
+      "passed": true
+    },
+    {
+      "name": "diff type identity",
+      "passed": true
+    },
+    {
+      "name": "diff checksum ordinary",
+      "passed": true
+    },
+    {
+      "name": "diff exact LSN GUID",
+      "passed": true
+    },
+    {
+      "name": "diff record selects verified full",
+      "passed": true
+    },
+    {
+      "name": "diff physical chain selects full LSN GUID",
+      "passed": true
+    },
+    {
+      "name": "diff physical chain selects full LSN GUID",
+      "passed": true
+    }
+  ],
+  "task": {
+    "logonType": "ServiceAccount",
+    "nextRun": "2026-10-17T04:31:56+08:00",
+    "path": "\\",
+    "enabled": true,
+    "repetition": "PT2H",
+    "lastRun": "2026-10-17T02:45:43+08:00",
+    "multipleInstances": "IgnoreNew",
+    "state": "Ready",
+    "name": "AdsLauncher.DatabaseBackup.EDY_DEV",
+    "identity": "SYSTEM",
+    "lastResult": 0
+  },
+  "installedScripts": [
+    {
+      "Path": "D:\\AdsLauncherServer\\scripts\\Invoke-DatabaseBackup.ps1",
+      "Hash": "892E43B597040B12518D2FF27EE80B9AC58E3FBDDAF4C88C1942B234AF189D53"
+    },
+    {
+      "Path": "D:\\AdsLauncherServer\\scripts\\Register-DatabaseBackupTask.ps1",
+      "Hash": "CE80AD769720D0C594DD61C4F55DDBC21CA0392AEC61BB49C2F5017B40382218"
+    }
+  ],
+  "preservedBackups": [
+    {
+      "path": "D:\\SqlBack\\LauncherSelfCheck-20261016-a5d8196f\\backend-4375e77f21a94423abc9c1cff9d4cbc4.bak",
+      "exists": true,
+      "bytes": 12841372160,
+      "lastWriteUtc": "2026-10-16T15:09:39.5320978Z"
+    },
+    {
+      "path": "D:\\SqlBack\\LauncherSelfCheck-20261016-a5d8196f\\backend-dad916f9b4214f009cea81614154b112.bak",
+      "exists": true,
+      "bytes": 13430737408,
+      "lastWriteUtc": "2026-10-16T18:20:31.6732758Z"
+    }
+  ],
+  "metadataChecks": {
+    "installedScriptHashes": true,
+    "priorBackupsExistWithOriginalSizes": true,
+    "task": true
+  },
+  "restoreDrillPerformed": false,
+  "backupOrBusinessSqlTriggeredByThisAudit": false,
+  "sourceEvidence": [
+    "C:/Users/EDY/.codex/work-output/launcher-scheduled-backup-20261017/diagnostics/collect-backup-chain.cjs.result.txt",
+    "C:/Users/EDY/.codex/work-output/launcher-scheduled-backup-20261017/diagnostics/collect-backup-final-metadata.cjs.result.txt"
+  ]
+}
