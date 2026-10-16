@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using AdsAutomationLauncher.Models;
@@ -142,7 +141,6 @@ public static class LocalBuildManager
         {
             OpenBuildLog(result);
             var projectFile = ResolveProject(sourceDir, projectPath);
-            WaitForBuildMemory(result, log);
             var buildRoot = Path.Combine(Path.GetTempPath(), "AdsLauncherBuild", Guid.NewGuid().ToString("N"));
             result.TemporaryBuildRoot = Path.GetFullPath(buildRoot);
             var publishDir = Path.Combine(buildRoot, "publish");
@@ -184,8 +182,6 @@ public static class LocalBuildManager
             if (HasUncertainBuild(source)) throw new InvalidOperationException(UncertainBuildMessage);
             output = GetFrontendOutput(source, svc.Publish.FrontendOutputDirectory);
             var command = ResolveFrontendCommand(source, svc.Publish.FrontendBuildCommand);
-            // 内存不足时尚未创建源码锁、移动旧产物或启动构建进程。
-            WaitForBuildMemory(result, log);
             result.OutputDir = output;
             var lockPath = Path.Combine(source, ".ads-launcher-build.lock");
             AssertNoReparse(lockPath);
@@ -394,56 +390,6 @@ public static class LocalBuildManager
         if (left < message.Length && char.IsLowSurrogate(message[left])) left++;
         return message[left..];
     }
-
-    internal readonly record struct BuildMemoryStatus(ulong TotalBytes, ulong AvailableBytes);
-
-    internal static void WaitForBuildMemory(BuildResult result, Action<string>? log,
-        Func<BuildMemoryStatus>? readMemory = null, TimeSpan? maxWait = null, Action<TimeSpan>? wait = null)
-    {
-        var clock = Stopwatch.StartNew();
-        var timeout = maxWait ?? TimeSpan.FromMinutes(2);
-        var reported = false;
-        while (true)
-        {
-            var memory = (readMemory ?? ReadBuildMemory)();
-            if (memory.TotalBytes == 0 || memory.AvailableBytes > memory.TotalBytes)
-                throw new InvalidOperationException("无法确认可用物理内存，未启动构建。");
-            var reserve = Math.Max(2UL * 1024 * 1024 * 1024, memory.TotalBytes / 4);
-            if (memory.AvailableBytes >= reserve)
-            {
-                if (reported) WriteLog(result, log, "可用物理内存已恢复，继续构建。");
-                return;
-            }
-            if (!reported)
-            {
-                WriteLog(result, log, $"可用物理内存 {memory.AvailableBytes / (1024 * 1024)} MiB，开始构建前至少需要 {reserve / (1024 * 1024)} MiB 可用物理内存；最多等待 {timeout.TotalSeconds:0} 秒。");
-                reported = true;
-            }
-            var remaining = timeout - clock.Elapsed;
-            if (remaining <= TimeSpan.Zero)
-                throw new InvalidOperationException($"等待可用物理内存超时（{timeout.TotalSeconds:0} 秒），未启动构建；请停止其他高内存任务后重试。");
-            (wait ?? Thread.Sleep)(remaining < TimeSpan.FromSeconds(5) ? remaining : TimeSpan.FromSeconds(5));
-        }
-    }
-
-    private static BuildMemoryStatus ReadBuildMemory()
-    {
-        var memory = new NativeMemoryStatus { Length = (uint)Marshal.SizeOf<NativeMemoryStatus>() };
-        if (!GlobalMemoryStatusEx(ref memory))
-            throw new InvalidOperationException("无法读取可用物理内存，未启动构建（Windows 错误 " + Marshal.GetLastWin32Error() + "）。");
-        return new BuildMemoryStatus(memory.TotalPhysical, memory.AvailablePhysical);
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct NativeMemoryStatus
-    {
-        public uint Length, MemoryLoad;
-        public ulong TotalPhysical, AvailablePhysical, TotalPageFile, AvailablePageFile, TotalVirtual, AvailableVirtual, AvailableExtendedVirtual;
-    }
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GlobalMemoryStatusEx(ref NativeMemoryStatus memory);
 
     private static bool RunBuild(ProcessStartInfo start, BuildResult result, Action<string>? log, TimeSpan timeout)
     {
