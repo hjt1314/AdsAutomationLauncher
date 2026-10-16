@@ -550,3 +550,4 @@
 - 浏览器验收：真实Chrome在1366x768和390x844检查登录页，输入框与按钮完整、无横向溢出；仅出现预期未登录会话401，无页面JavaScript异常。截图与记录在本任务memory-optimization/deployment/browser，初次测试脚本的Windows参数引用错误单独保留，修正后实际浏览器检查通过。
 - 范围与限制：仅替换服务器web/agent程序，沿用runtime/scripts和运行配置；当前由AdsLauncher.MemoryWeb.20261016.01a14451任务运行，无开机触发器。未执行真实业务发布或SQL、未登录执行业务操作、未验证操作系统重启或实际业务构建峰值；内存准入不是运行中硬上限。已实现流式哈希、日志上限、历史按需加载和源码可恢复归档，不能以本地89.7%夹具结果宣称线上RSS同幅下降。
 - Git与追溯：Issue #46、feature/launcher-memory-budget、草稿PR #48。仓库本轮部署Diff仅追加project.md；完整匹配源码、聚焦差异、脚本、原始失败记录和最终verification.json均保留在本地任务目录及服务器D:\.AdsLauncherMemory-20261016-01a14451。回退前先暂停接单并保存当前data，只恢复程序；旧Agent重试新版本归档过的批次前需恢复对应源码。
+- 现场收尾补充：最终Host PID10156、后端PID15048、Agent PID10996；140条任务完整行SHA256=f470595feec6d720a10f1aaa40cb72f6b414004c3e690fad42093cf9e4937a0f，验收新增任务0。9个本轮临时计划任务已通过原生schtasks禁用，当前MemoryWeb运行任务保留；Agent空闲工作集88520KiB（约86.4MiB），仅单次快照，不代表构建峰值。完整服务器回执已取回deployment/server-final-receipt.json，程序与数据备份保留。SSH PowerShell辅助查询曾超时，最终以原生读取的JSON与退出码0的禁用回执核验，未把超时当成安装失败。
