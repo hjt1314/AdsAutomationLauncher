@@ -651,3 +651,10 @@
 - Git交付：独立分支feature/manual-sql-scheduled-backup，提交85b7397ca413c4ab8affc7b8765af55ee40bd853已推送，草稿PR #58 https://github.com/hjt1314/AdsAutomationLauncher/pull/58，基线fix/sql-execution-compatibility，关联Issue #57。独立Web源码在deliveries保存聚焦文件/清单，完整可运行包及源码仍在本任务工作输出目录；不以桌面项目混合源码覆盖。
 - 验收未完成项：用户已开启文件URL权限，但恢复浏览器控制后原标签页及新验收标签页出现Debugger unattached/导航超时，尚未选择或提交本次readonly-web-acceptance.sql，也没有新SQL成功记录。已请求重新连接Chrome扩展；不以本地测试或旧1203/4375成功记录代替新版网页上传验收。未做OS重启及数据库恢复演练。
 - 用户另报03:35后端发布353f5bff-2dd4-4117-bcb6-8d14af924c9e超时。04:06只读确认原PID16984不存在、原目录无status/备份/解压；用户已04:02主动解除为Failed。BOM/完整SHA/WinPS5.1 ParseFile均通过。另一个前端0b306b9d-f517-444b-aa55-aecddc2c76de已04:10成功，未干预或重发。新Issue #59跟踪独立后端启动故障；隔离Baseline/Prefix均WMI返回0但无回执且进程退出，不能据此归因编码或Add-Type。仅诊断目录写入，未修改或部署范围外产品代码、配置或业务数据；产品修复文件范围尚未申请/授权。
+### 2026-10-17 04:34 +08:00 两小时定时触发与最新差异备份验收
+- 本轮仅追加证据和文档，产品源码、已部署程序、配置、权限及业务数据未修改。Git Diff 范围为本日志与 deliveries/manual-sql-scheduled-backup-20261017/automatic-backup-verification.json；源代码和最终运行包哈希沿用04:20记录，未重新打包或更新服务器。
+- AdsLauncher.DatabaseBackup.EDY_DEV 于04:31:57由计划触发，04:32:01开始、04:32:23完成，RunId=20261016T203201364Z-aa9e3c2e988142d48a4b3d1c5f7341be，Differential/Succeeded/Verified，670616064字节，用时22.2761173秒。没有手动触发本轮或重放SQL。
+- 独立只读验收17项全部通过：D盘文件尺寸、msdb备份集11、HEADERONLY、CHECKSUM标志及完整基线备份集9的LSN=1818000001975900141、GUID=22B0633D-EB40-4FA5-9333-7149CE1CDF9B一致；任务Ready/LastResult0，下一触发06:31:56。VERIFYONLY由该轮执行脚本完成，未额外恢复或重复备份。旧备份保留。
+- 浏览器：用户明确允许改用Chrome DevTools，已成功连接其独立浏览器；当前仍为发布台登录页，等待用户自行登录。readonly-web-acceptance.sql哈希BA7DB638869472E261C2AFFB7C2AA2500C93E0109B8DDB100F42A7B747BD207C未变，尚未上传或执行，网页主流程验收仍未完成，PR #58继续草稿。
+- 后端发布Issue #59独立核查：隔离WMI链捕获拒绝访问/exit5，同账户SSH直运行exit0；现有原生Prepare/Commit单次隔离启动成功且回执在SSH返回后完成。具体系统原因及完整发布未确认。已向用户请求RemotePublishManager.cs、PublishFlowSelfTest.cs、project.md和仅57 Agent更新的独立范围确认；答复前不修改产品代码、不重发原发布。
+- 追溯：工作输出backup-automatic-0432-verification.json及diagnostics/collect-backup-automatic-0432.cjs.result.txt；关联Issue #57、草稿PR #58。验收已通过安装和定时备份；未完成网页上传执行、未做系统重启及数据库恢复演练。原件与全部失败记录保留，无永久删除。
