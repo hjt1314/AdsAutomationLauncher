@@ -1,0 +1,792 @@
+{
+  "capturedUtc": "2026-10-16T20:08:21.62Z",
+  "readOnly": true,
+  "root": "D:\\AdsLauncherServer",
+  "stage": "D:\\.AdsLauncherScheduledBackup-20261017-r2",
+  "update": {
+    "phase": "complete",
+    "started": "2026-10-16T19:16:20.255Z",
+    "updated": "2026-10-16T19:29:23.038Z",
+    "finished": "2026-10-16T19:29:23.038Z",
+    "root": "D:\\AdsLauncherServer",
+    "backup": "D:\\.AdsLauncherScheduledBackup-20261017-r2\\backup",
+    "taskRowsWritten": 0,
+    "payloadValidation": {
+      "fullCheckBeforeStop": true,
+      "files": 52887,
+      "manifestHash": "9508d58b527f7d27eb9a06657f3d7efd588f1e2c70e2337c86902d542d295e3d",
+      "fullCheckAfterStop": false,
+      "prepared": {
+        "files": 52887,
+        "core": [
+          "web/.selfhost-next-20261016183134962/BUILD_ID",
+          "web/.selfhost-next-20261016183134962/required-server-files.json",
+          "web/.selfhost-next-20261016183134962/routes-manifest.json",
+          "web/.selfhost-next-20261016183134962/server/app-paths-manifest.json",
+          "web/launcher-build.json",
+          "web/server.js",
+          "agent/AdsLauncher.LocalAgent.dll",
+          "agent/AdsLauncher.LocalAgent.exe"
+        ],
+        "manifestHash": "9508d58b527f7d27eb9a06657f3d7efd588f1e2c70e2337c86902d542d295e3d",
+        "fullSha256": true,
+        "reusedPriorEvidence": false,
+        "started": "2026-10-16T19:16:20.353Z",
+        "finished": "2026-10-16T19:22:43.732Z"
+      },
+      "installedCore": [
+        "web/.selfhost-next-20261016183134962/BUILD_ID",
+        "web/.selfhost-next-20261016183134962/required-server-files.json",
+        "web/.selfhost-next-20261016183134962/routes-manifest.json",
+        "web/.selfhost-next-20261016183134962/server/app-paths-manifest.json",
+        "web/launcher-build.json",
+        "web/server.js",
+        "agent/AdsLauncher.LocalAgent.dll",
+        "agent/AdsLauncher.LocalAgent.exe"
+      ],
+      "switchMethod": "same-volume directory rename; verified file contents were not recopied or rewritten"
+    },
+    "criticalBackup": {
+      "files": 247,
+      "unchangedInPlace": [
+        "agent-state/git-sources",
+        "agent-state/build-workspace-archive",
+        "agent-state/packages",
+        "tools",
+        "update-backups",
+        "update-stage"
+      ],
+      "fullDataBackup": false
+    },
+    "accountCheck": "CHECK_OK",
+    "installedAgentFixtureChecks": "passed",
+    "verificationRound1": {
+      "checks": 49,
+      "agentPid": 13532
+    },
+    "verificationRound2": {
+      "checks": 49,
+      "agentPid": 16512
+    },
+    "sameDatabaseRestartVerified": true,
+    "currentTask": "AdsLauncher.ScheduledBackup.AdsLauncherScheduledBackup-20261017-r2.web-round-2",
+    "previousStartupTasks": [
+      {
+        "name": "AdsLauncher.PublishFlow.AdsLauncherPublishFlow-20261016-90a89e.v6-web-round-2",
+        "originalEnabled": true,
+        "currentEnabled": false
+      },
+      {
+        "name": "AdsLauncher.SqlFix.AdsLauncherSqlFix-20261016-a5d8196f-r2.agent",
+        "originalEnabled": true,
+        "currentEnabled": false
+      }
+    ]
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "ok": true,
+      "started": "2026-10-16T19:27:57.043Z",
+      "finished": "2026-10-16T19:28:07.595Z",
+      "checks": [
+        {
+          "name": "compiled /launcher and cancel route",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/.selfhost-next-20261016183134962/BUILD_ID",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/.selfhost-next-20261016183134962/required-server-files.json",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/.selfhost-next-20261016183134962/routes-manifest.json",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/.selfhost-next-20261016183134962/server/app-paths-manifest.json",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/launcher-build.json",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/server.js",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: agent/AdsLauncher.LocalAgent.dll",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: agent/AdsLauncher.LocalAgent.exe",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/server.config.json",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/sql-runner.json",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/agent-state/manual-sql.json",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/agent-state/connection.protected",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/configuration/services.json",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/configuration/sftp-profiles.json",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/git-vault.key",
+          "passed": true
+        },
+        {
+          "name": "preserved file: runtime/node.exe",
+          "passed": true
+        },
+        {
+          "name": "preserved file: scripts/standalone-host.mjs",
+          "passed": true
+        },
+        {
+          "name": "preserved file: scripts/server-executor.mjs",
+          "passed": true
+        },
+        {
+          "name": "preserved file: run-component.ps1",
+          "passed": true
+        },
+        {
+          "name": "preserved file: web-process.ps1",
+          "passed": true
+        },
+        {
+          "name": "preserved file: start-server.ps1",
+          "passed": true
+        },
+        {
+          "name": "Nginx configuration preserved",
+          "passed": true
+        },
+        {
+          "name": "same original tasks and migrations",
+          "passed": true
+        },
+        {
+          "name": "SQLite integrity and foreign keys",
+          "passed": true
+        },
+        {
+          "name": "original account and business processes",
+          "passed": true
+        },
+        {
+          "name": "one Launcher host, backend and Agent",
+          "passed": true
+        },
+        {
+          "name": "Agent has no child worker",
+          "passed": true
+        },
+        {
+          "name": "database and paused Agent idle",
+          "passed": true
+        },
+        {
+          "name": "original and cancel capabilities",
+          "passed": true
+        },
+        {
+          "name": "same Agent identity",
+          "passed": true
+        },
+        {
+          "name": "fresh heartbeat from this Agent",
+          "passed": true
+        },
+        {
+          "name": "Agent actually restarted",
+          "passed": true
+        },
+        {
+          "name": "new Web READY log",
+          "passed": true
+        },
+        {
+          "name": "HTTPS login",
+          "passed": true
+        },
+        {
+          "name": "actual JS/CSS asset references",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/css/52599d284d4abe2d.css",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/css/1f6fb23d8e8f3ccb.css",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/webpack-8eedafd39a7b8aea.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/b5614202-1b37f908eeae7230.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/438-cc565c9a560990ff.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/main-app-f9d3b1dce997a003.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/810-2b8a13a0d8b81174.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/app/login/page-8c5625c80742190f.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/polyfills-42372ed130431b0a.js",
+          "passed": true
+        },
+        {
+          "name": "anonymous GET denied: /launcher/api/overview",
+          "passed": true
+        },
+        {
+          "name": "anonymous GET denied: /launcher/api/manual-sql",
+          "passed": true
+        },
+        {
+          "name": "anonymous GET denied: /launcher/api/tasks/015e8a04-8f8f-43fa-a5bd-1bf0550f21d3",
+          "passed": true
+        },
+        {
+          "name": "HTTP probes preserve tasks",
+          "passed": true
+        }
+      ],
+      "businessRequestsSent": 0,
+      "agentPid": 13532,
+      "capabilities": [
+        "git-publish-v1",
+        "publish-steps-v1",
+        "git-frontend-v1",
+        "backend-release-v1",
+        "manual-sql-v1",
+        "publish-release-v1",
+        "publish-cancel-v1"
+      ]
+    },
+    {
+      "round": 2,
+      "ok": true,
+      "started": "2026-10-16T19:29:04.415Z",
+      "finished": "2026-10-16T19:29:12.797Z",
+      "checks": [
+        {
+          "name": "compiled /launcher and cancel route",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/.selfhost-next-20261016183134962/BUILD_ID",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/.selfhost-next-20261016183134962/required-server-files.json",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/.selfhost-next-20261016183134962/routes-manifest.json",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/.selfhost-next-20261016183134962/server/app-paths-manifest.json",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/launcher-build.json",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: web/server.js",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: agent/AdsLauncher.LocalAgent.dll",
+          "passed": true
+        },
+        {
+          "name": "installed core checksum: agent/AdsLauncher.LocalAgent.exe",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/server.config.json",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/sql-runner.json",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/agent-state/manual-sql.json",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/agent-state/connection.protected",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/configuration/services.json",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/configuration/sftp-profiles.json",
+          "passed": true
+        },
+        {
+          "name": "preserved file: data/git-vault.key",
+          "passed": true
+        },
+        {
+          "name": "preserved file: runtime/node.exe",
+          "passed": true
+        },
+        {
+          "name": "preserved file: scripts/standalone-host.mjs",
+          "passed": true
+        },
+        {
+          "name": "preserved file: scripts/server-executor.mjs",
+          "passed": true
+        },
+        {
+          "name": "preserved file: run-component.ps1",
+          "passed": true
+        },
+        {
+          "name": "preserved file: web-process.ps1",
+          "passed": true
+        },
+        {
+          "name": "preserved file: start-server.ps1",
+          "passed": true
+        },
+        {
+          "name": "Nginx configuration preserved",
+          "passed": true
+        },
+        {
+          "name": "same original tasks and migrations",
+          "passed": true
+        },
+        {
+          "name": "SQLite integrity and foreign keys",
+          "passed": true
+        },
+        {
+          "name": "original account and business processes",
+          "passed": true
+        },
+        {
+          "name": "one Launcher host, backend and Agent",
+          "passed": true
+        },
+        {
+          "name": "Agent has no child worker",
+          "passed": true
+        },
+        {
+          "name": "database and paused Agent idle",
+          "passed": true
+        },
+        {
+          "name": "original and cancel capabilities",
+          "passed": true
+        },
+        {
+          "name": "same Agent identity",
+          "passed": true
+        },
+        {
+          "name": "fresh heartbeat from this Agent",
+          "passed": true
+        },
+        {
+          "name": "Agent actually restarted",
+          "passed": true
+        },
+        {
+          "name": "new Web READY log",
+          "passed": true
+        },
+        {
+          "name": "HTTPS login",
+          "passed": true
+        },
+        {
+          "name": "actual JS/CSS asset references",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/css/52599d284d4abe2d.css",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/css/1f6fb23d8e8f3ccb.css",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/webpack-8eedafd39a7b8aea.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/b5614202-1b37f908eeae7230.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/438-cc565c9a560990ff.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/main-app-f9d3b1dce997a003.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/810-2b8a13a0d8b81174.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/app/login/page-8c5625c80742190f.js",
+          "passed": true
+        },
+        {
+          "name": "asset: /launcher/_next/static/chunks/polyfills-42372ed130431b0a.js",
+          "passed": true
+        },
+        {
+          "name": "anonymous GET denied: /launcher/api/overview",
+          "passed": true
+        },
+        {
+          "name": "anonymous GET denied: /launcher/api/manual-sql",
+          "passed": true
+        },
+        {
+          "name": "anonymous GET denied: /launcher/api/tasks/015e8a04-8f8f-43fa-a5bd-1bf0550f21d3",
+          "passed": true
+        },
+        {
+          "name": "HTTP probes preserve tasks",
+          "passed": true
+        }
+      ],
+      "businessRequestsSent": 0,
+      "agentPid": 16512,
+      "capabilities": [
+        "git-publish-v1",
+        "publish-steps-v1",
+        "git-frontend-v1",
+        "backend-release-v1",
+        "manual-sql-v1",
+        "publish-release-v1",
+        "publish-cancel-v1"
+      ]
+    }
+  ],
+  "logs": {
+    "installed-publish-flow.log": {
+      "bytes": 2612,
+      "sha256": "4bf23379e0b127b8e994949571d8f679e7632cc4f463716e54a197cc41b6b627",
+      "text": "PASS: active cancellation is persisted before signalling execution\r\nPASS: progress initialization preserves cancellation request\r\nPASS: only confirmed stop produces cancelled terminal receipt\r\nPASS: late completion cannot overwrite a terminal receipt\r\nPASS: repeated cancellation is idempotent\r\nPASS: late cancellation preserves natural failure\r\nPASS: restart preserves unconfirmed cancellation and blocks duplicate publication\r\nPASS: invalid cancellation identity is rejected\r\nPASS: manual pending release removes incompatible unconfirmed cancellation from terminal update\r\nPASS: cancelled extraction does not open an archive\r\nPASS: cancelled extraction keeps source absent\r\nPASS: package hash observes cancellation\r\nPASS: directory traversal cancels even before finding a file\r\nPASS: dependency cancellation is acknowledged after process-group shutdown\r\nPASS: dependency cancellation stops the spawned child as well as its parent\r\nPASS: normal short process still completes after cancellation support 0\r\nPASS: normal short process still completes after cancellation support 1\r\nPASS: normal short process still completes after cancellation support 2\r\nPASS: frontend build propagates confirmed cancellation\r\nPASS: cancelled frontend build restores previous output\r\nPASS: confirmed cancelled process group does not leave an uncertain-build lock\r\nPASS: real PowerShell worker completes cancellation fixture: \r\nPASS: remote cancellation before write returns failed/cancelled\r\nPASS: remote cancellation preserves or restores original target bytes\r\nPASS: remote worker releases its publish lock after cancellation\r\nPASS: real PowerShell worker completes cancellation fixture: \r\nPASS: remote cancellation after write returns failed/cancelled\r\nPASS: remote cancellation preserves or restores original target bytes\r\nPASS: remote worker releases its publish lock after cancellation\r\nPASS: real PowerShell worker completes cancellation fixture: \r\nPASS: wrong cancellation identity cannot stop another remote task\r\nPASS: ordinary deployment still writes verified package contents\r\nPASS: remote worker releases its publish lock after cancellation\r\nPASS: queueing maintenance does not synchronously scan or move publication inputs\r\nPASS: pending publication blocks its background archive\r\nPASS: idle maintenance archives completed publication inputs recoverably\r\nPASS: post-publish cleanup failure preserves success and records warning\r\nPUBLISH-FLOW PASS: 37 checks; only isolated local fixtures used.\r\nRecoverable fixtures: C:\\Users\\Administrator\\AppData\\Local\\Temp\\AdsLauncher-PublishFlow-1057a4c0e28c48a0ac0899d6bc87f5bb\r\n",
+      "localPath": "C:\\Users\\EDY\\.codex\\work-output\\launcher-scheduled-backup-20261017\\diagnostics\\installed-final-20261017-040854\\installed-publish-flow.log"
+    },
+    "installed-background-maintenance.log": {
+      "bytes": 1761,
+      "sha256": "4055cd3361d75c5e72f237341227490141c4004fa3986969003559da1513fedd",
+      "text": "PASS: each malformed request has an independent failure receipt\r\nPASS: broken originals and unfinished temporary requests are retained\r\nPASS: valid work completes despite malformed requests ahead of it\r\nPASS: successful enqueue leaves only the explicitly unfinished temporary file\r\nPASS: durable cleanup request contains identities and revision without credentials or remote settings\r\nPASS: pending job retains its cleanup request without invoking remote work\r\nPASS: terminal job cleanup reads saved configuration and uses the exact release\r\nPASS: cleanup does not rewrite the published job receipt\r\nPASS: changed saved configuration blocks cleanup and records an independent failure\r\nPASS: cleanup failure is isolated, redacted and does not block later archive work\r\nPASS: failed cleanup leaves successful publish receipt unchanged\r\nPASS: queueing does not wait for a running remote cleanup\r\nPASS: repeated idle notifications cannot overlap maintenance workers\r\nPASS: queued cleanups execute serially\r\nPASS: one idle round completes all eligible leases before older archive work\r\nPASS: shutdown wait is bounded while unresolved cleanup keeps its request\r\nPASS: cancelled maintenance cannot record a late success after shutdown\r\nPASS: a later idle worker resumes the retained cleanup request\r\nPASS: transport failure after pause also retains the unresolved cleanup for retry\r\nPASS: actual lease script refuses another release and preserves its lock\r\nPASS: actual lease script archives only the matching release lock\r\nBACKGROUND-MAINTENANCE PASS: 21 checks; fixtures retained at C:\\Users\\Administrator\\AppData\\Local\\Temp\\AdsLauncher-Maintenance-b02b1e6bce0d49d3a2acff01e0d92361\r\nBackground maintenance is still in flight; request retained for a later idle run.\r\n",
+      "localPath": "C:\\Users\\EDY\\.codex\\work-output\\launcher-scheduled-backup-20261017\\diagnostics\\installed-final-20261017-040854\\installed-background-maintenance.log"
+    },
+    "installed-actual-builds.log": {
+      "bytes": 938,
+      "sha256": "45a918e540976bdf54d49aad44e1b34ffc39f999e559b35f450516baa2937346",
+      "text": "PASS: real dotnet backend fixture builds and packages: \r\nPASS: real backend source and temporary output are archived after packaging\r\nPASS: retained backend package runs after source archival: \r\nPASS: real Node frontend fixture builds and packages: \r\nPASS: real frontend source archived after build lock released\r\nPASS: retained frontend package preserves generated page after source archival\r\nPASS: real dotnet backend fixture builds and packages: \r\nPASS: real backend source and temporary output are archived after packaging\r\nPASS: retained backend package runs after source archival: \r\nPASS: real Node frontend fixture builds and packages: \r\nPASS: real frontend source archived after build lock released\r\nPASS: retained frontend package preserves generated page after source archival\r\nBUILD-FLOW PASS: 12 checks; fixtures retained at C:\\Users\\Administrator\\AppData\\Local\\Temp\\AdsLauncher-ActualBuilds-5cc3628d4d4e4b9195038a28ce26c8cd\r\n",
+      "localPath": "C:\\Users\\EDY\\.codex\\work-output\\launcher-scheduled-backup-20261017\\diagnostics\\installed-final-20261017-040854\\installed-actual-builds.log"
+    }
+  },
+  "core": [
+    {
+      "relative": "web/launcher-build.json",
+      "bytes": 27,
+      "sha256": "339f861d887c6ca2716f896ee96f414973255ccbec4f844b5a7b3deeee6a19c1",
+      "matchesManifest": true
+    },
+    {
+      "relative": "web/server.js",
+      "bytes": 7952,
+      "sha256": "59ac33e6302801d7f2d2fdc624245951ddf7dee4511c8ae1f08d21adceb49443",
+      "matchesManifest": true
+    },
+    {
+      "relative": "agent/AdsLauncher.LocalAgent.dll",
+      "bytes": 1213952,
+      "sha256": "a01e0b1a7b2490fb633886a268acdcbef6e87fb69afb0c82ff2564a4794798a2",
+      "matchesManifest": true
+    },
+    {
+      "relative": "agent/AdsLauncher.LocalAgent.exe",
+      "bytes": 162304,
+      "sha256": "6941ce02f795d00f7fd6c3787ed69849928ba1983c548b94632a6b5ec4544fa2",
+      "matchesManifest": true
+    }
+  ],
+  "webBuild": {
+    "basePath": "/launcher",
+    "directory": ".selfhost-next-20261016183134962",
+    "buildId": "d8KdApgfK-tPOSsNWF2AL"
+  },
+  "data": {
+    "originalJobCount": 150,
+    "originalRowsPresent": 150,
+    "currentJobCount": 154,
+    "originalRowsHash": "d5eab23e15f0ad7fc59b9016fb1568691c7a42d2fafc41178ab67f6abc6435dd",
+    "originalRowsUnchanged": true,
+    "integrity": true,
+    "foreignKeyViolations": 0,
+    "protectedFiles": [
+      {
+        "relative": "data/server.config.json",
+        "unchanged": true
+      },
+      {
+        "relative": "data/sql-runner.json",
+        "unchanged": true
+      },
+      {
+        "relative": "data/agent-state/manual-sql.json",
+        "unchanged": true
+      },
+      {
+        "relative": "data/agent-state/connection.protected",
+        "unchanged": true
+      },
+      {
+        "relative": "data/configuration/services.json",
+        "unchanged": true
+      },
+      {
+        "relative": "data/configuration/sftp-profiles.json",
+        "unchanged": true
+      },
+      {
+        "relative": "data/git-vault.key",
+        "unchanged": true
+      },
+      {
+        "relative": "runtime/node.exe",
+        "unchanged": true
+      },
+      {
+        "relative": "scripts/standalone-host.mjs",
+        "unchanged": true
+      },
+      {
+        "relative": "scripts/server-executor.mjs",
+        "unchanged": true
+      },
+      {
+        "relative": "run-component.ps1",
+        "unchanged": true
+      },
+      {
+        "relative": "web-process.ps1",
+        "unchanged": true
+      },
+      {
+        "relative": "start-server.ps1",
+        "unchanged": true
+      }
+    ]
+  },
+  "agent": {
+    "id": "server-8464465b109e4ecca11cffbc2b70aa68",
+    "sameIdentity": true,
+    "lastSeenUtc": "2026-10-16T20:08:21.415Z",
+    "capabilities": [
+      "git-publish-v1",
+      "publish-steps-v1",
+      "git-frontend-v1",
+      "backend-release-v1",
+      "manual-sql-v1",
+      "publish-release-v1",
+      "publish-cancel-v1"
+    ],
+    "writeBlocked": false
+  },
+  "oldPrograms": [
+    {
+      "relative": "web/launcher-build.json",
+      "path": "D:\\.AdsLauncherScheduledBackup-20261017-r2\\backup\\web\\launcher-build.json",
+      "preserved": true
+    },
+    {
+      "relative": "web/server.js",
+      "path": "D:\\.AdsLauncherScheduledBackup-20261017-r2\\backup\\web\\server.js",
+      "preserved": true
+    },
+    {
+      "relative": "agent/AdsLauncher.LocalAgent.dll",
+      "path": "D:\\.AdsLauncherScheduledBackup-20261017-r2\\backup\\agent\\AdsLauncher.LocalAgent.dll",
+      "preserved": true
+    },
+    {
+      "relative": "agent/AdsLauncher.LocalAgent.exe",
+      "path": "D:\\.AdsLauncherScheduledBackup-20261017-r2\\backup\\agent\\AdsLauncher.LocalAgent.exe",
+      "preserved": true
+    }
+  ],
+  "current": {
+    "backupTask": {
+      "repetition": "PT2H",
+      "state": "Ready",
+      "nextRun": "2026-10-17T04:31:56+08:00",
+      "identity": "SYSTEM",
+      "lastRun": "2026-10-17T02:45:43+08:00",
+      "lastResult": 0,
+      "name": "AdsLauncher.DatabaseBackup.EDY_DEV",
+      "enabled": true
+    },
+    "agents": [
+      {
+        "path": "D:\\AdsLauncherServer\\agent\\AdsLauncher.LocalAgent.exe",
+        "pid": 16512,
+        "parentPid": 15776,
+        "createdUtc": "2026-10-16T19:29:01.659017Z"
+      }
+    ],
+    "utc": "2026-10-16T20:08:54.0427758Z",
+    "web": [
+      {
+        "path": "D:\\AdsLauncherServer\\runtime\\node.exe",
+        "pid": 15776,
+        "parentPid": 18340,
+        "createdUtc": "2026-10-16T19:28:58.389394Z",
+        "role": "host"
+      },
+      {
+        "path": "D:\\AdsLauncherServer\\runtime\\node.exe",
+        "pid": 18052,
+        "parentPid": 15776,
+        "createdUtc": "2026-10-16T19:28:59.752223Z",
+        "role": "backend"
+      }
+    ]
+  },
+  "backupReceipts": [
+    {
+      "file": "20261016T183202391Z-3063c813816f4fcd8e92e5efd812aa3f-failed.json",
+      "RunId": "20261016T183202391Z-3063c813816f4fcd8e92e5efd812aa3f",
+      "StartedUtc": "2026-10-17T02:32:02.3914344+08:00",
+      "CompletedUtc": "2026-10-17T02:32:04.8838286+08:00",
+      "DaySingapore": "2026-10-17",
+      "BackupType": null,
+      "Status": "Failed",
+      "Code": "MetadataFailed",
+      "Success": false,
+      "Verified": false,
+      "BackupPath": null,
+      "Bytes": 0,
+      "BackupSetId": null,
+      "CheckpointLsn": null,
+      "BackupSetGuid": null,
+      "BaseBackupSetId": null,
+      "BaseCheckpointLsn": null,
+      "BaseBackupSetGuid": null,
+      "Stage": "Metadata"
+    },
+    {
+      "file": "20261016T183548664Z-7898511c5b184dc181358c41ebd9adf6-succeeded.json",
+      "RunId": "20261016T183548664Z-7898511c5b184dc181358c41ebd9adf6",
+      "StartedUtc": "2026-10-17T02:35:48.6643646+08:00",
+      "CompletedUtc": "2026-10-17T02:44:50.2902128+08:00",
+      "DaySingapore": "2026-10-17",
+      "BackupType": "Full",
+      "Status": "Succeeded",
+      "Code": "VerifiedBaseMissing",
+      "Success": true,
+      "Verified": true,
+      "BackupPath": "D:\\SqlBack\\LauncherSelfCheck-20261016-a5d8196f\\EDY_DEV-full-20261016T183548664Z-7898511c5b184dc181358c41ebd9adf6.bak",
+      "Bytes": 13549488640,
+      "BackupSetId": 9,
+      "CheckpointLsn": "1818000001975900141",
+      "BackupSetGuid": "22B0633D-EB40-4FA5-9333-7149CE1CDF9B",
+      "BaseBackupSetId": null,
+      "BaseCheckpointLsn": null,
+      "BaseBackupSetGuid": null,
+      "Stage": "Complete"
+    },
+    {
+      "file": "20261016T184647904Z-6ccc40b349e447f18c627331d53fcdf9-succeeded.json",
+      "RunId": "20261016T184647904Z-6ccc40b349e447f18c627331d53fcdf9",
+      "StartedUtc": "2026-10-17T02:46:47.9047615+08:00",
+      "CompletedUtc": "2026-10-17T02:47:06.1129702+08:00",
+      "DaySingapore": "2026-10-17",
+      "BackupType": "Differential",
+      "Status": "Succeeded",
+      "Code": "VerifiedDailyBase",
+      "Success": true,
+      "Verified": true,
+      "BackupPath": "D:\\SqlBack\\LauncherSelfCheck-20261016-a5d8196f\\EDY_DEV-differential-20261016T184647904Z-6ccc40b349e447f18c627331d53fcdf9.bak",
+      "Bytes": 94226944,
+      "BackupSetId": 10,
+      "CheckpointLsn": "1818000002970300001",
+      "BackupSetGuid": "351E9C38-B911-4032-AE32-09B115753E22",
+      "BaseBackupSetId": 9,
+      "BaseCheckpointLsn": "1818000001975900141",
+      "BaseBackupSetGuid": "22B0633D-EB40-4FA5-9333-7149CE1CDF9B",
+      "Stage": "Complete"
+    }
+  ],
+  "agentControl": {
+    "accepting": true,
+    "activeJob": "0b306b9d-f517-444b-aa55-aecddc2c76de",
+    "pending": false,
+    "storageFailed": false
+  },
+  "verificationSummary": {
+    "updateComplete": true,
+    "round1Passed": true,
+    "round2Passed": true,
+    "coreHashesMatch": true,
+    "original150RowsPreserved": true,
+    "originalProtectedFilesPreserved": true,
+    "oldProgramBackupPreserved": true,
+    "sevenCapabilitiesWithCancel": true,
+    "liveBackupTaskEnabled": true,
+    "newBusinessRequestsSent": 0,
+    "fullDataBackup": false,
+    "noDatabaseBackupOrVerifyOnlyExecutedThisAudit": true,
+    "scope": "Read-only deployment receipt and installed metadata audit; current publication failure handled separately"
+  }
+}
