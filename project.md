@@ -686,3 +686,5 @@
 - 文件与Diff：最终产品修改仍仅匹配独立Agent的Services/RemotePublishManager.cs（补丁+182/-23，Git最小对齐+180/-21）及local-agent/PublishFlowSelfTest.cs（+224/-0）；追加project.md。deliveries补充server-verification.json、independent-runtime-proof.json和README最终记录；上次交付补丁仅转换零上下文以通过diff格式检查，程序内容不变。完整WorkerScript、原票据查询、取消与SQL定时备份源码保持；桌面混合工程同名文件不覆盖。独立本地复核通过。
 - 影响与恢复：仅后端外层启动/早退识别及相应测试，无配置、依赖、公共接口或数据库结构变更。可恢复副本在D:\.AdsLauncherNativeStart-20261017-6d5304767b394833\backup，包含旧agent、283项关键数据和一致性SQLite，不是完整data备份；恢复程序必须沿用当前data及原票据。运行包R2字节和已记录SHA不变，后续验收证据在包外追加。
 - 验收情况：本地最终包800/59/21、部署助手41+12、服务器275文件及实际隔离成功/提前退出均通过。原业务发布未重发，旧Pending解除仍需用户授权；未做OS重启、数据库恢复演练。SQL此前04:36网页本地上传原请求已成功并无同步备份，本轮不重放SQL。Issue #59，fix/backend-native-worker-start；最终证据工作输出final-installed-verification.json及deliveries内同名摘要可追溯，无永久删除。
+
+- Git交付收尾：功能及首批现场验收提交5b6ac4b14daad07ba2839ef0dcaf6968a34eb6b4已推送并核对远端SHA；PR #60 https://github.com/hjt1314/AdsAutomationLauncher/pull/60 已创建、已附当前任务，基线feature/manual-sql-scheduled-backup，关联Issue #59。独立复核确认最终两份服务器证据逐字节相同、10项保护检查通过、无凭据字段/私钥泄露。当前原Pending解除授权尚未收到，保持原状态；PR未合并。
