@@ -1,0 +1,379 @@
+{
+  "schemaVersion": 1,
+  "passed": true,
+  "server": "47.242.21.57",
+  "installedPath": "D:\\AdsLauncherServer\\agent",
+  "issue": 59,
+  "baselineCommit": "5ba1bdd655f6ab63b815cfab2a7b5d116bbdc835",
+  "scope": [
+    "Services/RemotePublishManager.cs",
+    "local-agent/PublishFlowSelfTest.cs",
+    "project.md"
+  ],
+  "sourceDelivery": "Matching standalone Agent snapshots; desktop same-name source is not replaced",
+  "package": {
+    "fullPackage": {
+      "name": "AdsLauncher-Agent-NativeStart-20261017-R2.zip",
+      "bytes": 53419939,
+      "sha256": "2c331ae49e6d07f66dbac301f04ac4119512bd72c5fac3f5fa8eb99231f5a615",
+      "files": 351,
+      "crcAndEveryStreamSha256": true
+    },
+    "agentFiles": 275,
+    "agentDllSha256": "6e92289d98ce955039e83178bd80d3f82df4cb2d9a90917bc2ee1851653bd232",
+    "agentManifestSha256": "127940633741d53850999b7d48d6a0ad6699f315ba65e50e17d9bd762a704ae1",
+    "fixedDeploymentHelperSha256": "b4fe676d1196cb0673cb1ee1d8a6b5b783b312a87d95e3789ea0ebe0ff1b2eaa",
+    "helperRepairReceiptSha256": "bca32b8c7041ab979d3c08aa16c6e722ead1bff04eb35b38fef269bb416effc6",
+    "productBytesChangedSinceR1": false,
+    "beforePackageRetained": "AdsLauncher-Agent-NativeStart-20261017.zip"
+  },
+  "localVerificationCounts": {
+    "full": 800,
+    "publishFlow": 59,
+    "maintenance": 21,
+    "deploymentHelpers": 41,
+    "actualPlanSchema": 12
+  },
+  "fixture": {
+    "FixtureId": "f0e64a3481e743c68ef59e79a768b1c9",
+    "RemoteRoot": "C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9",
+    "AgentDirectory": "D:\\AdsLauncherServer\\agent",
+    "MappingVerified": true,
+    "Success": true,
+    "Error": "",
+    "LocalFiles": [
+      {
+        "Path": "ConsoleFixture.deps.json",
+        "Bytes": 436,
+        "Sha256": "5dcdd55bff79ed36eeded7e8891a058d2bc8ecf485e06e5c636e423be432bff9"
+      },
+      {
+        "Path": "ConsoleFixture.dll",
+        "Bytes": 11776,
+        "Sha256": "fa6f4681d25fc67337e9038a3a6bbd6b0ad400d3561d9f5fafa2bfc7ea366622"
+      },
+      {
+        "Path": "ConsoleFixture.pdb",
+        "Bytes": 11424,
+        "Sha256": "4d4c2f89d47c56c4ad6f52c70cbb60e17e314dac388e2a8571c351238e3fc4d2"
+      },
+      {
+        "Path": "ConsoleFixture.runtimeconfig.json",
+        "Bytes": 342,
+        "Sha256": "c230a317a54dd960bcbeb5f347f52e18dc665a26f7efda2159fced9a5ac7e097"
+      }
+    ],
+    "Phases": [
+      {
+        "Name": "success",
+        "Target": "C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\success",
+        "RunDirectory": "C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\.success.ads-publish\\20261017-103757-2e8381f76bfa",
+        "ElapsedSeconds": 35.6631362,
+        "Success": true,
+        "Pending": false,
+        "Cancelled": false,
+        "Message": "发布完成。旧文件备份、发布包和执行记录保留在：C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\.success.ads-publish\\20261017-103757-2e8381f76bfa 日志清理子任务结果：C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\.success.ads-publish\\20261017-103757-2e8381f76bfa\\cleanup-status.json",
+        "WorkerPid": 3768,
+        "WorkerCreatedUtc": "2026-10-17T02:38:14.7209921Z",
+        "ApplicationPid": 17120,
+        "ApplicationCreatedUtc": "2026-10-17T02:38:22.3956500Z",
+        "ApplicationReceiptCreatedUtc": "2026-10-17T02:38:22.3956502Z",
+        "StartupStdout": "",
+        "StartupStderr": "",
+        "ExactStopProof": "{\"StopRequestedUtc\":\"2026-10-17T02:38:40.3403736Z\",\"OriginalExited\":true,\"CreatedUtc\":\"2026-10-17T02:38:22.3956500Z\",\"ExecutablePath\":\"C:\\\\Program Files\\\\dotnet\\\\dotnet.exe\",\"CommandLine\":\"\\\"C:\\\\Program Files\\\\dotnet\\\\dotnet.exe\\\" \\\"C:\\\\Web\\\\WebDev\\\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\\\success\\\\ConsoleFixture.dll\\\" --fixture-id f0e64a3481e743c68ef59e79a768b1c9 --scenario success --receipt \\\"C:\\\\Web\\\\WebDev\\\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\\\success\\\\app-receipt.json\\\"\",\"ProcessId\":17120}\r\n",
+        "QueryProofs": [],
+        "Verified": true
+      },
+      {
+        "Name": "early-exit",
+        "Target": "C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\early-exit",
+        "RunDirectory": "C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\.early-exit.ads-publish\\20261017-103840-149525924504",
+        "ElapsedSeconds": 28.7816864,
+        "Success": false,
+        "Pending": true,
+        "Cancelled": false,
+        "Message": "原后端发布进程已退出或身份尚不能确认，尚无可确认的最终状态；未重新发布。请核对原 status.json 和启动日志：C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\.early-exit.ads-publish\\20261017-103840-149525924504\\worker-startup",
+        "WorkerPid": 14344,
+        "WorkerCreatedUtc": "2026-10-17T02:39:00.8462752Z",
+        "ApplicationPid": 0,
+        "ApplicationCreatedUtc": "",
+        "ApplicationReceiptCreatedUtc": "",
+        "StartupStdout": "",
+        "StartupStderr": "EARLY_EXIT_9_中文\r\n",
+        "ExactStopProof": "",
+        "QueryProofs": [
+          "{\"WorkerCreatedUtc\":\"2026-10-17T02:39:00.8462752Z\",\"WorkerPid\":14344,\"RunDirectory\":\"C:\\\\Web\\\\WebDev\\\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\\\.early-exit.ads-publish\\\\20261017-103840-149525924504\",\"State\":\"Exited\"}\r\n",
+          "{\"WorkerCreatedUtc\":\"2026-10-17T02:39:00.8462752Z\",\"WorkerPid\":14344,\"RunDirectory\":\"C:\\\\Web\\\\WebDev\\\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\\\.early-exit.ads-publish\\\\20261017-103840-149525924504\",\"State\":\"Exited\"}\r\n"
+        ],
+        "Verified": true
+      }
+    ]
+  },
+  "installedVerification": {
+    "passed": true,
+    "pendingPreserved": "d8185e43-bec0-4f69-b48c-dee655fc8a0c",
+    "agent": [
+      {
+        "id": 10700,
+        "parentId": 18164,
+        "name": "AdsLauncher.LocalAgent.exe",
+        "path": "D:\\AdsLauncherServer\\agent\\AdsLauncher.LocalAgent.exe",
+        "createdMs": 1792204579550
+      }
+    ],
+    "agentDllSha256": "6e92289d98ce955039e83178bd80d3f82df4cb2d9a90917bc2ee1851653bd232",
+    "control": {
+      "version": 1,
+      "id": "35ed37e5-fc0d-424e-8c41-43385c1cfe51",
+      "success": true,
+      "code": "ok",
+      "message": "执行端状态已读取。",
+      "status": null,
+      "agent": {
+        "accepting": false,
+        "activeJob": "",
+        "pending": true,
+        "storageFailed": false,
+        "configurationRevision": "76d26aaec1f62c1623cb70cc22d73f2020842b49096425e7bc3ed8ae59fb2af8"
+      }
+    }
+  },
+  "finalize": {
+    "capturedUtc": "2026-10-17T02:43:05.195Z",
+    "exit": "0",
+    "stderr": "",
+    "receipt": {
+      "phase": "complete",
+      "completedUtc": "2026-10-17T02:42:52.641Z",
+      "resumed": true,
+      "control": {
+        "version": 1,
+        "id": "64176739-9d72-486b-a8bf-b7e66ed43d8d",
+        "success": true,
+        "code": "ok",
+        "message": "执行端状态已读取。",
+        "status": null,
+        "agent": {
+          "accepting": true,
+          "activeJob": "",
+          "pending": true,
+          "storageFailed": false,
+          "configurationRevision": "76d26aaec1f62c1623cb70cc22d73f2020842b49096425e7bc3ed8ae59fb2af8"
+        }
+      },
+      "agentDllSha256": "6e92289d98ce955039e83178bd80d3f82df4cb2d9a90917bc2ee1851653bd232",
+      "jobCount": 162,
+      "jobHash": "bd373eebe7d93e1687fd412d7d4dabc864600d58e098a9c7b35da71822d82bb4",
+      "externalValidationSha256": "20e36629fe72ca08a9ca9d52fb1f4fd29a61852e6f2b0549d8f908d8a7c9802f",
+      "agent": [
+        {
+          "id": 10700,
+          "parentId": 18164,
+          "name": "AdsLauncher.LocalAgent.exe",
+          "path": "D:\\AdsLauncherServer\\agent\\AdsLauncher.LocalAgent.exe",
+          "createdMs": 1792204579550
+        }
+      ],
+      "tasks": [
+        {
+          "name": "AdsLauncher.DatabaseBackup.EDY_DEV",
+          "enabled": true,
+          "xml": "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n<Task version=\"1.4\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n  <RegistrationInfo>\r\n    <Description>EDY_DEV daily full and two-hour differential database backup.</Description>\r\n    <URI>\\AdsLauncher.DatabaseBackup.EDY_DEV</URI>\r\n  </RegistrationInfo>\r\n  <Principals>\r\n    <Principal id=\"BackupSystem\">\r\n      <UserId>S-1-5-18</UserId>\r\n      <RunLevel>HighestAvailable</RunLevel>\r\n    </Principal>\r\n  </Principals>\r\n  <Settings>\r\n    <AllowHardTerminate>false</AllowHardTerminate>\r\n    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>\r\n    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>\r\n    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>\r\n    <Hidden>true</Hidden>\r\n    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>\r\n    <StartWhenAvailable>true</StartWhenAvailable>\r\n    <IdleSettings>\r\n      <StopOnIdleEnd>false</StopOnIdleEnd>\r\n      <RestartOnIdle>false</RestartOnIdle>\r\n    </IdleSettings>\r\n    <UseUnifiedSchedulingEngine>true</UseUnifiedSchedulingEngine>\r\n  </Settings>\r\n  <Triggers>\r\n    <TimeTrigger>\r\n      <StartBoundary>2026-10-17T02:31:56+08:00</StartBoundary>\r\n      <Repetition>\r\n        <Interval>PT2H</Interval>\r\n      </Repetition>\r\n    </TimeTrigger>\r\n  </Triggers>\r\n  <Actions Context=\"BackupSystem\">\r\n    <Exec>\r\n      <Command>C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe</Command>\r\n      <Arguments>-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File \"D:\\AdsLauncherServer\\scripts\\Invoke-DatabaseBackup.ps1\" -Mode Auto</Arguments>\r\n      <WorkingDirectory>D:\\AdsLauncherServer\\scripts</WorkingDirectory>\r\n    </Exec>\r\n  </Actions>\r\n</Task>",
+          "xmlSha256": "1af4c19de2423467fafc2f9b6a3b932d817650b16f8c313ec677406c19bb19a1"
+        },
+        {
+          "name": "AdsLauncher.ScheduledBackup.AdsLauncherScheduledBackup-20261017-r2.web-round-2",
+          "enabled": true,
+          "xml": "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n<Task version=\"1.4\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n  <RegistrationInfo>\r\n    <URI>\\AdsLauncher.ScheduledBackup.AdsLauncherScheduledBackup-20261017-r2.web-round-2</URI>\r\n  </RegistrationInfo>\r\n  <Principals>\r\n    <Principal id=\"A\">\r\n      <UserId>S-1-5-21-1044674613-2088256997-1521619392-500</UserId>\r\n      <LogonType>InteractiveToken</LogonType>\r\n      <RunLevel>HighestAvailable</RunLevel>\r\n    </Principal>\r\n  </Principals>\r\n  <Settings>\r\n    <DisallowStartIfOnBatteries>true</DisallowStartIfOnBatteries>\r\n    <StopIfGoingOnBatteries>true</StopIfGoingOnBatteries>\r\n    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>\r\n    <Hidden>true</Hidden>\r\n    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>\r\n    <Priority>4</Priority>\r\n    <IdleSettings>\r\n      <StopOnIdleEnd>true</StopOnIdleEnd>\r\n      <RestartOnIdle>false</RestartOnIdle>\r\n    </IdleSettings>\r\n    <UseUnifiedSchedulingEngine>true</UseUnifiedSchedulingEngine>\r\n  </Settings>\r\n  <Triggers />\r\n  <Actions Context=\"A\">\r\n    <Exec>\r\n      <Command>C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe</Command>\r\n      <Arguments>-NoProfile -ExecutionPolicy Bypass -File \"D:\\.AdsLauncherScheduledBackup-20261017-r2\\web-round-2.ps1\"</Arguments>\r\n      <WorkingDirectory>D:\\AdsLauncherServer</WorkingDirectory>\r\n    </Exec>\r\n  </Actions>\r\n</Task>",
+          "xmlSha256": "3d92eb1750d761caea39c775415b2f532f008713d6ab289824a8f909f3a3cce3"
+        }
+      ],
+      "note": "Original Pending is retained and still blocks business writes; no release or replay was requested."
+    }
+  },
+  "finalLiveProof": {
+    "passed": true,
+    "capturedUtc": "2026-10-17T02:46:31.847Z",
+    "readOnly": true,
+    "checks": [
+      {
+        "name": "Finalized and accepting with original Pending",
+        "passed": true
+      },
+      {
+        "name": "Original 162 job rows unchanged",
+        "passed": true
+      },
+      {
+        "name": "All original journal bytes unchanged",
+        "passed": true
+      },
+      {
+        "name": "All protected config and program hashes unchanged",
+        "passed": true
+      },
+      {
+        "name": "Original two task definitions unchanged",
+        "passed": true
+      },
+      {
+        "name": "Original Web and business process identities unchanged",
+        "passed": true
+      },
+      {
+        "name": "New Agent remains same PID and creation time",
+        "passed": true
+      },
+      {
+        "name": "New Agent heartbeat fresh",
+        "passed": true
+      },
+      {
+        "name": "SQLite integrity and foreign keys",
+        "passed": true
+      },
+      {
+        "name": "Owned temporary tasks disabled without stop or delete",
+        "passed": true
+      }
+    ],
+    "agent": [
+      {
+        "id": 10700,
+        "parentId": 18164,
+        "name": "AdsLauncher.LocalAgent.exe",
+        "path": "D:\\AdsLauncherServer\\agent\\AdsLauncher.LocalAgent.exe",
+        "createdMs": 1792204579550
+      }
+    ],
+    "web": [
+      {
+        "id": 15776,
+        "parentId": 18340,
+        "path": "D:\\AdsLauncherServer\\runtime\\node.exe",
+        "createdMs": 1792178938389,
+        "kind": "host"
+      },
+      {
+        "id": 18052,
+        "parentId": 15776,
+        "path": "D:\\AdsLauncherServer\\runtime\\node.exe",
+        "createdMs": 1792178939752,
+        "kind": "backend"
+      }
+    ],
+    "control": {
+      "version": 1,
+      "id": "24fc209a-3b24-4242-8932-5f2174a8fd1d",
+      "success": true,
+      "code": "ok",
+      "message": "执行端状态已读取。",
+      "status": null,
+      "agent": {
+        "accepting": true,
+        "activeJob": "",
+        "pending": true,
+        "storageFailed": false,
+        "configurationRevision": "76d26aaec1f62c1623cb70cc22d73f2020842b49096425e7bc3ed8ae59fb2af8"
+      }
+    },
+    "jobCount": 162,
+    "jobHash": "bd373eebe7d93e1687fd412d7d4dabc864600d58e098a9c7b35da71822d82bb4",
+    "heartbeat": "2026-10-17T02:46:09.983Z",
+    "agentDllSha256": "6e92289d98ce955039e83178bd80d3f82df4cb2d9a90917bc2ee1851653bd232",
+    "protectedHashCount": 27,
+    "tasks": [
+      {
+        "name": "AdsLauncher.DatabaseBackup.EDY_DEV",
+        "enabled": true,
+        "xmlSha256": "1af4c19de2423467fafc2f9b6a3b932d817650b16f8c313ec677406c19bb19a1"
+      },
+      {
+        "name": "AdsLauncher.ScheduledBackup.AdsLauncherScheduledBackup-20261017-r2.web-round-2",
+        "enabled": true,
+        "xmlSha256": "3d92eb1750d761caea39c775415b2f532f008713d6ab289824a8f909f3a3cce3"
+      }
+    ],
+    "ownedTasks": {
+      "completedUtc": "2026-10-17T02:45:58.956Z",
+      "disabled": [
+        {
+          "name": "AdsLauncher.NativeStart.AdsLauncherNativeStart-20261017-6d5304767b394833.agent",
+          "enabled": false,
+          "state": "Running"
+        },
+        {
+          "name": "AdsLauncher.NativeStart.AdsLauncherNativeStart-20261017-6d5304767b394833.maintenance-finalize",
+          "enabled": false,
+          "state": "Disabled"
+        },
+        {
+          "name": "AdsLauncher.NativeStart.AdsLauncherNativeStart-20261017-6d5304767b394833.maintenance-update",
+          "enabled": false,
+          "state": "Disabled"
+        },
+        {
+          "name": "AdsLauncher.NativeStart.AdsLauncherNativeStart-20261017-6d5304767b394833.maintenance-verify",
+          "enabled": false,
+          "state": "Disabled"
+        }
+      ],
+      "protectedTasksUnchanged": true,
+      "tasksStopped": 0,
+      "tasksDeleted": 0,
+      "previousTimeout": "Original cleanup disabled three before SSH timeout; independent inspection found one unchanged maintenance-verify; disabled only this remaining task.",
+      "localReaderCorrection": "First followup rejected before mutation due path canonicalizer used for array; corrected to direct protected XML hash comparison."
+    },
+    "finalReceiptSha256": "4134cc9dd9568a8f7be2bb831ddcdf3ba36c61739973020e15eb3d6ef4f59d0f",
+    "backup": [
+      "agent",
+      "critical-data-manifest.json",
+      "data",
+      "old-agent-manifest.json"
+    ]
+  },
+  "externalValidation": {
+    "path": "D:\\.AdsLauncherNativeStart-20261017-6d5304767b394833\\external-validation.json",
+    "sha256": "20e36629fe72ca08a9ca9d52fb1f4fd29a61852e6f2b0549d8f908d8a7c9802f",
+    "passed": true,
+    "capturedUtc": "2026-10-17T02:42:10.544Z",
+    "agentDllSha256": "6e92289d98ce955039e83178bd80d3f82df4cb2d9a90917bc2ee1851653bd232",
+    "requestId": "20261017-103757-2e8381f76bfa",
+    "fixtureId": "f0e64a3481e743c68ef59e79a768b1c9",
+    "reportSha256": "8f7d87edd9e5c254e054cfd695d7f44ff02c7e4cb2c163eb7a41f3f70520491f",
+    "installedVerificationSha256": "2da1d6f8e3857c44cb81e46c536f757020198f08e7e954677ac25e14e39a732a",
+    "checks": [
+      {
+        "name": "Actual uploaded DotNet fixture succeeded under yonw_club",
+        "passed": true
+      },
+      {
+        "name": "Actual early exit remained Pending without replay or fabricated status",
+        "passed": true
+      },
+      {
+        "name": "Exact fixture application exited after identity-bound stop",
+        "passed": true
+      },
+      {
+        "name": "Installed 275 program identities and protected 162 jobs, state, processes and tasks verified",
+        "passed": true
+      },
+      {
+        "name": "Verification processes both completed exit zero",
+        "passed": true
+      }
+    ],
+    "limits": [
+      "No original business publish replayed",
+      "Original Pending retained",
+      "No OS reboot or database restore drill"
+    ]
+  },
+  "limits": [
+    "Original business publish not replayed",
+    "Original d818 Pending retained and still blocks new writes; separate authorization requested",
+    "No OS reboot acceptance",
+    "No database restore drill"
+  ]
+}
