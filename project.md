@@ -688,3 +688,13 @@
 - 验收情况：本地最终包800/59/21、部署助手41+12、服务器275文件及实际隔离成功/提前退出均通过。原业务发布未重发，旧Pending解除仍需用户授权；未做OS重启、数据库恢复演练。SQL此前04:36网页本地上传原请求已成功并无同步备份，本轮不重放SQL。Issue #59，fix/backend-native-worker-start；最终证据工作输出final-installed-verification.json及deliveries内同名摘要可追溯，无永久删除。
 
 - Git交付收尾：功能及首批现场验收提交5b6ac4b14daad07ba2839ef0dcaf6968a34eb6b4已推送并核对远端SHA；PR #60 https://github.com/hjt1314/AdsAutomationLauncher/pull/60 已创建、已附当前任务，基线feature/manual-sql-scheduled-backup，关联Issue #59。独立复核确认最终两份服务器证据逐字节相同、10项保护检查通过、无凭据字段/私钥泄露。当前原Pending解除授权尚未收到，保持原状态；PR未合并。
+
+### 2026-10-17 10:54 +08:00 用户授权解除09:32旧发布待确认并验证队列恢复
+- 用户明确回复“允许解除这条待确认，保留核查说明”。10:51再次只读确认d8185e43-bec0-4f69-b48c-dee655fc8a0c原目录无status、无匹配进程，原收据仍55110字节及原SHA；通过已登录网页官方“解除待确认”表单一次提交核查原因，没有调用重试、终止或远端命令。
+- 解除审计任务f6c4a7dd-edeb-4fd0-a742-3599304f5f21于10:52:57完成Succeeded；目标任务行政标记Failed，原因明确“原远程结果仍未知，未确认发布成功”，原记录、脚本和发布包保留。此状态不代表远端发布失败已获证明，也不代表远端取消成功。审计目标、原因、服务和Agent均与回执一致。
+- 10:54:06独立只读8项验收通过：原journal完整55110字节前缀SHA不变，Sequence10追加至11并绑定ReleaseJobId，最终97626字节；其余151份原receipt字节和161条原任务完整行SHA6330f09318a9fbf9a29ff8686537996c1757790ceac4082c1d9c5c543a8ed57d不变。总163条仅新增1条审计任务；队列空、pending=false、accepting=true、storageFailed=false，Agent10700同创建时间且心跳正常。
+- 网页实际验收：显示“已解除待确认/已完成”，返回SQL脚本DEV/Ads.Api后旧阻塞提示消失、文件选择入口已启用，原04:36上传SQL成功结果仍显示。未上传或执行新SQL、未重放原业务发布；原远端仍只有4份原文件且无status/匹配进程。
+- 文件与Git Diff：仅追加project.md、deliveries/backend-native-start-20261017/pending-release-verification.json并更新README当前状态；产品源码、配置、交付程序包均零差异，无重新部署。证据pending-release/before.cjs.result.txt、after.cjs.result.txt、ui-after.txt及verification.json保留，沿用Issue #59与PR #60。此前安装验收记录是解除前快照，不覆盖其历史Pending证据；当前状态以本条为准。
+- 影响范围仅人工任务登记与解除写阻止；全部原业务发布/SQL和D盘备份保留。验收无未通过项；未执行新业务发布、SQL、OS重启或恢复演练，本次解除不需要这些操作。无永久删除。
+
+- 记录措辞补充：本轮“未调用远端命令”仅指官方解除分支未发送执行、停止或重放业务发布的远端命令；本任务使用SSH进行了上述只读文件/进程/数据库状态核验。

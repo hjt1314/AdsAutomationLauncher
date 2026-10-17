@@ -10,4 +10,6 @@ Issue #59。仅修改匹配已部署独立Agent源码的Services/RemotePublishMa
 
 目标D:\AdsLauncherServer\agent，使用原Administrator正常drain/stop和同卷可恢复切换，保留原Pending d8185e43-bec0-4f69-b48c-dee655fc8a0c及全部任务收据，不解除或重放。Web、运行配置、业务进程及数据库备份任务保持。恢复只能换回程序并沿用当前data，不覆盖历史。最终现场验收结果与证据见下段。未做OS重启或数据库恢复演练。
 
-最终现场结果：已安装并于10:42:52恢复接单，Agent PID10700。真实隔离发布成功和首状态前提前退出保留Pending两场景通过，最终10项保护检查通过；原162任务和Pending记录保持。详见server-verification.json与independent-runtime-proof.json。原Pending仍阻止新业务操作，其解除需要单独授权。
+最终现场结果：已安装并于10:42:52恢复接单，Agent PID10700。真实隔离发布成功和首状态前提前退出保留Pending两场景通过，最终10项保护检查通过；原162任务和Pending记录保持。详见server-verification.json与independent-runtime-proof.json。安装时保留的原Pending已在用户随后明确授权下解除，最终结果见下段。
+
+用户授权后于10:52:57通过官方网页解除原d8185e43任务，审计请求f6c4a7dd已完成；原结果未知说明和原journal前缀保留。10:54独立8项验收通过，当前队列空、pending=false，SQL上传入口可用；未重发业务发布或SQL。见pending-release-verification.json。
