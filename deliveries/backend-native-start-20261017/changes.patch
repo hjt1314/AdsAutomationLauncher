@@ -1,38 +1,17 @@
 --- before/Services/RemotePublishManager.cs
 +++ after/Services/RemotePublishManager.cs
-@@ -32,7 +32,7 @@
- 
- /// <summary>
- /// Windows 远程发布与独立 .NET 重启。文件使用 SFTP，命令使用 SSH；
+@@ -35 +35 @@
 -/// 后端由独立 WMI 进程完成切换，前端在 SSH 会话执行；断线后不重复发布或宣称成功。
 +/// 后端由捕获日志的独立原生进程完成切换，前端在 SSH 会话执行；断线后不重复发布或宣称成功。
- /// </summary>
- public static class RemotePublishManager
- {
-@@ -232,6 +232,7 @@
-         var result = new RemotePublishResult();
-         var started = false;
-         var cancelSent = false;
+@@ -234,0 +235 @@
 +        BackendWorkerLaunch? backendLaunch = null;
-         try
-         {
-             cancellationToken.ThrowIfCancellationRequested();
-@@ -353,7 +354,11 @@
-             UploadText(connection.Sftp, sftpRun + "/request.json", JsonSerializer.Serialize(request), cancellationToken: cancellationToken);
-             // Windows PowerShell 5.1 用 BOM 识别中文脚本；请求 JSON 使用显式 UTF-8 读取。
-             if (p.Kind == PublishKind.DotNet)
+@@ -355,0 +357 @@
 +            {
-                 UploadText(connection.Sftp, sftpRun + "/cleanup-runtime-logs.ps1", PathHelpers + RemoteRuntimeLogCleanup.Script, withBom: true, cancellationToken: cancellationToken);
+@@ -356,0 +359,3 @@
 +                // 原生定义通过文件传输，避免把 Add-Type 源码塞入 Windows 命令行。
 +                UploadText(connection.Sftp, sftpRun + "/launch-worker.ps1", BuildBackendWorkerLaunchScript(runDirectory), withBom: true, cancellationToken: cancellationToken);
 +            }
-             UploadText(connection.Sftp, sftpRun + "/deploy.ps1", PathHelpers + RemoteProcessLogging.Script + WorkerScript + RemoteRuntimeLogCleanup.LaunchScript, withBom: true, cancellationToken: cancellationToken);
-             log(restartOnly ? "重启请求已准备；仅上传执行脚本和请求记录，使用服务器现有文件。" : "上传完成；服务器将校验、预解压，再开始备份更新。");
-             prepared?.Invoke(runDirectory);
-@@ -375,18 +380,21 @@
-             }
-             else
-             {
+@@ -378,8 +383,10 @@
 -                string commandResult;
 -                try { commandResult = RunPowerShell(connection.Ssh, workerScript); }
 -                catch (RemoteCommandException ex)
@@ -51,18 +30,9 @@
 +                    return result;
 +                }
 +                log($"远程{operation}任务已通过原生进程启动，PID：{backendLaunch.WorkerPid}；创建时间：{backendLaunch.WorkerCreatedUtc}；启动日志：{backendLaunch.LogDirectory}");
-             }
-             var seenLines = 0;
-             var frontendExitObserved = false;
-             var deadline = DateTime.UtcNow.AddMinutes(20);
+@@ -389,0 +397 @@
 +            var nextBackendProbeUtc = DateTime.UtcNow.AddSeconds(5);
-             while (DateTime.UtcNow < deadline)
-             {
-                 Thread.Sleep(1000);
-@@ -441,6 +449,30 @@
-                         throw new IOException("前端更新命令已退出，但没有可确认的最终状态，文件可能已部分更新。");
-                     frontendExitObserved = true;
-                 }
+@@ -443,0 +452,24 @@
 +                if (backendLaunch != null && DateTime.UtcNow >= nextBackendProbeUtc)
 +                {
 +                    nextBackendProbeUtc = DateTime.UtcNow.AddSeconds(10);
@@ -87,13 +57,7 @@
 +                        return result;
 +                    }
 +                }
-             }
- 
-             result.Pending = true;
-@@ -458,13 +490,19 @@
-         }
-         catch (RemoteCommandException ex)
-         {
+@@ -461 +493,6 @@
 -            result.Message = $"服务器拒绝{operation}命令：" + ex.Message;
 +            result.Pending = started && svc.Publish?.Kind == PublishKind.DotNet;
 +            result.Message = result.Pending
@@ -101,21 +65,11 @@
 +                  Path.Combine(result.RemoteRunDirectory, "status.json") +
 +                  (svc.Publish?.Kind == PublishKind.DotNet ? " 及 " + Path.Combine(result.RemoteRunDirectory, "worker-startup") : "") + "。原因：" + ex.Message
 +                : $"服务器拒绝{operation}命令：" + ex.Message;
-         }
-         catch (Exception ex)
-         {
-             result.Pending = started;
-             result.Message = started
+@@ -467 +504,2 @@
 -                ? $"连接或结果读取中断，远程{operation}结果未知，请勿重复操作；请检查 " + Path.Combine(result.RemoteRunDirectory, "status.json") + "。原因：" + ex.Message
 +                ? $"连接或结果读取中断，远程{operation}结果未知，请勿重复操作；请检查 " + Path.Combine(result.RemoteRunDirectory, "status.json") +
 +                  (svc.Publish?.Kind == PublishKind.DotNet ? " 及 " + Path.Combine(result.RemoteRunDirectory, "worker-startup") : "") + "。原因：" + ex.Message
-                 : operation + "未完成：" + ex.Message;
-         }
-         log(result.Message);
-@@ -539,18 +577,139 @@
-         var values = DecodeValue("workerFile", Path.Combine(runDirectory, "deploy.ps1"));
-         // 静态文件没有驻留进程；直接在 SSH 会话内运行脚本，不要求 WMI 权限。
-         if (kind == PublishKind.StaticFiles) return values + "& $workerFile\n";
+@@ -542,12 +580,133 @@
 -        return values + DecodeValue("runDirectory", runDirectory) + """
 -                $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 -                $command = '"' + $powershell + '" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $workerFile + '"'
@@ -261,32 +215,17 @@
 +    $failure|ConvertTo-Json -Depth 5 -Compress
 +} finally { if ($null -ne $launch) { $launch.Dispose() } }
 +""";
-     }
- 
-     private static string BuildPowerShellCommand(string script)
 --- before/local-agent/PublishFlowSelfTest.cs
 +++ after/local-agent/PublishFlowSelfTest.cs
-@@ -1,4 +1,8 @@
+@@ -0,0 +1,3 @@
 +using System.Diagnostics;
 +using System.Reflection;
 +using System.Text;
- using System.Text.Json;
+@@ -1,0 +5 @@
 +using AdsAutomationLauncher.Models;
- using AdsAutomationLauncher.Services;
- 
- namespace AdsLauncher.LocalAgent;
-@@ -42,6 +46,7 @@
-         }
-         try
-         {
+@@ -44,0 +49 @@
 +            NativeWorkerChecks(root, Check);
-             JournalChecks(root, Check, Reject);
-             PublishCancellationSelfTest.Run(root, Check, Reject);
-             ArchiveChecks(root, Check);
-@@ -56,6 +61,225 @@
-             return 1;
-         }
-     }
+@@ -58,0 +64,219 @@
 +
 +    private static void NativeWorkerChecks(string root, Action<bool, string> check)
 +    {
@@ -506,6 +445,3 @@
 +    }
 +
 +    private static string PsLiteral(string value) => "'" + value.Replace("'", "''") + "'";
- 
-     private static void JournalChecks(string root, Action<bool, string> check, Action<Action, string> reject)
-     {
