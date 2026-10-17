@@ -633,3 +633,36 @@
 - 实际验收：实例iZyuvp8t0uyqweZ\SQLEXPRESS、EDY_DEV、D:\SqlBack\LauncherSelfCheck-20261016-a5d8196f及sqlcmd执行器预检通过；最终manual-sql.json SHA=6a7262354454de23ba5513b5d94fff32dbba2203d14ea616dcc9c46b9b9c53f5。无sql-execute或SqlTicket；仅Prepare产生备份票据，预期bak不存在，目录仍仅保留此前4375请求的12841372160字节备份。未执行所选SQL、未再次建表/备份、未重启或替换程序。
 - 验收边界：本轮网页从main读取相同SQL并成功预检已通过；浏览器本地文件选择仍受扩展文件URL权限限制，没有通过本地选择控件重新上传。预检不代表所选SQL语句执行成功；原先ADO.NET建表/迁移和只读执行证据仍按前述记录，不重放。当前任务队列为空；原发布Failed是人工终止记录。
 - 文件与追溯：本轮产品代码Diff=0、服务器配置沿用前条记录，仓库只追加project.md。截图publish-release-complete.png及web-sql-preflight-success.png；独立证据audit/release-observe-20261016180820677.cjs.result.txt、audit/sql-preflight-result-20261016181350413.cjs.result.txt均在launcher-sql-failure-20261017-0140。继续关联Issue #54、PR #56；无永久删除。
+
+### 2026-10-17 02:36 +08:00 手动SQL取消同步备份与独立定时备份（实施及验收中）
+- 用户明确确认“每日完整＋每2小时差异”，允许在已确认文件范围修改并更新57 Web/Agent；另补充确认app/dashboard.tsx仅修改一处旧备份文案。保留既有发布终止能力和后端一键发布的备份流程，不重放旧SQL。
+- 基线：47.242.21.57的D:\AdsLauncherServer，原Agent DLL 8f2b31093d7b5a93829fa4d2dfa601f2473a3112452ed13e74bc29efc7534550；使用已交付发布取消版本Web和SQL修复配套共享源码，未用主目录混合代码覆盖。Issue #57，feature/manual-sql-scheduled-backup，工作树C:\Users\EDY\.codex\worktrees\sql-scheduled-backup\AdsAutomationLauncher。原主目录既有未提交内容保留。
+- 文件：local-agent/ManualSqlRunner.cs、ManualSqlPlan.cs、ManualSqlSelfTest.cs，app/manual-sql-panel.tsx，app/dashboard.tsx（仅一处文案），deployment/Invoke-DatabaseBackup.ps1、Register-DatabaseBackupTask.ps1、MANUAL-SQL.md，tests/database-backup.ps1及本日志。独立Web源码在本任务source/web，不属于桌面项目同名路径；Git交付将保留聚焦源码/差异与清单。
+- 变更：新手动SQL直接上传后发送一次SQL请求，不调用同步备份；持久化scheduled-backup-v1标记，旧ready需重新预检，旧Pending仅查询原票据。保持目标/哈希/配置校验、15分钟有效期及错误停止。独立SYSTEM计划任务每2小时触发，按新加坡日期每日首轮普通完整、后续差异；CHECKSUM、VERIFYONLY及备份头/历史/基线LSN与GUID一致才记成功。旧备份不自动删除，低空间或基线异常保留证据并停止该轮。
+- 本地验收：Agent最终自包含发布编译通过并800项自检；Web最终/launcher构建和手动SQL路由/SQLite72项通过；备份脚本Windows PowerShell5.1最终19组199项通过，含原生TaskScheduler XML及真实SqlConnectionStringBuilder构造。初轮现场发现非法XML ServiceAccount枚举、CIM导出默认值省略导致误报、ApplicationName属性适配错误，均保留原版/原失败记录后在已授权文件内最小修复。
+- 当前现场：独立计划任务已注册并读回AlreadyExists/Unchanged；首次元数据前失败未写备份，已核实并修复。新Invoke已实际通过目标实例/EDY_DEV元数据读取并再次启动同一计划任务作首次备份验收。Web/Agent仍在新stage准备完整负载，尚未切换；不宣称部署或备份验收完成。
+- 恢复与边界：程序切换前须空闲/暂停、保留旧Web/Agent和关键状态/SQLite一致性副本，原data和任务不替换。旧请求1203a8e3-8e9b-4bab-b28a-9bf29eeaae65已于02:23:15成功，不能取消已完成SQL，不回滚或重发。Chrome扩展文件URL权限仍拦截本地上传验收，已请求用户开启；最终现场结果另行追加。
+- 02:56 现场补充：SYSTEM 备份任务已完成首次 Full（02:35:48–02:44:50，13,549,488,640 字节）与 Differential（02:46:47–02:47:06，94,226,944 字节，18.208 秒），两者 Succeeded/Success=true/Verified=true。CHECKSUM、VERIFYONLY及独立 HEADERONLY/msdb/文件尺寸/完整基线 LSN=1818000001975900141、GUID=22B0633D-EB40-4FA5-9333-7149CE1CDF9B匹配通过；未做恢复演练。旧备份保留，下一触发04:31:56+08。证据 backup-verification-final.json。
+- 最终运行包 AdsLauncher-ManualSql-ScheduledBackup-20261017.zip 共338,259,061字节，SHA256 1d20bbfa64b568dc7bb1542b0ab2cb9bad844f2b5c2a2f46e1a92fc380ce1b72；53,187个文件的CRC/流SHA通过。程序尚未切换，正在校验服务器stage-r2的52,887个文件。实测机器CPU争用、该准备器Priority=BelowNormal且5.5秒CPU/IO全零；精确绑定PID/启动时间/父子命令后仅将本任务Node19252和PS5304调为Normal并读回，未改业务进程/全局配置/安全软件。完整文件校验标准不变；Chrome文件URL权限用户已开启，真实网页上传验收待更新完成后执行。
+### 2026-10-17 04:20 +08:00 定时备份版Web与Agent安装完成，网页SQL验收待浏览器连接
+- 已于03:29:23在47.242.21.57完成D:\AdsLauncherServer的Web/Agent更新；准备与切换前两次52,887文件完整SHA均通过，同卷目录rename后安装核心哈希通过。保留旧Web/Agent及247份关键状态与SQLite一致性副本，原data不替换，不是整份data全量备份。原150条任务完整行哈希、13项关键配置/runtime/scripts哈希一致，完整性及外键检查通过。
+- 最终Agent DLL=a01e0b1a7b2490fb633886a268acdcbef6e87fb69afb0c82ff2564a4794798a2，PID16512；WebHost15776/backend18052，build目录.selfhost-next-20261016183134962，BUILD_ID=d8KdApgfK-tPOSsNWF2AL。原账户--server-check为CHECK_OK，安装后取消37/维护21/实际构建12项通过，同一数据库两轮启动均49项通过，7能力含publish-cancel-v1，最终恢复接单。完整现场证据final-installed-verification.json。
+- 安装收尾：本任务3个prepare/update临时计划任务已禁用并读回Disabled；独立预演任务也已禁用。最终Web启动任务AdsLauncher.ScheduledBackup.AdsLauncherScheduledBackup-20261017-r2.web-round-2保留；数据库备份任务XML未变化，SYSTEM/Enabled/Ready/LastResult0。没有永久删除。
+- Git交付：独立分支feature/manual-sql-scheduled-backup，提交85b7397ca413c4ab8affc7b8765af55ee40bd853已推送，草稿PR #58 https://github.com/hjt1314/AdsAutomationLauncher/pull/58，基线fix/sql-execution-compatibility，关联Issue #57。独立Web源码在deliveries保存聚焦文件/清单，完整可运行包及源码仍在本任务工作输出目录；不以桌面项目混合源码覆盖。
+- 验收未完成项：用户已开启文件URL权限，但恢复浏览器控制后原标签页及新验收标签页出现Debugger unattached/导航超时，尚未选择或提交本次readonly-web-acceptance.sql，也没有新SQL成功记录。已请求重新连接Chrome扩展；不以本地测试或旧1203/4375成功记录代替新版网页上传验收。未做OS重启及数据库恢复演练。
+- 用户另报03:35后端发布353f5bff-2dd4-4117-bcb6-8d14af924c9e超时。04:06只读确认原PID16984不存在、原目录无status/备份/解压；用户已04:02主动解除为Failed。BOM/完整SHA/WinPS5.1 ParseFile均通过。另一个前端0b306b9d-f517-444b-aa55-aecddc2c76de已04:10成功，未干预或重发。新Issue #59跟踪独立后端启动故障；隔离Baseline/Prefix均WMI返回0但无回执且进程退出，不能据此归因编码或Add-Type。仅诊断目录写入，未修改或部署范围外产品代码、配置或业务数据；产品修复文件范围尚未申请/授权。
+### 2026-10-17 04:34 +08:00 两小时定时触发与最新差异备份验收
+- 本轮仅追加证据和文档，产品源码、已部署程序、配置、权限及业务数据未修改。Git Diff 范围为本日志与 deliveries/manual-sql-scheduled-backup-20261017/automatic-backup-verification.json；源代码和最终运行包哈希沿用04:20记录，未重新打包或更新服务器。
+- AdsLauncher.DatabaseBackup.EDY_DEV 于04:31:57由计划触发，04:32:01开始、04:32:23完成，RunId=20261016T203201364Z-aa9e3c2e988142d48a4b3d1c5f7341be，Differential/Succeeded/Verified，670616064字节，用时22.2761173秒。没有手动触发本轮或重放SQL。
+- 独立只读验收17项全部通过：D盘文件尺寸、msdb备份集11、HEADERONLY、CHECKSUM标志及完整基线备份集9的LSN=1818000001975900141、GUID=22B0633D-EB40-4FA5-9333-7149CE1CDF9B一致；任务Ready/LastResult0，下一触发06:31:56。VERIFYONLY由该轮执行脚本完成，未额外恢复或重复备份。旧备份保留。
+- 浏览器：用户明确允许改用Chrome DevTools，已成功连接其独立浏览器；当前仍为发布台登录页，等待用户自行登录。readonly-web-acceptance.sql哈希BA7DB638869472E261C2AFFB7C2AA2500C93E0109B8DDB100F42A7B747BD207C未变，尚未上传或执行，网页主流程验收仍未完成，PR #58继续草稿。
+- 后端发布Issue #59独立核查：隔离WMI链捕获拒绝访问/exit5，同账户SSH直运行exit0；现有原生Prepare/Commit单次隔离启动成功且回执在SSH返回后完成。具体系统原因及完整发布未确认。已向用户请求RemotePublishManager.cs、PublishFlowSelfTest.cs、project.md和仅57 Agent更新的独立范围确认；答复前不修改产品代码、不重发原发布。
+- 追溯：工作输出backup-automatic-0432-verification.json及diagnostics/collect-backup-automatic-0432.cjs.result.txt；关联Issue #57、草稿PR #58。验收已通过安装和定时备份；未完成网页上传执行、未做系统重启及数据库恢复演练。原件与全部失败记录保留，无永久删除。
+
+### 2026-10-17 10:20 +08:00 网页本地上传SQL成功记录独立验收完成
+- 用户已自行登录DevTools独立浏览器，并明确确认后端启动修复文件范围和仅57 Agent更新；新后端修复独立Issue #59、fix/backend-native-worker-start处理，本轮SQL成功记录不重发任何请求。
+- 只读核实用户04:34:49提交的本地上传计划7d7e6a85-e72f-4191-8069-15321ef06b89（source.kind=upload），04:36:07执行任务4863ab1a-cbcb-4b3a-8eee-1a177d88f87d于04:36:44成功；文件20261017_report_readonly_probe.sql，2118字节，SHA256=455d7276988e94e7c0dd41fbbf5452d992bcc030f8b2c289fd1ef8a2938632d0。计划内容、上传服务器文件、上传manifest和实际执行inputs/000000.sql逐字节SHA完全一致，内容检查为只读诊断。
+- 原生SQL请求36825b460b114361920a73b71c9512e0的原status为Succeeded/Success=true/Pending=false、文件ExitCode=0；Web实际打开该原任务显示执行成功并保存截图。策略scheduled-backup-v1；预检生成但未使用的备份请求2f1602c5f9f44f5889426296ebc7f40a无status、无对应backend备份文件，确认本次执行没有同步备份。没有将磁盘上的备用票据误当备份已执行。
+- 当前安装DLL仍a01e0b1a7b2490fb633886a268acdcbef6e87fb69afb0c82ff2564a4794798a2，独立SQL只读查询确认EDY_DEV原自检表仍4列0行；定时备份历史继续正常，未再次建表或重放旧SQL。
+- 验收情况：当前版本Web本地上传、预检、实际SQL执行、原回执、文件身份及不同步备份9项核对通过；该操作由用户自行完成，本任务进行独立只读验收，没有把未提交的readonly-web-acceptance.sql冒充已执行。未做OS重启及数据库恢复演练。最新09:32后端任务d8185e43-bec0-4f69-b48c-dee655fc8a0c仍Pending，不擅自解除、终止或重发。
+- 文件与Diff：产品源码和运行包未变；仅追加project.md、deliveries/manual-sql-scheduled-backup-20261017/web-sql-verification.json及web-sql-success.png。工作输出web-sql-success-0436.json、web-sql-success-0436.png及diagnostics原始结果可追溯；关联Issue #57、PR #58，原主目录既有改动保留，无永久删除。

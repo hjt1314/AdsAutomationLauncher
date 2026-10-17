@@ -1,0 +1,47 @@
+[
+  {
+    "path": "local-agent/ManualSqlRunner.cs",
+    "sha256": "0f1b40fce469e0d68c2c246377bcba59e95576feebec7b194d393a76242e5021",
+    "beforeSha256": "b8b2d9d52bfca189c05e4dc13f93c1f98c87d6b7f2a25cd894b0da0621116161"
+  },
+  {
+    "path": "local-agent/ManualSqlPlan.cs",
+    "sha256": "d6744e1e97adbbce17ab48e237a72569aee7cce49a3f42d40a9bfe3a47b2ea04",
+    "beforeSha256": "24291d77fd1a8d8f6c74f00224eab0ee16e7fe7cc3cd834954e39a65297c3c7e"
+  },
+  {
+    "path": "local-agent/ManualSqlSelfTest.cs",
+    "sha256": "6fd0d495b25be4234a301c90d3b1ad0bec3126cd2ba9b9506bbea0282939ad3e",
+    "beforeSha256": "41c042980a59cbdb6c1e34699476d7c3753357dde26b7b09fe7aa7116ae069fe"
+  },
+  {
+    "path": "app/manual-sql-panel.tsx",
+    "sha256": "a155487cab5d659e2c38070fc4a168a351ecec73ef3f3ce40c2fc72c3728a30d",
+    "beforeSha256": "c82f619000a2fa7afa0c59cf02494143e3cde108491d05da1a0be799640bcbf8"
+  },
+  {
+    "path": "app/dashboard.tsx",
+    "sha256": "3897b0ca32896381ef24bb67e94a8869992dd3d3453088d91eaa6e50024b245e",
+    "beforeSha256": "dbe0830378e536c2980cc822662dbc4a9488c63984a4fd270466769540ec8646"
+  },
+  {
+    "path": "deployment/Invoke-DatabaseBackup.ps1",
+    "sha256": "892e43b597040b12518d2ff27ee80b9ac58e3fbddaf4c88c1942b234af189d53",
+    "beforeSha256": null
+  },
+  {
+    "path": "deployment/Register-DatabaseBackupTask.ps1",
+    "sha256": "ce80ad769720d0c594dd61c4f55ddbc21ca0392aec61bb49c2f5017b40382218",
+    "beforeSha256": null
+  },
+  {
+    "path": "deployment/MANUAL-SQL.md",
+    "sha256": "5663d16ced7e62e7138a4b54253c8399f893aed37b0fb3b622b5205ce8816dbf",
+    "beforeSha256": "b97946ed1bde47ef7a6682f6c7c0402936862406d9da90099a87a252836f795e"
+  },
+  {
+    "path": "tests/database-backup.ps1",
+    "sha256": "4b9897d259f4f442a9503e85d204b64e7a415908e27d29dbcfe22803ad5874d3",
+    "beforeSha256": null
+  }
+]

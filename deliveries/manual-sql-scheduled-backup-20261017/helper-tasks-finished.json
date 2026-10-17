@@ -1,0 +1,21 @@
+{
+  "helpers": [
+    {
+      "name": "AdsLauncher.ScheduledBackup.prepare.20261017",
+      "enabled": false,
+      "state": "Disabled"
+    },
+    {
+      "name": "AdsLauncher.ScheduledBackup.prepare.20261017.r2",
+      "enabled": false,
+      "state": "Disabled"
+    },
+    {
+      "name": "AdsLauncher.ScheduledBackup.update.20261017.r2",
+      "enabled": false,
+      "state": "Disabled"
+    }
+  ],
+  "deletedFiles": 0,
+  "backupTaskUnchanged": true
+}
