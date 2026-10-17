@@ -1,0 +1,99 @@
+{
+  "capturedUtc": "2026-10-17T02:18:06.836Z",
+  "performedBy": "User via Web local upload; independently inspected by Codex without replay",
+  "passed": true,
+  "environment": "47.242.21.57 / D:\\AdsLauncherServer",
+  "executionJobId": "4863ab1a-cbcb-4b3a-8eee-1a177d88f87d",
+  "preflightId": "7d7e6a85-e72f-4191-8069-15321ef06b89",
+  "createdUtc": "2026-10-16T20:36:07.327Z",
+  "completedUtc": "2026-10-16T20:36:44.262Z",
+  "fileName": "20261017_report_readonly_probe.sql",
+  "fileBytes": 2118,
+  "sha256": "455d7276988e94e7c0dd41fbbf5452d992bcc030f8b2c289fd1ef8a2938632d0",
+  "sourceKind": "upload",
+  "executionPolicy": "scheduled-backup-v1",
+  "sqlRequestId": "36825b460b114361920a73b71c9512e0",
+  "nativeResult": {
+    "State": "Succeeded",
+    "ErrorCode": "Succeeded",
+    "Message": "本次 SQL 文件全部执行完成。",
+    "RequestId": "36825b460b114361920a73b71c9512e0",
+    "RemoteRunDirectory": "C:\\Web\\WebDev\\.ads-automation.ads-manual-sql\\.7d7e6a85-e72f-4191-8069-15321ef06b89.ads-sql-execution\\36825b460b114361920a73b71c9512e0",
+    "ConfigurationHash": "52C8152092F1606B84A60B494C0B452D8D2FA33642F81E8F7442022678D7186A",
+    "ConfigurationStateDirectory": "D:\\AdsLauncherServer\\data\\.sql-runner-state-337ADBB6F31BD2B1",
+    "RequestFingerprint": "0BA2EBF62A576949C97D0A9D9954D9880BF6481B979034CD2993AF140549BBFD",
+    "WorkerPid": 18820,
+    "WorkerCreatedUtcTicks": 639277797887568300,
+    "SqlCmdPid": 16204,
+    "SqlCmdCreatedUtcTicks": 639277797987994600,
+    "LaunchIdentityIncomplete": false,
+    "UpdatedUtc": "2026-10-16T20:36:39.8015508Z",
+    "Files": [
+      {
+        "RelativePath": "20261017_report_readonly_probe.sql",
+        "State": "Succeeded",
+        "Message": "执行完成。",
+        "ExitCode": 0
+      }
+    ],
+    "Success": true,
+    "Pending": false
+  },
+  "unusedBackupRequestId": "2f1602c5f9f44f5889426296ebc7f40a",
+  "unusedBackupStatusExists": false,
+  "unusedBackupFileExists": false,
+  "databaseReadOnlyVerification": {
+    "ServerName": "iZyuvp8t0uyqweZ\\SQLEXPRESS",
+    "DatabaseName": "EDY_DEV",
+    "VerifiedUtc": "2026-10-17T02:17:14.8353915",
+    "SelfCheckObjectId": 1739153241,
+    "SelfCheckColumns": 4,
+    "SelfCheckRows": 0,
+    "BackupSetCount": 7,
+    "LatestBackupSetId": 13
+  },
+  "checks": [
+    {
+      "name": "Web local-upload source",
+      "passed": true
+    },
+    {
+      "name": "Web execution job succeeded",
+      "passed": true
+    },
+    {
+      "name": "Native final success",
+      "passed": true
+    },
+    {
+      "name": "Plan uploaded and executed bytes match",
+      "passed": true
+    },
+    {
+      "name": "Scheduled backup policy",
+      "passed": true
+    },
+    {
+      "name": "No synchronous backup execution or file",
+      "passed": true
+    },
+    {
+      "name": "Installed Agent matches accepted build",
+      "passed": true
+    },
+    {
+      "name": "Original self-check table retained",
+      "passed": true
+    },
+    {
+      "name": "Read-only script checked",
+      "passed": true
+    }
+  ],
+  "screenshot": "web-sql-success-0436.png",
+  "screenshotSha256": "67BA7BBA32C62381A7DFD615B4F01A0F929E6A3AB57A87EE9770A8AE2D320C1C",
+  "limitations": [
+    "No database restore drill or operating system restart",
+    "The prepared readonly-web-acceptance.sql was not submitted; the user independently uploaded and executed 20261017_report_readonly_probe.sql"
+  ]
+}

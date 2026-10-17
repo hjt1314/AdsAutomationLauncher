@@ -658,3 +658,11 @@
 - 浏览器：用户明确允许改用Chrome DevTools，已成功连接其独立浏览器；当前仍为发布台登录页，等待用户自行登录。readonly-web-acceptance.sql哈希BA7DB638869472E261C2AFFB7C2AA2500C93E0109B8DDB100F42A7B747BD207C未变，尚未上传或执行，网页主流程验收仍未完成，PR #58继续草稿。
 - 后端发布Issue #59独立核查：隔离WMI链捕获拒绝访问/exit5，同账户SSH直运行exit0；现有原生Prepare/Commit单次隔离启动成功且回执在SSH返回后完成。具体系统原因及完整发布未确认。已向用户请求RemotePublishManager.cs、PublishFlowSelfTest.cs、project.md和仅57 Agent更新的独立范围确认；答复前不修改产品代码、不重发原发布。
 - 追溯：工作输出backup-automatic-0432-verification.json及diagnostics/collect-backup-automatic-0432.cjs.result.txt；关联Issue #57、草稿PR #58。验收已通过安装和定时备份；未完成网页上传执行、未做系统重启及数据库恢复演练。原件与全部失败记录保留，无永久删除。
+
+### 2026-10-17 10:20 +08:00 网页本地上传SQL成功记录独立验收完成
+- 用户已自行登录DevTools独立浏览器，并明确确认后端启动修复文件范围和仅57 Agent更新；新后端修复独立Issue #59、fix/backend-native-worker-start处理，本轮SQL成功记录不重发任何请求。
+- 只读核实用户04:34:49提交的本地上传计划7d7e6a85-e72f-4191-8069-15321ef06b89（source.kind=upload），04:36:07执行任务4863ab1a-cbcb-4b3a-8eee-1a177d88f87d于04:36:44成功；文件20261017_report_readonly_probe.sql，2118字节，SHA256=455d7276988e94e7c0dd41fbbf5452d992bcc030f8b2c289fd1ef8a2938632d0。计划内容、上传服务器文件、上传manifest和实际执行inputs/000000.sql逐字节SHA完全一致，内容检查为只读诊断。
+- 原生SQL请求36825b460b114361920a73b71c9512e0的原status为Succeeded/Success=true/Pending=false、文件ExitCode=0；Web实际打开该原任务显示执行成功并保存截图。策略scheduled-backup-v1；预检生成但未使用的备份请求2f1602c5f9f44f5889426296ebc7f40a无status、无对应backend备份文件，确认本次执行没有同步备份。没有将磁盘上的备用票据误当备份已执行。
+- 当前安装DLL仍a01e0b1a7b2490fb633886a268acdcbef6e87fb69afb0c82ff2564a4794798a2，独立SQL只读查询确认EDY_DEV原自检表仍4列0行；定时备份历史继续正常，未再次建表或重放旧SQL。
+- 验收情况：当前版本Web本地上传、预检、实际SQL执行、原回执、文件身份及不同步备份9项核对通过；该操作由用户自行完成，本任务进行独立只读验收，没有把未提交的readonly-web-acceptance.sql冒充已执行。未做OS重启及数据库恢复演练。最新09:32后端任务d8185e43-bec0-4f69-b48c-dee655fc8a0c仍Pending，不擅自解除、终止或重发。
+- 文件与Diff：产品源码和运行包未变；仅追加project.md、deliveries/manual-sql-scheduled-backup-20261017/web-sql-verification.json及web-sql-success.png。工作输出web-sql-success-0436.json、web-sql-success-0436.png及diagnostics原始结果可追溯；关联Issue #57、PR #58，原主目录既有改动保留，无永久删除。
