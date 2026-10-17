@@ -1,0 +1,16 @@
+{
+  "fullPackage": {
+    "name": "AdsLauncher-Agent-NativeStart-20261017-R2.zip",
+    "bytes": 53419939,
+    "sha256": "2c331ae49e6d07f66dbac301f04ac4119512bd72c5fac3f5fa8eb99231f5a615",
+    "files": 351,
+    "crcAndEveryStreamSha256": true
+  },
+  "agentFiles": 275,
+  "agentDllSha256": "6e92289d98ce955039e83178bd80d3f82df4cb2d9a90917bc2ee1851653bd232",
+  "agentManifestSha256": "127940633741d53850999b7d48d6a0ad6699f315ba65e50e17d9bd762a704ae1",
+  "fixedDeploymentHelperSha256": "b4fe676d1196cb0673cb1ee1d8a6b5b783b312a87d95e3789ea0ebe0ff1b2eaa",
+  "helperRepairReceiptSha256": "bca32b8c7041ab979d3c08aa16c6e722ead1bff04eb35b38fef269bb416effc6",
+  "productBytesChangedSinceR1": false,
+  "beforePackageRetained": "AdsLauncher-Agent-NativeStart-20261017.zip"
+}

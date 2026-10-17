@@ -1,0 +1,134 @@
+{
+  "capturedUtc": "2026-10-17T02:41:53.646Z",
+  "readOnly": true,
+  "fixtureSuccess": true,
+  "verification": {
+    "path": "D:\\.AdsLauncherNativeStart-20261017-6d5304767b394833\\server-fixture-results-f0e64a3481e743c68ef59e79a768b1c9\\verification.json",
+    "bytes": 4951,
+    "sha256": "8f7d87edd9e5c254e054cfd695d7f44ff02c7e4cb2c163eb7a41f3f70520491f"
+  },
+  "installedVerification": {
+    "path": "D:\\.AdsLauncherNativeStart-20261017-6d5304767b394833\\installed-verification.json",
+    "bytes": 32995,
+    "sha256": "2da1d6f8e3857c44cb81e46c536f757020198f08e7e954677ac25e14e39a732a"
+  },
+  "installedPassed": true,
+  "success": {
+    "status": {
+      "Message": "发布完成。旧文件备份、发布包和执行记录保留在：C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\.success.ads-publish\\20261017-103757-2e8381f76bfa 日志清理子任务结果：C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\.success.ads-publish\\20261017-103757-2e8381f76bfa\\cleanup-status.json",
+      "WorkerCreatedUtc": "2026-10-17T02:38:14.7209921Z",
+      "Cancelled": false,
+      "UpdatedUtc": "2026-10-17T02:38:32.6133632Z",
+      "State": "Succeeded",
+      "WorkerPid": 3768,
+      "Lines": [
+        "10:38:19 开始检查远程任务；此时尚未停止程序。",
+        "10:38:20 上传包和 4 个文件校验通过。",
+        "10:38:21 停止指定 .NET 程序，匹配实例：0",
+        "10:38:21 正在备份将被覆盖的文件：C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\.success.ads-publish\\20261017-103757-2e8381f76bfa\\backup",
+        "10:38:21 备份校验完成，正在更新目标目录。",
+        "10:38:22 正在后台启动 dotnet 程序。",
+        "10:38:22 运行日志：C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\.success.ads-publish\\runtime\\2CA56DF06EDE287D6CD63B8829A956FA368513C3531E8B25B5ED0D286136CA06\\20261017-023822368-2f501ff9165248fea2578d0414421d74",
+        "10:38:32 进程已持续运行 10 秒，PID：17120（未配置 HTTP 健康检查）。",
+        "10:38:32 发布完成。旧文件备份、发布包和执行记录保留在：C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\.success.ads-publish\\20261017-103757-2e8381f76bfa 日志清理子任务结果：C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\.success.ads-publish\\20261017-103757-2e8381f76bfa\\cleanup-status.json"
+      ],
+      "ApplicationCreatedUtc": "2026-10-17T02:38:22.3956500Z",
+      "ApplicationPid": 17120
+    },
+    "startupFiles": [
+      "claim.json",
+      "committed.json",
+      "stderr.log",
+      "stdout.log",
+      "worker.json"
+    ],
+    "appReceipt": {
+      "FixtureId": "f0e64a3481e743c68ef59e79a768b1c9",
+      "Scenario": "success",
+      "Pid": 17120,
+      "StartTimeUtc": "2026-10-17T02:38:22.3956502Z",
+      "Account": "IZYUVP8T0UYQWEZ\\yonw_club",
+      "FullPath": "C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\success\\ConsoleFixture.dll",
+      "Cwd": "C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\success",
+      "Arguments": [
+        "--fixture-id",
+        "f0e64a3481e743c68ef59e79a768b1c9",
+        "--scenario",
+        "success",
+        "--receipt",
+        "C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\success\\app-receipt.json"
+      ],
+      "ReceiptCreatedUtc": "2026-10-17T02:38:22.6957382Z"
+    },
+    "target": [
+      {
+        "path": "C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\success\\ConsoleFixture.deps.json",
+        "bytes": 436,
+        "sha256": "5dcdd55bff79ed36eeded7e8891a058d2bc8ecf485e06e5c636e423be432bff9",
+        "expected": "5dcdd55bff79ed36eeded7e8891a058d2bc8ecf485e06e5c636e423be432bff9",
+        "matched": true
+      },
+      {
+        "path": "C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\success\\ConsoleFixture.dll",
+        "bytes": 11776,
+        "sha256": "fa6f4681d25fc67337e9038a3a6bbd6b0ad400d3561d9f5fafa2bfc7ea366622",
+        "expected": "fa6f4681d25fc67337e9038a3a6bbd6b0ad400d3561d9f5fafa2bfc7ea366622",
+        "matched": true
+      },
+      {
+        "path": "C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\success\\ConsoleFixture.pdb",
+        "bytes": 11424,
+        "sha256": "4d4c2f89d47c56c4ad6f52c70cbb60e17e314dac388e2a8571c351238e3fc4d2",
+        "expected": "4d4c2f89d47c56c4ad6f52c70cbb60e17e314dac388e2a8571c351238e3fc4d2",
+        "matched": true
+      },
+      {
+        "path": "C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\success\\ConsoleFixture.runtimeconfig.json",
+        "bytes": 342,
+        "sha256": "c230a317a54dd960bcbeb5f347f52e18dc665a26f7efda2159fced9a5ac7e097",
+        "expected": "c230a317a54dd960bcbeb5f347f52e18dc665a26f7efda2159fced9a5ac7e097",
+        "matched": true
+      }
+    ],
+    "logs": [
+      {
+        "path": "C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\.success.ads-publish\\runtime\\2CA56DF06EDE287D6CD63B8829A956FA368513C3531E8B25B5ED0D286136CA06\\20261017-023822368-2f501ff9165248fea2578d0414421d74\\stderr.log",
+        "bytes": 39,
+        "sha256": "55c85f55561fe2bd1148306653f4a6af9b99c616187ec9c5c7a1013a3923d0a0",
+        "text": "CONSOLE_FIXTURE_STDERR_中文_SUCCESS\r\n"
+      },
+      {
+        "path": "C:\\Web\\WebDev\\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9\\.success.ads-publish\\runtime\\2CA56DF06EDE287D6CD63B8829A956FA368513C3531E8B25B5ED0D286136CA06\\20261017-023822368-2f501ff9165248fea2578d0414421d74\\stdout.log",
+        "bytes": 39,
+        "sha256": "837c2af93ffa078401ea7f7fd81cd1c1a9d15bf409a0dd19d29ce4d59c682c32",
+        "text": "CONSOLE_FIXTURE_STDOUT_中文_SUCCESS\r\n"
+      }
+    ]
+  },
+  "early": {
+    "statusExists": false,
+    "startupFiles": [
+      "claim.json",
+      "committed.json",
+      "stderr.log",
+      "stdout.log",
+      "worker.json"
+    ],
+    "executions": "1\r\n",
+    "stderr": "EARLY_EXIT_9_中文\r\n"
+  },
+  "originalPending": {
+    "statusExists": false,
+    "files": [
+      "cleanup-runtime-logs.ps1",
+      "deploy.ps1",
+      "package.zip",
+      "request.json"
+    ],
+    "journal": {
+      "path": "D:\\AdsLauncherServer\\data\\agent-state\\job-d8185e43-bec0-4f69-b48c-dee655fc8a0c.json",
+      "bytes": 55110,
+      "sha256": "4c82467daafbeb89a16498cc5130af5cf113bce652ba4c321f6274840a7c9486"
+    }
+  }
+}

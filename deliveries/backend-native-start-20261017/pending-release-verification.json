@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 1,
+  "operation": "User-authorized official Web release-pending; no remote publish replay",
+  "authorization": "允许解除这条待确认，保留核查说明",
+  "before": {
+    "capturedUtc": "2026-10-17T02:51:59.743Z",
+    "readOnly": true,
+    "id": "d8185e43-bec0-4f69-b48c-dee655fc8a0c",
+    "cutoffRowid": 162,
+    "original": {
+      "id": "d8185e43-bec0-4f69-b48c-dee655fc8a0c",
+      "action": "git-publish",
+      "status": "pending",
+      "created_at": "2026-10-17T01:32:57.556Z",
+      "updated_at": "2026-10-17T01:56:19.752Z"
+    },
+    "active": [
+      {
+        "id": "d8185e43-bec0-4f69-b48c-dee655fc8a0c",
+        "action": "git-publish",
+        "status": "pending"
+      }
+    ],
+    "otherOriginalJobs": {
+      "count": 161,
+      "sha256": "6330f09318a9fbf9a29ff8686537996c1757790ceac4082c1d9c5c543a8ed57d"
+    },
+    "control": {
+      "version": 1,
+      "id": "12a6a116-054f-4514-aef8-6e8fee52b366",
+      "success": true,
+      "code": "ok",
+      "message": "执行端状态已读取。",
+      "status": null,
+      "agent": {
+        "accepting": true,
+        "activeJob": "",
+        "pending": true,
+        "storageFailed": false,
+        "configurationRevision": "76d26aaec1f62c1623cb70cc22d73f2020842b49096425e7bc3ed8ae59fb2af8"
+      }
+    },
+    "remote": {
+      "dir": "C:\\Web\\WebDev\\.ads-automation.ads-publish\\20261017-093305-9a007bc547cc",
+      "files": [
+        "cleanup-runtime-logs.ps1",
+        "deploy.ps1",
+        "package.zip",
+        "request.json"
+      ],
+      "statusExists": false,
+      "matchedProcesses": "[]"
+    },
+    "journal": {
+      "bytes": 55110,
+      "sha256": "4c82467daafbeb89a16498cc5130af5cf113bce652ba4c321f6274840a7c9486"
+    }
+  },
+  "after": {
+    "capturedUtc": "2026-10-17T02:54:06.522Z",
+    "readOnly": true,
+    "passed": true,
+    "checks": [
+      {
+        "name": "Audit succeeded and original manually failed",
+        "passed": true
+      },
+      {
+        "name": "Exact target reason and same service Agent",
+        "passed": true
+      },
+      {
+        "name": "Original journal prefix retained and exactly one release appended",
+        "passed": true
+      },
+      {
+        "name": "Other 161 original jobs and all their receipts unchanged",
+        "passed": true
+      },
+      {
+        "name": "Only one audit added; queue clear",
+        "passed": true
+      },
+      {
+        "name": "Agent accepting and Pending cleared",
+        "passed": true
+      },
+      {
+        "name": "Agent same PID creation and fresh heartbeat",
+        "passed": true
+      },
+      {
+        "name": "Original remote request not replayed",
+        "passed": true
+      }
+    ],
+    "original": {
+      "id": "d8185e43-bec0-4f69-b48c-dee655fc8a0c",
+      "status": "failed",
+      "message": "已按用户确认主动解除待确认状态并记为失败；未执行或停止远程任务。原因：用户已明确授权解除本条待确认并保留核查说明。10:51只读核对原请求20261017-093305-9a007bc547cc：无status.json、无匹配执行进程，原包和脚本保留。原远程结果仍未知，未确认发布成功；本次仅人工解除等待并记为失败，不停止远端进程、不回滚、不重新发布。"
+    },
+    "audit": {
+      "id": "f6c4a7dd-edeb-4fd0-a742-3599304f5f21",
+      "status": "succeeded",
+      "createdUtc": "2026-10-17T02:52:49.805Z",
+      "updatedUtc": "2026-10-17T02:52:57.848Z",
+      "arguments": {
+        "targetJobId": "d8185e43-bec0-4f69-b48c-dee655fc8a0c",
+        "reason": "用户已明确授权解除本条待确认并保留核查说明。10:51只读核对原请求20261017-093305-9a007bc547cc：无status.json、无匹配执行进程，原包和脚本保留。原远程结果仍未知，未确认发布成功；本次仅人工解除等待并记为失败，不停止远端进程、不回滚、不重新发布。"
+      },
+      "verifiedOutput": {
+        "targetJobId": "d8185e43-bec0-4f69-b48c-dee655fc8a0c",
+        "reason": "用户已明确授权解除本条待确认并保留核查说明。10:51只读核对原请求20261017-093305-9a007bc547cc：无status.json、无匹配执行进程，原包和脚本保留。原远程结果仍未知，未确认发布成功；本次仅人工解除等待并记为失败，不停止远端进程、不回滚、不重新发布。"
+      }
+    },
+    "control": {
+      "version": 1,
+      "id": "8eb4d286-be00-42d8-ba76-a0ae44f34955",
+      "success": true,
+      "code": "ok",
+      "message": "执行端状态已读取。",
+      "status": null,
+      "agent": {
+        "accepting": true,
+        "activeJob": "",
+        "pending": false,
+        "storageFailed": false,
+        "configurationRevision": "76d26aaec1f62c1623cb70cc22d73f2020842b49096425e7bc3ed8ae59fb2af8"
+      }
+    },
+    "jobCount": 163,
+    "active": [],
+    "otherJobs": {
+      "count": 161,
+      "sha256": "6330f09318a9fbf9a29ff8686537996c1757790ceac4082c1d9c5c543a8ed57d"
+    },
+    "journal": {
+      "bytes": 97626,
+      "prefixBytes": 55110,
+      "prefixSha256": "4c82467daafbeb89a16498cc5130af5cf113bce652ba4c321f6274840a7c9486",
+      "beforeSequence": 10,
+      "sequence": 11,
+      "releaseJobId": "f6c4a7dd-edeb-4fd0-a742-3599304f5f21",
+      "otherReceipts": 151,
+      "otherReceiptsUnchanged": true
+    },
+    "agent": [
+      {
+        "id": 10700,
+        "parentId": 18164,
+        "name": "AdsLauncher.LocalAgent.exe",
+        "path": "D:\\AdsLauncherServer\\agent\\AdsLauncher.LocalAgent.exe",
+        "createdMs": 1792204579550
+      }
+    ],
+    "heartbeat": "2026-10-17T02:53:58.468Z",
+    "remote": {
+      "files": [
+        {
+          "name": "cleanup-runtime-logs.ps1",
+          "bytes": 9080,
+          "sha256": "c65b5e8606947a1a0b428e2ec88d314730686abdbf67dad83037410c9b85cb08"
+        },
+        {
+          "name": "deploy.ps1",
+          "bytes": 33915,
+          "sha256": "5fc4c33ebc3fd3f978d2e2450c23a14679ef30e054cf6789b6052e1f49f6b748"
+        },
+        {
+          "name": "package.zip",
+          "bytes": 16258646,
+          "sha256": "b82049a9537ab732cffab2cca1ba39f2fe612ca2550f73104b90962ab98e9366"
+        },
+        {
+          "name": "request.json",
+          "bytes": 30231,
+          "sha256": "3803aaca71eae77e56c2a109b279d17ebf2ce4e0e3670fce97b875198e41903b"
+        }
+      ],
+      "matchedProcesses": "[]"
+    }
+  },
+  "uiVerification": {
+    "passed": true,
+    "pendingBlockMessageAbsent": true,
+    "sqlFilePickerEnabled": true,
+    "selectedService": "Ads.Api - ecs2-dev",
+    "originalSuccessfulSqlRecordVisible": true,
+    "newSqlSubmitted": false,
+    "snapshotSha256": "f4819913e415cb546c949536bca46ed013cbbf207b03fcd072837377a2ac50a0"
+  },
+  "limits": [
+    "Original remote business publish outcome remains unknown",
+    "No new business publish or SQL execution submitted"
+  ]
+}

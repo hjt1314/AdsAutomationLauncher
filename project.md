@@ -666,3 +666,35 @@
 - 当前安装DLL仍a01e0b1a7b2490fb633886a268acdcbef6e87fb69afb0c82ff2564a4794798a2，独立SQL只读查询确认EDY_DEV原自检表仍4列0行；定时备份历史继续正常，未再次建表或重放旧SQL。
 - 验收情况：当前版本Web本地上传、预检、实际SQL执行、原回执、文件身份及不同步备份9项核对通过；该操作由用户自行完成，本任务进行独立只读验收，没有把未提交的readonly-web-acceptance.sql冒充已执行。未做OS重启及数据库恢复演练。最新09:32后端任务d8185e43-bec0-4f69-b48c-dee655fc8a0c仍Pending，不擅自解除、终止或重发。
 - 文件与Diff：产品源码和运行包未变；仅追加project.md、deliveries/manual-sql-scheduled-backup-20261017/web-sql-verification.json及web-sql-success.png。工作输出web-sql-success-0436.json、web-sql-success-0436.png及diagnostics原始结果可追溯；关联Issue #57、PR #58，原主目录既有改动保留，无永久删除。
+
+### 2026-10-17 10:36 +08:00 后端原生启动修复与Agent更新（现场验收进行中）
+- 用户明确确认Services/RemotePublishManager.cs、local-agent/PublishFlowSelfTest.cs及project.md，验证后仅更新57 Agent。Issue #59，独立分支fix/backend-native-worker-start，基于当前SQL定时备份分支5ba1bdd。当前桌面仓库同名执行器与已安装独立Agent配套源不同，沿用既有交付方式，在匹配源快照内最小修复并在deliveries/backend-native-start-20261017保存两份最终源码/聚焦补丁/修改前后SHA，不覆盖混合桌面源码。
+- 变更：后端以SFTP上传原生启动helper及短SSH入口，复用现有Initialize-CapturedLaunch、Prepare/Commit；保存原PID+创建时间、阶段和双流。首次状态前退出/身份或响应不明保留Pending与原票据，及时提示启动日志，不自动重发、不伪造Failed。静态前端异常分类、完整WorkerScript、PathHelpers、QueryForRelease及取消逻辑保留。无配置、依赖、公共接口、数据库结构变更。
+- 文件和Diff：两授权产品源文件加本日志；产品源SHA=c4dd456c3036d211a2ae9b4987b0de786f291051b35e9397446a169189edb594，测试源SHA=99336a24ec4c906e77dc388945ccfb9ac9d75ecbaa8770de543554e6c2c15fff。聚焦修改约产品+180/-21、测试+224，完整匹配源仅此两文件改变；其余交付文件为清单、验证和恢复说明。
+- 最终自包含Windows x64 Agent的800项完整、59项发布流程及21项维护检查实际通过；275文件仅DLL/PDB变化，DLL=6e92289d98ce955039e83178bd80d3f82df4cb2d9a90917bc2ee1851653bd232。最终R2 ZIP为53,419,939字节、351文件，SHA256=2c331ae49e6d07f66dbac301f04ac4119512bd72c5fac3f5fa8eb99231f5a615，CRC/流SHA及275程序清单全部通过。原有agent/前缀manifest保留，部署使用仅去固定前缀的127940633741d53850999b7d48d6a0ad6699f315ba65e50e17d9bd762a704ae1清单，程序字节不变。
+- 运维助手：41项本地夹具通过。首次安装调用在任何维护任务/claim/drain/stop前因实际EDY_DEV任务名下划线被校验拒绝；独立确认原Agent仍accepting、旧DLL、162任务完整行SHA不变。保留原7助手及原包后仅补任务名下划线校验，新增12项真实未改动plan schema测试通过，旧失败和所有证据保留。R2包仅该助手修正，未重编产品。
+- 当前现场：D:\.AdsLauncherNativeStart-20261017-6d5304767b394833已完整校验旧/新275文件，正常Administrator维护任务于10:34启动；目前处于原关键状态/一致性SQLite备份阶段，尚未完成新Agent功能验收。更新仅对agent正常stop/同卷保留旧目录换包；Web、数据、配置和备份任务保持。唯一原Pending d8185e43-bec0-4f69-b48c-dee655fc8a0c及其55110字节收据SHA4c82467daafbeb89a16498cc5130af5cf113bce652ba4c321f6274840a7c9486必须保持，禁止解除/终止/重放。
+- 验收边界：本地最终包通过，服务器最终安装与实际yonw_club的隔离DotNet成功/首状态前退出场景尚在进行，不能宣称后端发布已修复可用。预备固定隔离根C:\Web\WebDev\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9，验收工具读取服务凭据仅在服务器原账户内存中使用，不下载或输出。原业务请求不重发，未做业务SQL/整库备份、OS重启或数据库恢复演练。
+- 恢复：保留本stage旧agent、关键状态和SQLite副本；仅恢复程序并沿用当前data/原票据，不覆盖历史或自动清理。工作输出C:\Users\EDY\.codex\work-output\launcher-backend-native-start-20261017，包内源为打包时快照，本后续状态记录在包外追加。所有旧版、失败及诊断证据保留，无永久删除。
+
+### 2026-10-17 10:47 +08:00 后端原生启动修复安装与隔离现场验收完成
+- 57的D:\AdsLauncherServer\agent已于10:36:41完成程序切换，10:42:52恢复accepting=true。最终PID10700、创建时间1792204579550、新DLL SHA256=6e92289d98ce955039e83178bd80d3f82df4cb2d9a90917bc2ee1851653bd232；原Administrator --server-check为CHECK_OK。275程序文件安装后完整核对通过，WebHost15776/backend18052、业务进程及原定时备份任务定义保持。
+- 实际主流程：在唯一隔离根.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9，使用实际yonw_club账户与最终安装程序集完成SFTP上传、四文件SHA、原生worker、文件备份替换、DotNet启动及10秒稳定检查；请求20261017-103757-2e8381f76bfa为Succeeded，用时35.663秒。应用PID17120、正确账户/工作目录/中文stdout和stderr均独立核对；验收后仅按其PID+创建时间+完整命令匹配停止该隔离应用，已确认原实例退出。
+- 故障路径：独立请求20261017-103840-149525924504的隔离worker在首状态前真实exit9，约启动后9秒提示Pending，保留中文stderr和原身份；连续两次仅查询原票据均Exited，executions.txt只有1次且无伪造status。该预期Pending为通过项，不是正常成功发布，未自动重发。
+- 数据保护：原162条完整任务行SHA=bd373eebe7d93e1687fd412d7d4dabc864600d58e098a9c7b35da71822d82bb4、全部journal、配置/受保护文件哈希和两个原任务XML一致；SQLite完整性/外键通过。原d8185e43-bec0-4f69-b48c-dee655fc8a0c的55110字节收据SHA4c82467daafbeb89a16498cc5130af5cf113bce652ba4c321f6274840a7c9486未变，仍Pending并阻止新业务操作。没有解除/终止/重放，已单独请求用户授权解除；当前成功证据不代表这条业务发布成功。
+- 收尾：4个本stage任务均已禁用；Agent启动任务仍Running但Enabled=false，未停止其进程。首次收尾SSH45秒超时发生在已禁用3个任务之后，只读逐项核实剩余maintenance-verify原XML完全匹配，再仅禁用这一条。中间读比对助手误用路径canonical函数，在变更前报错并修正为原XML SHA比较；原失败保留。未重跑整套收尾、未删除任务或文件。10:46:31最终只读10项核对通过，新Agent同身份/心跳正常、accepting=true、pending=true。
+- 文件与Diff：最终产品修改仍仅匹配独立Agent的Services/RemotePublishManager.cs（补丁+182/-23，Git最小对齐+180/-21）及local-agent/PublishFlowSelfTest.cs（+224/-0）；追加project.md。deliveries补充server-verification.json、independent-runtime-proof.json和README最终记录；上次交付补丁仅转换零上下文以通过diff格式检查，程序内容不变。完整WorkerScript、原票据查询、取消与SQL定时备份源码保持；桌面混合工程同名文件不覆盖。独立本地复核通过。
+- 影响与恢复：仅后端外层启动/早退识别及相应测试，无配置、依赖、公共接口或数据库结构变更。可恢复副本在D:\.AdsLauncherNativeStart-20261017-6d5304767b394833\backup，包含旧agent、283项关键数据和一致性SQLite，不是完整data备份；恢复程序必须沿用当前data及原票据。运行包R2字节和已记录SHA不变，后续验收证据在包外追加。
+- 验收情况：本地最终包800/59/21、部署助手41+12、服务器275文件及实际隔离成功/提前退出均通过。原业务发布未重发，旧Pending解除仍需用户授权；未做OS重启、数据库恢复演练。SQL此前04:36网页本地上传原请求已成功并无同步备份，本轮不重放SQL。Issue #59，fix/backend-native-worker-start；最终证据工作输出final-installed-verification.json及deliveries内同名摘要可追溯，无永久删除。
+
+- Git交付收尾：功能及首批现场验收提交5b6ac4b14daad07ba2839ef0dcaf6968a34eb6b4已推送并核对远端SHA；PR #60 https://github.com/hjt1314/AdsAutomationLauncher/pull/60 已创建、已附当前任务，基线feature/manual-sql-scheduled-backup，关联Issue #59。独立复核确认最终两份服务器证据逐字节相同、10项保护检查通过、无凭据字段/私钥泄露。当前原Pending解除授权尚未收到，保持原状态；PR未合并。
+
+### 2026-10-17 10:54 +08:00 用户授权解除09:32旧发布待确认并验证队列恢复
+- 用户明确回复“允许解除这条待确认，保留核查说明”。10:51再次只读确认d8185e43-bec0-4f69-b48c-dee655fc8a0c原目录无status、无匹配进程，原收据仍55110字节及原SHA；通过已登录网页官方“解除待确认”表单一次提交核查原因，没有调用重试、终止或远端命令。
+- 解除审计任务f6c4a7dd-edeb-4fd0-a742-3599304f5f21于10:52:57完成Succeeded；目标任务行政标记Failed，原因明确“原远程结果仍未知，未确认发布成功”，原记录、脚本和发布包保留。此状态不代表远端发布失败已获证明，也不代表远端取消成功。审计目标、原因、服务和Agent均与回执一致。
+- 10:54:06独立只读8项验收通过：原journal完整55110字节前缀SHA不变，Sequence10追加至11并绑定ReleaseJobId，最终97626字节；其余151份原receipt字节和161条原任务完整行SHA6330f09318a9fbf9a29ff8686537996c1757790ceac4082c1d9c5c543a8ed57d不变。总163条仅新增1条审计任务；队列空、pending=false、accepting=true、storageFailed=false，Agent10700同创建时间且心跳正常。
+- 网页实际验收：显示“已解除待确认/已完成”，返回SQL脚本DEV/Ads.Api后旧阻塞提示消失、文件选择入口已启用，原04:36上传SQL成功结果仍显示。未上传或执行新SQL、未重放原业务发布；原远端仍只有4份原文件且无status/匹配进程。
+- 文件与Git Diff：仅追加project.md、deliveries/backend-native-start-20261017/pending-release-verification.json并更新README当前状态；产品源码、配置、交付程序包均零差异，无重新部署。证据pending-release/before.cjs.result.txt、after.cjs.result.txt、ui-after.txt及verification.json保留，沿用Issue #59与PR #60。此前安装验收记录是解除前快照，不覆盖其历史Pending证据；当前状态以本条为准。
+- 影响范围仅人工任务登记与解除写阻止；全部原业务发布/SQL和D盘备份保留。验收无未通过项；未执行新业务发布、SQL、OS重启或恢复演练，本次解除不需要这些操作。无永久删除。
+
+- 记录措辞补充：本轮“未调用远端命令”仅指官方解除分支未发送执行、停止或重放业务发布的远端命令；本任务使用SSH进行了上述只读文件/进程/数据库状态核验。
