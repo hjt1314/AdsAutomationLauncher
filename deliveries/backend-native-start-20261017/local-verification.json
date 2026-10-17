@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "generatedUtc": "2026-10-17T02:25:24.4176392Z",
+  "passed": true,
+  "sourceFiles": [
+    {
+      "path": "C:\\Users\\EDY\\.codex\\work-output\\launcher-backend-native-start-20261017\\source\\shared-launcher\\Services\\RemotePublishManager.cs",
+      "sha256": "c4dd456c3036d211a2ae9b4987b0de786f291051b35e9397446a169189edb594"
+    },
+    {
+      "path": "C:\\Users\\EDY\\.codex\\work-output\\launcher-backend-native-start-20261017\\source\\web\\local-agent\\PublishFlowSelfTest.cs",
+      "sha256": "99336a24ec4c906e77dc388945ccfb9ac9d75ecbaa8770de543554e6c2c15fff",
+      "diffAddedLines": 224,
+      "diffRemovedLines": 0,
+      "lineEnding": "CRLF",
+      "encoding": "UTF-8 without BOM"
+    }
+  ],
+  "acceptedFrameworkTests": {
+    "full": 800,
+    "backgroundMaintenance": 21,
+    "publishFlow": 59
+  },
+  "deliveredExecutableTests": [
+    {
+      "label": "full-selftest",
+      "argument": "--self-test",
+      "exit": 0,
+      "startedUtc": "2026-10-17T02:23:37.7234744Z",
+      "completedUtc": "2026-10-17T02:24:06.3744825Z",
+      "stdout": "C:\\Users\\EDY\\.codex\\work-output\\launcher-backend-native-start-20261017\\artifacts\\release-verification-3a80273d713e47efa3154bc2f4d27a6c\\full-selftest.stdout.log",
+      "stderr": "C:\\Users\\EDY\\.codex\\work-output\\launcher-backend-native-start-20261017\\artifacts\\release-verification-3a80273d713e47efa3154bc2f4d27a6c\\full-selftest.stderr.log",
+      "lastLines": [
+        "SQL process and persistent-status fixtures: C:\\Users\\EDY\\AppData\\Local\\Temp\\AdsLauncherAgent-SelfTest-9fc4e402f8d2427cbd42b89936705c77\\sql-process",
+        "SELF-TEST PASS: 800 checks; no network or business commands executed.",
+        "Recoverable fixture files retained at: C:\\Users\\EDY\\AppData\\Local\\Temp\\AdsLauncherAgent-SelfTest-9fc4e402f8d2427cbd42b89936705c77"
+      ],
+      "errorText": ""
+    },
+    {
+      "label": "publish-flow",
+      "argument": "--publish-flow-self-test",
+      "exit": 0,
+      "startedUtc": "2026-10-17T02:24:06.4160241Z",
+      "completedUtc": "2026-10-17T02:24:30.8397392Z",
+      "stdout": "C:\\Users\\EDY\\.codex\\work-output\\launcher-backend-native-start-20261017\\artifacts\\release-verification-3a80273d713e47efa3154bc2f4d27a6c\\publish-flow.stdout.log",
+      "stderr": "C:\\Users\\EDY\\.codex\\work-output\\launcher-backend-native-start-20261017\\artifacts\\release-verification-3a80273d713e47efa3154bc2f4d27a6c\\publish-flow.stderr.log",
+      "lastLines": [
+        "PASS: post-publish cleanup failure preserves success and records warning",
+        "PUBLISH-FLOW PASS: 59 checks; only isolated local fixtures used.",
+        "Recoverable fixtures: C:\\Users\\EDY\\AppData\\Local\\Temp\\AdsLauncher-PublishFlow-19f8a20f555b437fbd63532928f31553"
+      ],
+      "errorText": ""
+    },
+    {
+      "label": "maintenance",
+      "argument": "--self-test-background-maintenance",
+      "exit": 0,
+      "startedUtc": "2026-10-17T02:24:30.8446481Z",
+      "completedUtc": "2026-10-17T02:24:38.7929261Z",
+      "stdout": "C:\\Users\\EDY\\.codex\\work-output\\launcher-backend-native-start-20261017\\artifacts\\release-verification-3a80273d713e47efa3154bc2f4d27a6c\\maintenance.stdout.log",
+      "stderr": "C:\\Users\\EDY\\.codex\\work-output\\launcher-backend-native-start-20261017\\artifacts\\release-verification-3a80273d713e47efa3154bc2f4d27a6c\\maintenance.stderr.log",
+      "lastLines": [
+        "PASS: actual lease script refuses another release and preserves its lock",
+        "PASS: actual lease script archives only the matching release lock",
+        "BACKGROUND-MAINTENANCE PASS: 21 checks; fixtures retained at C:\\Users\\EDY\\AppData\\Local\\Temp\\AdsLauncher-Maintenance-8d6927a45dbf4d3a872beac1b09c3231"
+      ],
+      "errorText": "Background maintenance is still in flight; request retained for a later idle run.\r\n"
+    }
+  ],
+  "newNativeFixtureChecks": 22,
+  "existingPublishFlowChecks": 37,
+  "release": {
+    "missingFromInstalledManifest": [],
+    "changedFromInstalledManifest": [
+      {
+        "path": "agent/AdsLauncher.LocalAgent.dll",
+        "bytes": 1268736,
+        "sha256": "6e92289d98ce955039e83178bd80d3f82df4cb2d9a90917bc2ee1851653bd232"
+      },
+      {
+        "path": "agent/AdsLauncher.LocalAgent.pdb",
+        "bytes": 165032,
+        "sha256": "d25e8740df85c8f4dfae7080260cc2eef08ba0bc7792a5902d80cabef6069331"
+      }
+    ],
+    "bytes": 129944864.0,
+    "directory": "C:\\Users\\EDY\\.codex\\work-output\\launcher-backend-native-start-20261017\\release-agent",
+    "manifestSha256": "1f7743e203250b4fd4a2d7c97ca2ac4220c59e18d1c7b7c5e4a39b3b05ea1e39",
+    "manifest": "C:\\Users\\EDY\\.codex\\work-output\\launcher-backend-native-start-20261017\\agent-manifest.json",
+    "files": 275
+  },
+  "publishCommand": [
+    "dotnet",
+    "publish",
+    "C:\\Users\\EDY\\.codex\\work-output\\launcher-backend-native-start-20261017\\source\\web\\local-agent\\AdsLauncher.LocalAgent.csproj",
+    "--nologo",
+    "-c",
+    "Release",
+    "-r",
+    "win-x64",
+    "--self-contained",
+    "true",
+    "-o",
+    "C:\\Users\\EDY\\.codex\\work-output\\launcher-backend-native-start-20261017\\release-agent",
+    "-p:LauncherSourceRoot=C:\\Users\\EDY\\.codex\\work-output\\launcher-backend-native-start-20261017\\source\\shared-launcher",
+    "-p:BaseIntermediateOutputPath=C:\\Users\\EDY\\.codex\\work-output\\launcher-backend-native-start-20261017\\artifacts\\publish-0795afa949404b8787de9bf64e894663\\obj\\",
+    "-p:MSBuildProjectExtensionsPath=C:\\Users\\EDY\\.codex\\work-output\\launcher-backend-native-start-20261017\\artifacts\\publish-0795afa949404b8787de9bf64e894663\\obj\\",
+    "-p:UseSharedCompilation=false",
+    "-nodeReuse:false",
+    "-m:1",
+    "--verbosity",
+    "quiet"
+  ],
+  "verificationScope": {
+    "lostCommitResponseConservativePending": true,
+    "actualCapturedChineseStdoutStderr": true,
+    "realWindowsPowerShellGeneratedLauncher": true,
+    "actualWorkerCooperativeCancellation": true,
+    "realSSHExecuted": false,
+    "realExitedWorkerProbeTwiceWithoutRelaunch": true,
+    "databaseSQLExecuted": false,
+    "parentExitBeforeWorkerCompletion": true,
+    "realBusinessPublishExecuted": false,
+    "nativePrepareCommitAndUncommittedDispose": true,
+    "sqlCompatibilityOffline800": true,
+    "deployed": false
+  },
+  "retainedArtifacts": [
+    "C:\\Users\\EDY\\.codex\\work-output\\launcher-backend-native-start-20261017\\artifacts\\release-verification-3a80273d713e47efa3154bc2f4d27a6c",
+    "C:\\Users\\EDY\\.codex\\work-output\\launcher-backend-native-start-20261017\\artifacts\\selftest-accepted-9cc888a67238466484cc2659917bef6e",
+    "C:\\Users\\EDY\\.codex\\work-output\\launcher-backend-native-start-20261017\\artifacts\\publish-0795afa949404b8787de9bf64e894663"
+  ],
+  "limitations": [
+    "Local parent-PowerShell exit is verified; actual SSH/SFTP isolation and final server installation remain the root task acceptance.",
+    "No SQL, business deployment, configuration, task registration, Git write or third product source file was changed by this subtask.",
+    "Existing maintenance fixture intentionally prints an in-flight retention notice and passes with exit 0.",
+    "All test output and recoverable fixtures retained; no cleanup or permanent deletion."
+  ]
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "path": "Services/RemotePublishManager.cs",
+    "beforeSha256": "c56f1200b8154b400195cf09dbbd696d2e925618ba9acee935e7ec340497a452",
+    "afterSha256": "c4dd456c3036d211a2ae9b4987b0de786f291051b35e9397446a169189edb594",
+    "bytes": 75394
+  },
+  {
+    "path": "local-agent/PublishFlowSelfTest.cs",
+    "beforeSha256": "48c6b4c8a27cda0727286b2a8008ec107f54af8c43ca918432328db00db4eb5c",
+    "afterSha256": "99336a24ec4c906e77dc388945ccfb9ac9d75ecbaa8770de543554e6c2c15fff",
+    "bytes": 25172
+  }
+]

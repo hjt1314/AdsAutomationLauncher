@@ -1,0 +1,20 @@
+﻿{
+  "CheckedUtc": "2026-10-17T02:21:29.8567402Z",
+  "ProductFile": "source/shared-launcher/Services/RemotePublishManager.cs",
+  "ProductSha256": "C4DD456C3036D211A2AE9B4987B0DE786F291051B35E9397446A169189EDB594",
+  "Checks": {
+    "WorkerScriptByteTextUnchanged": true,
+    "FullWorkerScriptUnchanged": true,
+    "PathHelpersUnchanged": true,
+    "OriginalReleaseQueryUnchanged": true,
+    "StaticEntryStillUnchanged": true,
+    "NoReplacementCharacter": true,
+    "CRLFPreserved": true
+  },
+  "ChangedBaselineSourceFiles": [
+    "shared-launcher/Services/RemotePublishManager.cs",
+    "web/local-agent/PublishFlowSelfTest.cs"
+  ],
+  "DeploymentPerformed": false,
+  "ScopeTightening": "RemoteCommandException Pending guard applies only to the started DotNet backend; static frontend catch behavior is preserved."
+}

@@ -1,0 +1,28 @@
+{
+  "completedUtc": "2026-10-17T02:32:26.870202+00:00",
+  "modifiedHelper": "agent-update-common.cjs",
+  "change": "protectedTasks task-name allowlist adds underscore only",
+  "originalHelperSha256": "29ab0e6cd0151b0e568d8ef205ab4d833b9bb90f478d801a580a3739080f9baf",
+  "newHelperSha256": "b4fe676d1196cb0673cb1ee1d8a6b5b783b312a87d95e3789ea0ebe0ff1b2eaa",
+  "originalSevenHelpersPreservedAt": "C:\\Users\\EDY\\.codex\\work-output\\launcher-backend-native-start-20261017\\deployment\\before-task-name-validation-fix",
+  "planByteIdentical": true,
+  "planSha256": "8453cf4ba30f86bb6eabea2b5f96e057d2afe3001d9926c1d45e627d15a40be1",
+  "schemaTest": {
+    "passed": true,
+    "checks": 12,
+    "path": "C:\\Users\\EDY\\.codex\\work-output\\launcher-backend-native-start-20261017\\deployment\\reviewed-plan-schema-test.json",
+    "sha256": "e899264ec8742a60a5431a458f6b0e2c37d0c10415a636e083eba8b786b47b0f",
+    "oldHelperReproducedFailure": true,
+    "newHelperAcceptedActualPlanThroughSchema": true
+  },
+  "localFunctionalTest": {
+    "passed": true,
+    "checks": 41,
+    "path": "C:\\Users\\EDY\\.codex\\work-output\\launcher-backend-native-start-20261017\\deployment\\test-artifacts-PPznJe\\report.json",
+    "sha256": "f92253cec11ebd7aed4ce45dd7d4b300b25f3c3ab9e0a7f1f4890ec35c4901a5"
+  },
+  "remoteOperations": 0,
+  "targetFilesystemReads": 0,
+  "productFilesModified": 0,
+  "originalDeliveryZipModified": false
+}

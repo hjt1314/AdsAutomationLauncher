@@ -666,3 +666,13 @@
 - 当前安装DLL仍a01e0b1a7b2490fb633886a268acdcbef6e87fb69afb0c82ff2564a4794798a2，独立SQL只读查询确认EDY_DEV原自检表仍4列0行；定时备份历史继续正常，未再次建表或重放旧SQL。
 - 验收情况：当前版本Web本地上传、预检、实际SQL执行、原回执、文件身份及不同步备份9项核对通过；该操作由用户自行完成，本任务进行独立只读验收，没有把未提交的readonly-web-acceptance.sql冒充已执行。未做OS重启及数据库恢复演练。最新09:32后端任务d8185e43-bec0-4f69-b48c-dee655fc8a0c仍Pending，不擅自解除、终止或重发。
 - 文件与Diff：产品源码和运行包未变；仅追加project.md、deliveries/manual-sql-scheduled-backup-20261017/web-sql-verification.json及web-sql-success.png。工作输出web-sql-success-0436.json、web-sql-success-0436.png及diagnostics原始结果可追溯；关联Issue #57、PR #58，原主目录既有改动保留，无永久删除。
+
+### 2026-10-17 10:36 +08:00 后端原生启动修复与Agent更新（现场验收进行中）
+- 用户明确确认Services/RemotePublishManager.cs、local-agent/PublishFlowSelfTest.cs及project.md，验证后仅更新57 Agent。Issue #59，独立分支fix/backend-native-worker-start，基于当前SQL定时备份分支5ba1bdd。当前桌面仓库同名执行器与已安装独立Agent配套源不同，沿用既有交付方式，在匹配源快照内最小修复并在deliveries/backend-native-start-20261017保存两份最终源码/聚焦补丁/修改前后SHA，不覆盖混合桌面源码。
+- 变更：后端以SFTP上传原生启动helper及短SSH入口，复用现有Initialize-CapturedLaunch、Prepare/Commit；保存原PID+创建时间、阶段和双流。首次状态前退出/身份或响应不明保留Pending与原票据，及时提示启动日志，不自动重发、不伪造Failed。静态前端异常分类、完整WorkerScript、PathHelpers、QueryForRelease及取消逻辑保留。无配置、依赖、公共接口、数据库结构变更。
+- 文件和Diff：两授权产品源文件加本日志；产品源SHA=c4dd456c3036d211a2ae9b4987b0de786f291051b35e9397446a169189edb594，测试源SHA=99336a24ec4c906e77dc388945ccfb9ac9d75ecbaa8770de543554e6c2c15fff。聚焦修改约产品+180/-21、测试+224，完整匹配源仅此两文件改变；其余交付文件为清单、验证和恢复说明。
+- 最终自包含Windows x64 Agent的800项完整、59项发布流程及21项维护检查实际通过；275文件仅DLL/PDB变化，DLL=6e92289d98ce955039e83178bd80d3f82df4cb2d9a90917bc2ee1851653bd232。最终R2 ZIP为53,419,939字节、351文件，SHA256=2c331ae49e6d07f66dbac301f04ac4119512bd72c5fac3f5fa8eb99231f5a615，CRC/流SHA及275程序清单全部通过。原有agent/前缀manifest保留，部署使用仅去固定前缀的127940633741d53850999b7d48d6a0ad6699f315ba65e50e17d9bd762a704ae1清单，程序字节不变。
+- 运维助手：41项本地夹具通过。首次安装调用在任何维护任务/claim/drain/stop前因实际EDY_DEV任务名下划线被校验拒绝；独立确认原Agent仍accepting、旧DLL、162任务完整行SHA不变。保留原7助手及原包后仅补任务名下划线校验，新增12项真实未改动plan schema测试通过，旧失败和所有证据保留。R2包仅该助手修正，未重编产品。
+- 当前现场：D:\.AdsLauncherNativeStart-20261017-6d5304767b394833已完整校验旧/新275文件，正常Administrator维护任务于10:34启动；目前处于原关键状态/一致性SQLite备份阶段，尚未完成新Agent功能验收。更新仅对agent正常stop/同卷保留旧目录换包；Web、数据、配置和备份任务保持。唯一原Pending d8185e43-bec0-4f69-b48c-dee655fc8a0c及其55110字节收据SHA4c82467daafbeb89a16498cc5130af5cf113bce652ba4c321f6274840a7c9486必须保持，禁止解除/终止/重放。
+- 验收边界：本地最终包通过，服务器最终安装与实际yonw_club的隔离DotNet成功/首状态前退出场景尚在进行，不能宣称后端发布已修复可用。预备固定隔离根C:\Web\WebDev\.LauncherBackendStartAcceptance-f0e64a3481e743c68ef59e79a768b1c9，验收工具读取服务凭据仅在服务器原账户内存中使用，不下载或输出。原业务请求不重发，未做业务SQL/整库备份、OS重启或数据库恢复演练。
+- 恢复：保留本stage旧agent、关键状态和SQLite副本；仅恢复程序并沿用当前data/原票据，不覆盖历史或自动清理。工作输出C:\Users\EDY\.codex\work-output\launcher-backend-native-start-20261017，包内源为打包时快照，本后续状态记录在包外追加。所有旧版、失败及诊断证据保留，无永久删除。
