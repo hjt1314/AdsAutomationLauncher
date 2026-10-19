@@ -31,7 +31,7 @@ public class RemoteProcessInfo
 
 /// <summary>
 /// Windows 远程发布与独立 .NET 重启。文件使用 SFTP，命令使用 SSH；
-/// 后端由独立 WMI 进程完成切换，前端在 SSH 会话执行；断线后不重复发布或宣称成功。
+/// 后端由原生独立进程完成切换，前端在 SSH 会话执行；断线后不重复发布或宣称成功。
 /// </summary>
 public static class RemotePublishManager
 {
@@ -231,6 +231,7 @@ $state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UT
         var operation = restartOnly ? "重启" : "发布";
         var result = new RemotePublishResult();
         var started = false;
+        BackendWorkerLaunch? backendLaunch = null;
         try
         {
             var errors = Validate(svc, restartOnly: restartOnly);
@@ -347,7 +348,11 @@ $state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UT
             UploadText(connection.Sftp, sftpRun + "/request.json", JsonSerializer.Serialize(request));
             // Windows PowerShell 5.1 用 BOM 识别中文脚本；请求 JSON 使用显式 UTF-8 读取。
             if (p.Kind == PublishKind.DotNet)
+            {
                 UploadText(connection.Sftp, sftpRun + "/cleanup-runtime-logs.ps1", PathHelpers + RemoteRuntimeLogCleanup.Script, withBom: true);
+                // 原生定义通过文件传输，避免把 Add-Type 源码塞入 Windows 命令行。
+                UploadText(connection.Sftp, sftpRun + "/launch-worker.ps1", BuildBackendWorkerLaunchScript(runDirectory), withBom: true);
+            }
             UploadText(connection.Sftp, sftpRun + "/deploy.ps1", PathHelpers + RemoteProcessLogging.Script + WorkerScript +
                 RemotePublishCleanupManager.PayloadCleanupScript + RemoteRuntimeLogCleanup.LaunchScript, withBom: true);
             log(restartOnly ? "重启请求已准备；仅上传执行脚本和请求记录，使用服务器现有文件。" : "上传完成；服务器将校验、预解压，再开始备份更新。");
@@ -368,18 +373,21 @@ $state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UT
             }
             else
             {
-                string commandResult;
-                try { commandResult = RunPowerShell(connection.Ssh, workerScript); }
-                catch (RemoteCommandException ex)
+                var commandResult = RunPowerShell(connection.Ssh, workerScript);
+                backendLaunch = ParseBackendWorkerLaunch(commandResult, runDirectory);
+                if (backendLaunch.State != "Committed")
                 {
-                    throw new RemoteCommandException("后端 WMI 独立任务启动失败：" + ex.Message +
-                        "\n查询通过不代表具有创建或停止进程的权限；请检查服务器账号权限和远程记录目录。");
+                    result.Pending = backendLaunch.State != "Failed";
+                    result.Message = backendLaunch.Message;
+                    log(result.Message);
+                    return result;
                 }
-                log($"远程{operation}任务已启动，PID：" + commandResult.Trim());
+                log($"远程{operation}任务已启动，方式：原生进程；PID：{backendLaunch.WorkerPid}；创建时间：{backendLaunch.WorkerCreatedUtc}；启动日志：{backendLaunch.LogDirectory}");
             }
             var seenLines = 0;
             var frontendExitObserved = false;
             var deadline = DateTime.UtcNow.AddMinutes(20);
+            var nextBackendProbeUtc = DateTime.UtcNow.AddSeconds(5);
             while (DateTime.UtcNow < deadline)
             {
                 Thread.Sleep(1000);
@@ -417,20 +425,51 @@ $state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UT
                         throw new IOException("前端更新命令已退出，但没有可确认的最终状态，文件可能已部分更新。");
                     frontendExitObserved = true;
                 }
+                if (backendLaunch != null && DateTime.UtcNow >= nextBackendProbeUtc)
+                {
+                    nextBackendProbeUtc = DateTime.UtcNow.AddSeconds(10);
+                    var probe = RunPowerShell(connection.Ssh, BuildBackendWorkerProbeScript(runDirectory,
+                        backendLaunch.WorkerPid, backendLaunch.WorkerCreatedUtc));
+                    var uncertain = ParseBackendWorkerProbe(probe, runDirectory, backendLaunch.WorkerPid, backendLaunch.WorkerCreatedUtc);
+                    if (uncertain != null)
+                    {
+                        // 进程可能恰在上次读状态后完成，先补读终态，不能把正常收尾误记为待确认。
+                        if (connection.Sftp.Exists(sftpRun + "/status.json"))
+                        {
+                            try
+                            {
+                                var finalState = JsonSerializer.Deserialize<RemoteState>(connection.Sftp.ReadAllText(sftpRun + "/status.json"), JsonOptions);
+                                if (finalState?.State is "Succeeded" or "Failed") continue;
+                            }
+                            catch (JsonException) { }
+                        }
+                        result.Pending = true;
+                        result.Message = uncertain.Message;
+                        log(result.Message);
+                        return result;
+                    }
+                }
             }
 
             result.Pending = true;
-            result.Message = "等待结果超时。远程任务可能仍在执行或已中断，请检查 " + Path.Combine(runDirectory, "status.json") + "，不要据此重复操作。";
+            result.Message = "等待结果超时。远程任务可能仍在执行或已中断，请检查 " + Path.Combine(runDirectory, "status.json") +
+                (p.Kind == PublishKind.DotNet ? " 及 " + Path.Combine(runDirectory, "worker-startup") : "") + "，不要据此重复操作。";
         }
         catch (RemoteCommandException ex)
         {
-            result.Message = $"服务器拒绝{operation}命令：" + ex.Message;
+            result.Pending = started && svc.Publish?.Kind == PublishKind.DotNet;
+            result.Message = result.Pending
+                ? $"服务器启动响应或最终结果尚不能确认，远程{operation}可能已开始，请勿重复操作；请检查 " +
+                  Path.Combine(result.RemoteRunDirectory, "status.json") + " 及 " +
+                  Path.Combine(result.RemoteRunDirectory, "worker-startup") + "。原因：" + ex.Message
+                : $"服务器拒绝{operation}命令：" + ex.Message;
         }
         catch (Exception ex)
         {
             result.Pending = started;
             result.Message = started
-                ? $"连接或结果读取中断，远程{operation}结果未知，请勿重复操作；请检查 " + Path.Combine(result.RemoteRunDirectory, "status.json") + "。原因：" + ex.Message
+                ? $"连接或结果读取中断，远程{operation}结果未知，请勿重复操作；请检查 " + Path.Combine(result.RemoteRunDirectory, "status.json") +
+                  (svc.Publish?.Kind == PublishKind.DotNet ? " 及 " + Path.Combine(result.RemoteRunDirectory, "worker-startup") : "") + "。原因：" + ex.Message
                 : operation + "未完成：" + ex.Message;
         }
         log(result.Message);
@@ -463,18 +502,139 @@ $state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UT
         var values = DecodeValue("workerFile", Path.Combine(runDirectory, "deploy.ps1"));
         // 静态文件没有驻留进程；直接在 SSH 会话内运行脚本，不要求 WMI 权限。
         if (kind == PublishKind.StaticFiles) return values + "& $workerFile\n";
-        return values + DecodeValue("runDirectory", runDirectory) + """
-                $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-                $command = '"' + $powershell + '" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $workerFile + '"'
-                $startup = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{
-                    ShowWindow = [uint16]0; CreateFlags = [uint32]0x01000000
-                }
-                $created = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{
-                    CommandLine = $command; CurrentDirectory = $runDirectory; ProcessStartupInformation = $startup
-                }
-                if ($created.ReturnValue -ne 0) { throw ('启动独立发布任务失败，WMI 返回码：' + $created.ReturnValue) }
-                [string]$created.ProcessId
-                """;
+        var script = DecodeValue("launcherFile", Path.Combine(runDirectory, "launch-worker.ps1")) + "& $launcherFile\n";
+        if (BuildPowerShellCommand(script).Length > 8000)
+            throw new InvalidOperationException("远程启动路径过长，未发送执行请求。");
+        return script;
+    }
+
+    private sealed class BackendWorkerLaunch
+    {
+        public string State { get; set; } = "Pending";
+        public string RunDirectory { get; set; } = "";
+        public string LogDirectory { get; set; } = "";
+        public int WorkerPid { get; set; }
+        public string WorkerCreatedUtc { get; set; } = "";
+        public bool CommitAttempted { get; set; }
+        public string Message { get; set; } = "";
+    }
+
+    private static BackendWorkerLaunch ParseBackendWorkerLaunch(string output, string runDirectory)
+    {
+        var logDirectory = Path.Combine(runDirectory, "worker-startup");
+        var unknown = new BackendWorkerLaunch { RunDirectory = runDirectory, LogDirectory = logDirectory,
+            Message = "后端启动回执尚不能确认，未重新发送发布请求；请核对原 status.json 和启动日志：" + logDirectory };
+        if (string.IsNullOrWhiteSpace(output)) return unknown;
+        try
+        {
+            using var document = JsonDocument.Parse(output);
+            var value = document.RootElement;
+            if (value.ValueKind != JsonValueKind.Object ||
+                !value.TryGetProperty("CommitAttempted", out var commit) || commit.ValueKind is not (JsonValueKind.True or JsonValueKind.False) ||
+                !value.TryGetProperty("WorkerPid", out var pid) || pid.ValueKind != JsonValueKind.Number || !pid.TryGetInt32(out _) ||
+                !value.TryGetProperty("WorkerCreatedUtc", out var created) || created.ValueKind != JsonValueKind.String) return unknown;
+            var launch = JsonSerializer.Deserialize<BackendWorkerLaunch>(output, JsonOptions);
+            if (launch == null || !string.Equals(launch.RunDirectory, runDirectory, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(launch.LogDirectory, logDirectory, StringComparison.OrdinalIgnoreCase)) return unknown;
+            if (launch.State == "Committed" && launch.CommitAttempted && launch.WorkerPid > 0 &&
+                DateTimeOffset.TryParse(launch.WorkerCreatedUtc, out _)) return launch;
+            if (launch.State == "Failed" && !launch.CommitAttempted && launch.WorkerPid == 0 &&
+                string.IsNullOrEmpty(launch.WorkerCreatedUtc) && !string.IsNullOrWhiteSpace(launch.Message)) return launch;
+            if (!string.IsNullOrWhiteSpace(launch.Message)) unknown.Message += "。原因：" + launch.Message;
+        }
+        catch (JsonException) { }
+        return unknown;
+    }
+
+    private static string BuildBackendWorkerProbeScript(string runDirectory, int workerPid, string workerCreatedUtc)
+        => DecodeValue("runDirectory", runDirectory) + DecodeValue("workerCreated", workerCreatedUtc) +
+           "$workerId=" + workerPid + "\n" + """
+$state='Unknown'
+try {
+    $worker=[Diagnostics.Process]::GetProcessById($workerId)
+    if ($worker.HasExited -or $worker.StartTime.ToUniversalTime().ToString('o') -cne $workerCreated) { $state='Exited' }
+    else { $state='Running' }
+} catch [ArgumentException] { $state='Exited' }
+catch { $state='Unknown' }
+@{State=$state;RunDirectory=$runDirectory;WorkerPid=$workerId;WorkerCreatedUtc=$workerCreated}|ConvertTo-Json -Compress
+""";
+
+    private static RemotePublishResult? ParseBackendWorkerProbe(string output, string runDirectory, int workerPid, string workerCreatedUtc)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(output);
+            var value = document.RootElement;
+            if (value.GetProperty("State").GetString() == "Running" &&
+                string.Equals(value.GetProperty("RunDirectory").GetString(), runDirectory, StringComparison.OrdinalIgnoreCase) &&
+                value.GetProperty("WorkerPid").GetInt32() == workerPid &&
+                value.GetProperty("WorkerCreatedUtc").GetString() == workerCreatedUtc) return null;
+        }
+        catch (Exception error) when (error is JsonException or KeyNotFoundException or InvalidOperationException or FormatException) { }
+        return new RemotePublishResult { Pending = true, RemoteRunDirectory = runDirectory,
+            Message = "原后端发布进程已退出或身份尚不能确认，尚无可确认的最终状态；未重新发布。请核对原 status.json 和启动日志：" +
+                Path.Combine(runDirectory, "worker-startup") };
+    }
+
+    private static string BuildBackendWorkerLaunchScript(string runDirectory)
+    {
+        // 原生启动器保持与业务子进程相同的句柄隔离和 Prepare/Commit 语义。
+        var definition = RemoteProcessLogging.Script[..RemoteProcessLogging.Script.IndexOf("function Start-CapturedProcess(", StringComparison.Ordinal)];
+        return PathHelpers + definition + DecodeValue("runDirectory", runDirectory) + """
+Assert-SafeTree $runDirectory
+$workerFile=Join-Path $runDirectory 'deploy.ps1'
+$logDirectory=Join-Path $runDirectory 'worker-startup'
+Assert-SafeTree $workerFile
+Assert-SafeTree $logDirectory
+if (!(Test-Path -LiteralPath $workerFile -PathType Leaf)) { throw '发布工作脚本不存在。' }
+if (Test-Path -LiteralPath $logDirectory) { throw '原启动目录已存在，未再次启动。' }
+[void][IO.Directory]::CreateDirectory($logDirectory)
+function Save-StartupRecord([string]$name, $value) {
+    $bytes=[Text.UTF8Encoding]::new($false).GetBytes(($value|ConvertTo-Json -Depth 5 -Compress))
+    $stream=[IO.File]::Open((Join-Path $logDirectory $name),[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::Read)
+    try { $stream.Write($bytes,0,$bytes.Length); $stream.Flush($true) } finally { $stream.Dispose() }
+}
+Save-StartupRecord 'claim.json' @{RequestedUtc=[DateTime]::UtcNow.ToString('o')}
+$launch=$null
+$commitAttempted=$false
+$workerId=0
+$workerCreated=''
+$stage='Initialize'
+try {
+    Initialize-CapturedLaunch
+    $powershell=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $command='"'+$powershell+'" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "'+$workerFile+'"'
+    $stage='Prepare'
+    $launch=[AdsLauncher.CapturedLaunch]::Prepare($powershell,$command,$runDirectory,$logDirectory)
+    $workerId=$launch.ProcessId
+    $stage='Identity'
+    $worker=[Diagnostics.Process]::GetProcessById($workerId)
+    if ($worker.HasExited) { throw '新发布进程在放行前已退出。' }
+    $workerCreated=$worker.StartTime.ToUniversalTime().ToString('o')
+    $identity=[ordered]@{State='Prepared';RunDirectory=$runDirectory;LogDirectory=$logDirectory;WorkerPid=$workerId;WorkerCreatedUtc=$workerCreated;CommitAttempted=$false;CommandLine=$command;PreparedUtc=[DateTime]::UtcNow.ToString('o')}
+    $stage='PersistIdentity'
+    Save-StartupRecord 'worker.json' $identity
+    $stage='Commit'
+    $commitAttempted=$true
+    $launch.Commit()
+    $identity.State='Committed'
+    $identity.CommitAttempted=$true
+    $identity['CommittedUtc']=[DateTime]::UtcNow.ToString('o')
+    $stage='PersistCommitted'
+    Save-StartupRecord 'committed.json' $identity
+    $identity|ConvertTo-Json -Depth 5 -Compress
+} catch {
+    $cursor=$_.Exception
+    $nativeCode=$null
+    $last=$cursor
+    while ($null -ne $cursor) { $last=$cursor; if ($cursor -is [ComponentModel.Win32Exception]) { $nativeCode=$cursor.NativeErrorCode }; $cursor=$cursor.InnerException }
+    # 有子进程或已尝试放行时只记录待确认，不能将已开始的发布写成可重试失败。
+    $state=if ($null -eq $launch -and !$commitAttempted) { 'Failed' } else { 'Pending' }
+    $failure=[ordered]@{State=$state;RunDirectory=$runDirectory;LogDirectory=$logDirectory;WorkerPid=$workerId;WorkerCreatedUtc=$workerCreated;CommitAttempted=$commitAttempted;Stage=$stage;Message=('后端原生启动异常：'+$last.Message+'；启动日志：'+$logDirectory);NativeErrorCode=$nativeCode;HResult=$last.HResult;ObservedUtc=[DateTime]::UtcNow.ToString('o')}
+    Save-StartupRecord 'error.json' $failure
+    $failure|ConvertTo-Json -Depth 5 -Compress
+} finally { if ($null -ne $launch) { $launch.Dispose() } }
+""";
     }
 
     private static string BuildPowerShellCommand(string script)
