@@ -4,7 +4,7 @@ using AdsAutomationLauncher.Services;
 namespace AdsAutomationLauncher;
 
 /// <summary>
-/// 主窗体：按 SFTP 连接分组展示服务，提供远程发布、重启、运行日志、历史发布归档和 SQL 更新执行入口，
+/// 主窗体：按 SFTP 连接分组展示服务，提供远程发布、重启、停止、运行日志、历史发布归档和 SQL 更新执行入口，
 /// 定时刷新运行状态（未运行 / 运行中 / 多开）。
 /// </summary>
 public class MainForm : Form
@@ -36,9 +36,11 @@ public class MainForm : Form
         public required ServiceConfig Snapshot { get; init; }
         public required string PackageDirectory { get; init; }
         public required bool RestartOnly { get; init; }
+        public bool StopOnly { get; init; }
+        public bool ControlOnly => RestartOnly || StopOnly;
         public required PublishProgressForm Form { get; set; }
         public List<string> Log { get; } = new();
-        public string Operation => RestartOnly ? "重启" : "发布";
+        public string Operation => StopOnly ? "停止" : RestartOnly ? "重启" : "发布";
         public string Status { get; set; } = "排队中";
         public string Message { get; set; } = "";
         public bool Running { get; set; }
@@ -196,6 +198,11 @@ public class MainForm : Form
         });
         _grid.Columns.Add(new DataGridViewButtonColumn
         {
+            Name = "colStopRemote", HeaderText = "远程停止", Text = "停止服务",
+            UseColumnTextForButtonValue = true, MinimumWidth = 90, FillWeight = 10,
+        });
+        _grid.Columns.Add(new DataGridViewButtonColumn
+        {
             Name = "colLogs", HeaderText = "远程日志", Text = "运行日志",
             UseColumnTextForButtonValue = true, MinimumWidth = 85, FillWeight = 10,
         });
@@ -345,6 +352,12 @@ public class MainForm : Form
             else
                 _grid.Rows[idx].Cells["colRestartRemote"].ToolTipText = "使用服务器现有 DLL 重启，不构建或更新业务文件。";
             _grid.Rows[idx].Cells["colRestartRemote"].ReadOnly = true;
+            if (svc.Publish?.Kind == PublishKind.StaticFiles)
+                _grid.Rows[idx].Cells["colStopRemote"] = new DataGridViewTextBoxCell
+                { Value = "不适用", Style = new DataGridViewCellStyle { ForeColor = SystemColors.GrayText } };
+            else
+                _grid.Rows[idx].Cells["colStopRemote"].ToolTipText = "仅停止该服务器上的目标进程，不更新文件或重新启动。";
+            _grid.Rows[idx].Cells["colStopRemote"].ReadOnly = true;
             ApplyStatusColor(idx);
         }
 
@@ -413,6 +426,11 @@ public class MainForm : Form
             return;
         }
         if (columnName == "colLogs") { if (selected != null) ShowRuntimeLogs(selected); return; }
+        if (columnName == "colStopRemote")
+        {
+            if (selected?.Publish?.Kind == PublishKind.DotNet) PublishService(selected, stopOnly: true);
+            return;
+        }
         if (columnName == "colRestartRemote")
         {
             if (selected?.Publish?.Kind == PublishKind.DotNet) PublishService(selected, restartOnly: true);
@@ -1494,11 +1512,14 @@ public class MainForm : Form
             MessageBox.Show(this, string.Join("\n\n", errors), "部分服务未加入队列", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
-    private void PublishService(ServiceConfig svc, bool restartOnly = false)
+    private void PublishService(ServiceConfig svc, bool restartOnly = false, bool stopOnly = false)
     {
         var existing = _publishTasks.LastOrDefault(task => task.Snapshot.Id == svc.Id && !task.Finished);
         if (existing != null) { ShowPublishTask(existing); return; }
-        if (!TryQueuePublish(svc, restartOnly, out var error))
+        if (stopOnly && MessageBox.Show(this,
+            $"确定停止远程服务「{svc.Name}」？\n服务器：{svc.Publish.Host}:{svc.Publish.Port}\n目录：{svc.Publish.RemoteDirectory}\n目标：{svc.Publish.DllPath}\n\n将结束唯一匹配的进程，正在处理的请求可能中断。停止后不会自动启动。",
+            "停止服务", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+        if (!TryQueuePublish(svc, restartOnly, out var error, stopOnly))
         {
             MessageBox.Show(this, error, "未创建任务", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
@@ -1522,7 +1543,7 @@ public class MainForm : Form
             return "SQL 执行记录读取失败，暂不能开始发布或重启；请先核查记录：" + ex.Message;
         }
     }
-    private bool TryQueuePublish(ServiceConfig service, bool restartOnly, out string error)
+    private bool TryQueuePublish(ServiceConfig service, bool restartOnly, out string error, bool stopOnly = false)
     {
         error = "";
         error = GetScriptUpdateBlockReason();
@@ -1534,7 +1555,7 @@ public class MainForm : Form
                 error = "已有执行或排队中的任务，可在任务菜单查看。";
                 return false;
             }
-            var errors = RemotePublishManager.Validate(service, restartOnly: restartOnly);
+            var errors = RemotePublishManager.Validate(service, restartOnly: restartOnly, stopOnly: stopOnly);
             if (errors.Count > 0) { error = string.Join("\n", errors); return false; }
             var snapshot = System.Text.Json.JsonSerializer.Deserialize<ServiceConfig>(
                 System.Text.Json.JsonSerializer.Serialize(service))!;
@@ -1549,8 +1570,8 @@ public class MainForm : Form
                 : settings.PackageOutputDir;
             var task = new PublishTaskState
             {
-                Snapshot = snapshot, PackageDirectory = packageDirectory, RestartOnly = restartOnly,
-                Form = new PublishProgressForm(snapshot.Name, restartOnly ? "重启" : "发布", PublishTargetDescription(snapshot, restartOnly)),
+                Snapshot = snapshot, PackageDirectory = packageDirectory, RestartOnly = restartOnly, StopOnly = stopOnly,
+                Form = new PublishProgressForm(snapshot.Name, stopOnly ? "停止" : restartOnly ? "重启" : "发布", PublishTargetDescription(snapshot, restartOnly || stopOnly)),
             };
             AttachPublishForm(task);
             _publishTasks.Add(task);
@@ -1578,7 +1599,7 @@ public class MainForm : Form
         if (task.Form.IsDisposed)
         {
             // 成功窗口自动释放后仍能查看本次结果，重开不重新执行发布。
-            task.Form = new PublishProgressForm(task.Snapshot.Name, task.Operation, PublishTargetDescription(task.Snapshot, task.RestartOnly))
+            task.Form = new PublishProgressForm(task.Snapshot.Name, task.Operation, PublishTargetDescription(task.Snapshot, task.ControlOnly))
             { AutoCloseOnSuccess = false };
             AttachPublishForm(task);
             foreach (var line in task.Log) task.Form.AppendLog(line);
@@ -1605,7 +1626,7 @@ public class MainForm : Form
             && PathsOverlap(first.Publish.RemoteDirectory, second.Publish.RemoteDirectory);
 
     private static string LocalPublishSource(PublishTaskState task)
-        => task.RestartOnly ? "" : task.Snapshot.Publish.BuildBeforePublish ? task.Snapshot.LocalSourceDir : task.Snapshot.Publish.LocalDirectory;
+        => task.ControlOnly ? "" : task.Snapshot.Publish.BuildBeforePublish ? task.Snapshot.LocalSourceDir : task.Snapshot.Publish.LocalDirectory;
 
     private static bool PublishTasksConflict(PublishTaskState first, PublishTaskState second)
     {
@@ -1677,7 +1698,9 @@ public class MainForm : Form
         RemotePublishResult outcome;
         try
         {
-            outcome = await Task.Run(() => task.RestartOnly
+            outcome = await Task.Run(() => task.StopOnly
+                ? RemotePublishManager.Stop(task.Snapshot, TrustHost, text => ((IProgress<string>)progress).Report(text))
+                : task.RestartOnly
                 ? RemotePublishManager.Restart(task.Snapshot, TrustHost, text => ((IProgress<string>)progress).Report(text))
                 : RemotePublishManager.Publish(task.Snapshot, task.PackageDirectory, TrustHost, text => ((IProgress<string>)progress).Report(text)));
         }
@@ -1724,7 +1747,7 @@ public class MainForm : Form
             var line when line.StartsWith("正在打包") => "打包文件",
             var line when line.StartsWith("上传发布包：") => line,
             var line when line.StartsWith("上传完成") => "服务器校验与更新",
-            var line when line.Contains("远程发布任务已启动") || line.Contains("远程重启任务已启动") => "等待服务器执行结果",
+            var line when line.Contains("远程发布任务已启动") || line.Contains("远程重启任务已启动") || line.Contains("远程停止任务已启动") => "等待服务器执行结果",
             _ => "",
         };
         if (phase.Length > 0) task.Form.SetStatus(phase);
@@ -1743,7 +1766,7 @@ public class MainForm : Form
         AddPublishLog(task, task.Message);
         if (!string.IsNullOrEmpty(outcome.LocalPackagePath)) AddPublishLog(task, "本地发布包：" + outcome.LocalPackagePath);
         if (!string.IsNullOrEmpty(outcome.RemoteRunDirectory)) AddPublishLog(task, "远程记录目录：" + outcome.RemoteRunDirectory);
-        if (task.Success && task.Snapshot.Publish.Kind == PublishKind.DotNet)
+        if (task.Success && !task.StopOnly && task.Snapshot.Publish.Kind == PublishKind.DotNet)
         {
             var service = _services.FirstOrDefault(item => item.Id == task.Snapshot.Id);
             task.HasWarning = service == null || !SavePublishedProcess(service, task.Snapshot.Publish, outcome, line => AddPublishLog(task, line));

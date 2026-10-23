@@ -19,6 +19,7 @@ public class RemotePublishResult
     public string RemoteRunDirectory { get; set; } = "";
     public int ApplicationPid { get; set; }
     public string ApplicationCreatedUtc { get; set; } = "";
+    public string ApplicationExecutablePath { get; set; } = "";
 }
 
 public class RemoteProcessInfo
@@ -26,6 +27,8 @@ public class RemoteProcessInfo
     public int ProcessId { get; set; }
     public string CreatedUtc { get; set; } = "";
     public string CommandLine { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string ExecutablePath { get; set; } = "";
     public override string ToString() => $"PID {ProcessId}  {CommandLine}";
 }
 
@@ -70,7 +73,16 @@ public static class RemotePublishManager
         return true;
     }
 
-    public static List<string> Validate(ServiceConfig svc, bool forPublish = true, bool restartOnly = false)
+    public static bool IsValidProcessName(string name)
+        => string.IsNullOrEmpty(name) || (Regex.IsMatch(name, @"^[A-Za-z][A-Za-z0-9._-]{0,63}$") &&
+            !name.EndsWith('.') && !name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
+            !name.Equals("dotnet", StringComparison.OrdinalIgnoreCase) && IsSafeRelativePath(name + ".exe"));
+
+    internal static string ExecutableRelativePath(RemotePublishSettings settings)
+        => string.IsNullOrEmpty(settings.ProcessName) ? Path.ChangeExtension(settings.DllPath, ".exe")
+            : Path.Combine(Path.GetDirectoryName(settings.DllPath) ?? "", settings.ProcessName + ".exe");
+
+    public static List<string> Validate(ServiceConfig svc, bool forPublish = true, bool restartOnly = false, bool stopOnly = false)
     {
         var p = svc.Publish ?? new RemotePublishSettings();
         var errors = new List<string>();
@@ -85,9 +97,10 @@ public static class RemotePublishManager
         if (!string.IsNullOrWhiteSpace(p.HostKeyFingerprint) &&
             !Regex.IsMatch(p.HostKeyFingerprint.Trim(), @"^SHA256:[A-Za-z0-9+/]{43}=?$"))
             errors.Add("服务器指纹应为 SHA256: 开头的完整指纹。");
+        if (!IsValidProcessName(p.ProcessName)) errors.Add("进程名须以英文字母开头，仅含字母、数字、点、横线或下划线，最多 64 字符；不含 .exe，不能使用 dotnet 或 Windows 保留名称。");
         if (!forPublish) return errors;
-        if (restartOnly && p.Kind != PublishKind.DotNet) errors.Add("只有 .NET 后端支持远端重启。");
-        if (!restartOnly)
+        if ((restartOnly || stopOnly) && p.Kind != PublishKind.DotNet) errors.Add("只有 .NET 后端支持远端启停。");
+        if (!restartOnly && !stopOnly)
         {
             if (p.BuildBeforePublish) errors.AddRange(LocalBuildManager.ValidatePublishSource(svc));
             else if (!Directory.Exists(p.LocalDirectory)) errors.Add("已有文件目录不存在；从源码发布请在“本地构建”选择“先构建源码再发布”。");
@@ -107,7 +120,7 @@ public static class RemotePublishManager
         {
             if (!IsSafeRelativePath(p.DllPath) || !p.DllPath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
                 errors.Add("目标 DLL 必须是发布目录内的相对 .dll 路径。");
-            if (string.IsNullOrWhiteSpace(p.DotNetPath) || p.DotNetPath.Contains('"') || p.DotNetPath.Any(c => c < 32))
+            if (!stopOnly && string.IsNullOrEmpty(p.ProcessName) && (string.IsNullOrWhiteSpace(p.DotNetPath) || p.DotNetPath.Contains('"') || p.DotNetPath.Any(c => c < 32)))
                 errors.Add("请填写 dotnet 或服务器上的 dotnet.exe 完整路径。");
             if ((p.Arguments ?? "").Any(c => c < 32)) errors.Add("启动参数不能包含换行或控制字符。");
         }
@@ -152,11 +165,13 @@ public static class RemotePublishManager
         using var connection = new RemoteConnection(p, trustHost);
         connection.Connect();
         var json = RunPowerShell(connection.Ssh, """
-            $items = @(Get-CimInstance Win32_Process -Filter "Name='dotnet.exe'" | ForEach-Object {
+            $items = @(Get-CimInstance Win32_Process -Filter "Name LIKE '%.exe'" | ForEach-Object {
                 [pscustomobject]@{
                     ProcessId = [int]$_.ProcessId
-                    CreatedUtc = $_.CreationDate.ToUniversalTime().ToString('o')
+                    CreatedUtc = $(if ($null -ne $_.CreationDate) { $_.CreationDate.ToUniversalTime().ToString('o') } else { '' })
                     CommandLine = [string]$_.CommandLine
+                    Name = [string]$_.Name
+                    ExecutablePath = [string]$_.ExecutablePath
                 }
             })
             ConvertTo-Json -InputObject $items -Compress
@@ -224,24 +239,29 @@ $state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UT
     public static RemotePublishResult Restart(ServiceConfig svc, Func<string, bool> trustHost, Action<string> log)
         => Execute(svc, "", trustHost, log, restartOnly: true);
 
+    /// <summary>只停止唯一、身份明确的远端实例；已停止视为成功，失败不重新启动，结果未知不重试。</summary>
+    public static RemotePublishResult Stop(ServiceConfig svc, Func<string, bool> trustHost, Action<string> log)
+        => Execute(svc, "", trustHost, log, restartOnly: false, stopOnly: true);
+
     private static RemotePublishResult Execute(ServiceConfig svc, string packageDirectory,
         Func<string, bool> trustHost, Action<string> log, bool restartOnly, string? releaseId = null, Action<string>? prepared = null,
-        Action<BuildResult>? packageReady = null, bool agentRetention = false)
+        Action<BuildResult>? packageReady = null, bool agentRetention = false, bool stopOnly = false)
     {
-        var operation = restartOnly ? "重启" : "发布";
+        var operation = stopOnly ? "停止" : restartOnly ? "重启" : "发布";
+        var controlOnly = restartOnly || stopOnly;
         var result = new RemotePublishResult();
         var started = false;
         BackendWorkerLaunch? backendLaunch = null;
         try
         {
-            var errors = Validate(svc, restartOnly: restartOnly);
+            var errors = Validate(svc, restartOnly: restartOnly, stopOnly: stopOnly);
             if (errors.Count > 0) throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
             var p = svc.Publish;
             var runId = DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N")[..12];
             var files = new List<PackageFile>();
             BuildResult? completedBuild = null;
             var packageHash = "";
-            if (!restartOnly)
+            if (!controlOnly)
             {
                 var sourceDirectory = p.BuildBeforePublish ? svc.LocalSourceDir : p.LocalDirectory;
                 var sourceRoot = Path.GetFullPath(sourceDirectory).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
@@ -277,6 +297,8 @@ $state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UT
                     if (package.Copied == 0)
                         throw new InvalidOperationException($"发布包为空，跳过 {package.Skipped} 个文件。当前是直接打包已有文件模式；如需从源码构建，请在“本地构建”选择“先构建源码再发布”。");
                 }
+                if (p.Kind == PublishKind.DotNet && !string.IsNullOrEmpty(p.ProcessName))
+                    PrepareNamedExecutable(result.LocalPackagePath, p);
                 using (var archive = ZipFile.OpenRead(result.LocalPackagePath))
                 {
                     foreach (var entry in archive.Entries)
@@ -302,8 +324,8 @@ $state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UT
                     }
             }
 
-            using var connection = restartOnly ? new RemoteConnection(p, trustHost) : ConnectForPublish(p, trustHost, log);
-            if (restartOnly) connection.Connect();
+            using var connection = controlOnly ? new RemoteConnection(p, trustHost) : ConnectForPublish(p, trustHost, log);
+            if (controlOnly) connection.Connect();
             log("SFTP / SSH 已连接，正在准备服务器临时目录。");
             var target = Path.GetFullPath(p.RemoteDirectory).TrimEnd('\\', '/');
             var parent = Path.GetDirectoryName(target)!;
@@ -326,12 +348,12 @@ $state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UT
                 throw new InvalidOperationException("SFTP 路径与 Windows 目录不对应，请配置“目标父目录的 SFTP 路径”。服务器临时目录：" + runDirectory);
             var request = new
             {
-                RemoteDirectory = target, Backend = p.Kind == PublishKind.DotNet, RestartOnly = restartOnly, ReleaseId = releaseId ?? "", Files = files, AgentRetention = agentRetention,
-                ExpectedPackageHash = packageHash, p.DotNetPath, p.DllPath, p.Arguments, p.HealthCheckUrl,
-                p.InitialProcessId, p.InitialProcessCreatedUtc
+                RemoteDirectory = target, Backend = p.Kind == PublishKind.DotNet, RestartOnly = restartOnly, StopOnly = stopOnly, ReleaseId = releaseId ?? "", Files = files, AgentRetention = agentRetention,
+                ExpectedPackageHash = packageHash, p.DotNetPath, p.DllPath, p.ProcessName, p.Arguments, p.HealthCheckUrl,
+                p.InitialProcessId, p.InitialProcessCreatedUtc, p.InitialExecutablePath
             };
             var lastPercent = -10;
-            if (!restartOnly)
+            if (!controlOnly)
                 using (var uploadStream = File.OpenRead(result.LocalPackagePath))
                 {
                     var length = uploadStream.Length;
@@ -349,13 +371,13 @@ $state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UT
             // Windows PowerShell 5.1 用 BOM 识别中文脚本；请求 JSON 使用显式 UTF-8 读取。
             if (p.Kind == PublishKind.DotNet)
             {
-                UploadText(connection.Sftp, sftpRun + "/cleanup-runtime-logs.ps1", PathHelpers + RemoteRuntimeLogCleanup.Script, withBom: true);
+                if (!stopOnly) UploadText(connection.Sftp, sftpRun + "/cleanup-runtime-logs.ps1", PathHelpers + RemoteRuntimeLogCleanup.Script, withBom: true);
                 // 原生定义通过文件传输，避免把 Add-Type 源码塞入 Windows 命令行。
                 UploadText(connection.Sftp, sftpRun + "/launch-worker.ps1", BuildBackendWorkerLaunchScript(runDirectory), withBom: true);
             }
             UploadText(connection.Sftp, sftpRun + "/deploy.ps1", PathHelpers + RemoteProcessLogging.Script + WorkerScript +
-                RemotePublishCleanupManager.PayloadCleanupScript + RemoteRuntimeLogCleanup.LaunchScript, withBom: true);
-            log(restartOnly ? "重启请求已准备；仅上传执行脚本和请求记录，使用服务器现有文件。" : "上传完成；服务器将校验、预解压，再开始备份更新。");
+                (stopOnly ? "" : RemotePublishCleanupManager.PayloadCleanupScript + RemoteRuntimeLogCleanup.LaunchScript), withBom: true);
+            log(controlOnly ? operation + "请求已准备；仅上传执行脚本和请求记录，不更新业务文件。" : "上传完成；服务器将校验、预解压，再开始备份更新。");
             prepared?.Invoke(runDirectory);
             var workerScript = BuildWorkerLaunchScript(p.Kind, runDirectory);
             using var frontendWorker = p.Kind == PublishKind.StaticFiles
@@ -410,6 +432,7 @@ $state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UT
                         {
                             result.ApplicationPid = state.ApplicationPid;
                             result.ApplicationCreatedUtc = state.ApplicationCreatedUtc;
+                            result.ApplicationExecutablePath = state.ApplicationExecutablePath;
                         }
                         log(result.Message);
                         return result;
@@ -477,6 +500,34 @@ $state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UT
     }
 
     private record PackageFile(string Path, string Hash, long Size);
+    // 只在本次新建的 ZIP 内复制 SDK 生成的 apphost；不重命名 DLL，也不修改源目录。
+    internal static void PrepareNamedExecutable(string packagePath, RemotePublishSettings settings)
+    {
+        if (!IsValidProcessName(settings.ProcessName)) throw new InvalidOperationException("进程名称无效。");
+        var originalPath = Path.ChangeExtension(settings.DllPath, ".exe").Replace('\\', '/');
+        var namedPath = ExecutableRelativePath(settings).Replace('\\', '/');
+        using var archive = ZipFile.Open(packagePath, ZipArchiveMode.Update);
+        var original = archive.Entries.SingleOrDefault(entry => entry.FullName.Equals(originalPath, StringComparison.OrdinalIgnoreCase))
+            ?? throw new InvalidOperationException("发布包缺少对应的 EXE 启动文件：" + originalPath + "。请启用源码构建，或提供含 UseAppHost=true 产物的目录。");
+        if (original.Length > 32 * 1024 * 1024) throw new InvalidOperationException("命名进程需使用与 DLL 配套的普通 apphost，不支持该大型 EXE。");
+        using var content = new MemoryStream();
+        using (var input = original.Open()) input.CopyTo(content);
+        var bytes = content.ToArray();
+        var binding = Encoding.UTF8.GetBytes(Path.GetFileName(settings.DllPath) + "\0");
+        if (bytes.Length < 64 || bytes[0] != 'M' || bytes[1] != 'Z' || bytes.AsSpan().IndexOf(binding) < 0)
+            throw new InvalidOperationException("EXE 不是绑定目标 DLL 的 Windows apphost：" + originalPath);
+        var existing = archive.Entries.SingleOrDefault(entry => entry.FullName.Equals(namedPath, StringComparison.OrdinalIgnoreCase));
+        if (existing != null)
+        {
+            using var input = existing.Open();
+            if (!SHA256.HashData(input).AsSpan().SequenceEqual(SHA256.HashData(bytes)))
+                throw new InvalidOperationException("进程名称与包内其他 EXE 冲突：" + namedPath);
+            return;
+        }
+        using var output = archive.CreateEntry(namedPath, CompressionLevel.Optimal).Open();
+        output.Write(bytes);
+    }
+
     private class RemoteState
     {
         public string State { get; set; } = "Running";
@@ -484,6 +535,7 @@ $state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UT
         public string[] Lines { get; set; } = Array.Empty<string>();
         public int ApplicationPid { get; set; }
         public string ApplicationCreatedUtc { get; set; } = "";
+        public string ApplicationExecutablePath { get; set; } = "";
     }
 
     private static string DecodeValue(string variable, string value)
@@ -786,12 +838,14 @@ $stopAttempted = $false
 $updatesStarted = $false
 $request = $null
 $restartOnly = $false
+$stopOnly = $false
 $deploymentSucceeded = $false
 $finishedUtc = ''
 $recoveryState = 'NotNeeded'
 
 function Save-State([string]$state, [string]$message) {
     $data = @{ State = $state; Message = $message; Lines = @($script:lines.ToArray()); WorkerPid = $PID; ApplicationPid = $(if ($null -ne $script:newProcess) { [int]$script:newProcess.ProcessId } else { 0 }); ApplicationCreatedUtc = $(if ($null -ne $script:newProcess) { $script:newProcess.CreationDate.ToUniversalTime().ToString('o') } else { '' }); UpdatedUtc = [DateTime]::UtcNow.ToString('o'); FinishedUtc = $script:finishedUtc; RecoveryState = $script:recoveryState }
+    $data.ApplicationExecutablePath = if ($null -ne $script:newProcess) { [string]$script:newProcess.ExecutablePath } else { '' }
     [IO.File]::WriteAllText($script:statusPath, (ConvertTo-Json -InputObject $data -Depth 8), [Text.UTF8Encoding]::new($false))
 }
 function Report([string]$message) {
@@ -817,6 +871,7 @@ function Get-ProcessRecord([int]$processId) {
     return Get-CimInstance Win32_Process -Filter ("ProcessId=" + $processId)
 }
 function Is-SameProcess($actual, $expected) {
+    # 暂挂启动期间 WMI 可能尚未填入路径和命令行；创建时间用于存活与 PID 复用判断。
     return $null -ne $actual -and $actual.CreationDate.ToUniversalTime().ToString('o') -eq $expected.CreationDate.ToUniversalTime().ToString('o')
 }
 function Stop-ExactProcesses([object[]]$processes) {
@@ -824,6 +879,8 @@ function Stop-ExactProcesses([object[]]$processes) {
         $current = Get-ProcessRecord ([int]$candidate.ProcessId)
         if ($null -eq $current) { continue }
         if (!(Is-SameProcess $current $candidate)) { throw '目标 PID 已被复用，已拒绝停止。' }
+        if (($candidate.ExecutablePath -and $current.ExecutablePath -ine $candidate.ExecutablePath) -or
+            ($candidate.CommandLine -and $current.CommandLine -cne $candidate.CommandLine)) { throw '目标进程路径或命令行发生变化，已拒绝停止。' }
         $stopped = Invoke-CimMethod -InputObject $current -MethodName Terminate -Arguments @{ Reason = [uint32]0 }
         if ($stopped.ReturnValue -ne 0) { throw ('停止 PID ' + $current.ProcessId + ' 失败，返回码：' + $stopped.ReturnValue) }
         $limit = [DateTime]::UtcNow.AddSeconds(20)
@@ -870,7 +927,23 @@ function Check-Started($record, [string]$healthUrl, [int]$stableSeconds = 10) {
 function Find-Targets([bool]$requireSelection) {
     $absolute = New-Object 'System.Collections.Generic.List[object]'
     $relative = New-Object 'System.Collections.Generic.List[object]'
-    foreach ($proc in @(Get-CimInstance Win32_Process -Filter "Name='dotnet.exe'")) {
+    foreach ($proc in @(Get-CimInstance Win32_Process -Filter "Name LIKE '%.exe'")) {
+        if ($proc.Name -ine 'dotnet.exe') {
+            $selected = [int]$proc.ProcessId -eq [int]$script:request.InitialProcessId -and
+                $proc.CreationDate.ToUniversalTime().ToString('o') -eq [string]$script:request.InitialProcessCreatedUtc -and
+                ![string]::IsNullOrEmpty($script:recordedExe)
+            if ($proc.Name -ine [IO.Path]::GetFileName($script:exeFull) -and
+                $proc.Name -ine [IO.Path]::GetFileName($script:defaultExe) -and
+                $proc.Name -ine [IO.Path]::GetFileName($script:recordedExe) -and !$selected) { continue }
+            if (!$proc.ExecutablePath) { throw '无法读取候选 EXE 完整路径，已拒绝操作。' }
+            if (!$selected -and $script:recordedExe -and [string]$proc.ExecutablePath -ieq $script:recordedExe -and
+                [string]$proc.ExecutablePath -ine $script:exeFull -and [string]$proc.ExecutablePath -ine $script:defaultExe) {
+                throw '原命名 EXE 的进程身份已变化，请重新选择现有进程；未启动或停止程序。'
+            }
+            if ([string]$proc.ExecutablePath -ieq $script:exeFull -or [string]$proc.ExecutablePath -ieq $script:defaultExe -or
+                ($selected -and [string]$proc.ExecutablePath -ieq $script:recordedExe)) { $absolute.Add($proc) }
+            continue
+        }
         if (!$proc.CommandLine) { throw '无法读取部分 dotnet 进程命令行，请使用有权管理目标进程的 SSH 账号。' }
         $parts = [AdsLauncher.NativeArguments]::Split([string]$proc.CommandLine)
         $index = 1
@@ -899,7 +972,9 @@ try {
     Assert-SafeTree $runDirectory
     $request = Get-Content -LiteralPath (Join-Path $runDirectory 'request.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $restartOnly = $request.PSObject.Properties.Name -contains 'RestartOnly' -and [bool]$request.RestartOnly
-    if ($restartOnly -and !$request.Backend) { throw '只有 .NET 后端支持远端重启。' }
+    $stopOnly = $request.PSObject.Properties.Name -contains 'StopOnly' -and [bool]$request.StopOnly
+    if (($restartOnly -or $stopOnly) -and !$request.Backend) { throw '只有 .NET 后端支持远端启停。' }
+    if ($restartOnly -and $stopOnly) { throw '启停操作类型冲突。' }
     $target = [IO.Path]::GetFullPath([string]$request.RemoteDirectory).TrimEnd('\')
     if ($target -eq [IO.Path]::GetPathRoot($target).TrimEnd('\')) { throw '目标不能是磁盘根目录。' }
     Assert-SafeTree $target
@@ -916,7 +991,7 @@ try {
         $owner=if($request.PSObject.Properties.Name -contains 'ReleaseId'){[string]$request.ReleaseId}else{''}
         if([IO.File]::ReadAllText($releaseLease) -cne $owner){throw '该服务属于尚未结束的一键发布批次，请先处理原批次。'}
     }
-    if (!$restartOnly) {
+    if (!$restartOnly -and !$stopOnly) {
         $package = Join-Path $runDirectory 'package.zip'
         if ((Get-Sha256 $package) -ne $request.ExpectedPackageHash) { throw '上传包 SHA256 校验失败。' }
         $payload = Join-Path $runDirectory 'payload'
@@ -956,11 +1031,33 @@ try {
     if ($request.Backend) {
         Import-Module (Join-Path $PSHOME 'Modules\CimCmdlets\CimCmdlets.psd1') -ErrorAction Stop
         $dllFull = Resolve-PackagePath $target ([string]$request.DllPath)
+        $processName = if ($request.PSObject.Properties.Name -contains 'ProcessName') { [string]$request.ProcessName } else { '' }
+        if ($processName -and ($processName -cnotmatch '^[A-Za-z][A-Za-z0-9._-]{0,63}$' -or $processName.EndsWith('.') -or $processName.EndsWith('.exe', [StringComparison]::OrdinalIgnoreCase) -or $processName -ieq 'dotnet')) {
+            throw '进程名称无效。'
+        }
+        $defaultExe = [IO.Path]::ChangeExtension($dllFull, '.exe')
+        $exeRelative = if ($processName) { [IO.Path]::Combine([IO.Path]::GetDirectoryName([string]$request.DllPath), $processName + '.exe') } else { [IO.Path]::ChangeExtension([string]$request.DllPath, '.exe') }
+        $exeFull = Resolve-PackagePath $target $exeRelative
+        $recordedExe = ''
+        if ($request.PSObject.Properties.Name -contains 'InitialExecutablePath' -and ![string]::IsNullOrEmpty([string]$request.InitialExecutablePath)) {
+            $previous = [string]$request.InitialExecutablePath
+            if ([IO.Path]::IsPathRooted($previous) -and [IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($previous)) -ieq [IO.Path]::GetDirectoryName($dllFull) -and [IO.Path]::GetExtension($previous) -ieq '.exe') {
+                $recordedExe = [IO.Path]::GetFullPath($previous)
+            }
+        }
         if ($restartOnly) {
             if (!(Test-Path -LiteralPath $dllFull -PathType Leaf)) { throw '服务器目标 DLL 不存在，未停止程序。' }
-        } elseif (!$manifest.ContainsKey(([string]$request.DllPath).Replace('\','/'))) { throw '清单中缺少目标 DLL。' }
-        $dotnet = (Get-Command -Name ([string]$request.DotNetPath) -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
-        if ([IO.Path]::GetFileName($dotnet) -ne 'dotnet.exe') { throw '启动程序必须是 dotnet.exe。' }
+        } elseif (!$stopOnly -and !$manifest.ContainsKey(([string]$request.DllPath).Replace('\','/'))) { throw '清单中缺少目标 DLL。' }
+        if (!$stopOnly) {
+            if ($processName) {
+                if ($restartOnly) {
+                    if (!(Test-Path -LiteralPath $exeFull -PathType Leaf)) { throw '服务器命名 EXE 不存在，请先发布命名版本；未停止程序。' }
+                } elseif (!$manifest.ContainsKey($exeRelative.Replace('\','/'))) { throw '清单中缺少命名 EXE。' }
+            } else {
+                $dotnet = (Get-Command -Name ([string]$request.DotNetPath) -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+                if ([IO.Path]::GetFileName($dotnet) -ne 'dotnet.exe') { throw '启动程序必须是 dotnet.exe。' }
+            }
+        }
         # 采用 Windows 原生命令行解析，避免把参数中的相似 DLL 或相同 PID 当作目标。
         $nativeCode = 'using System; using System.Runtime.InteropServices; namespace AdsLauncher {
             public static class NativeArguments {
@@ -976,10 +1073,26 @@ try {
         }'
         Add-Type -TypeDefinition $nativeCode
         $oldProcesses = @(Find-Targets $true)
-        if ($restartOnly -and $oldProcesses.Count -gt 1) { throw ('发现多个匹配实例，无法直接重启，当前匹配 ' + $oldProcesses.Count + ' 个；请先核对服务器进程。') }
+        if (($restartOnly -or $stopOnly) -and $oldProcesses.Count -gt 1) { throw ('发现多个匹配实例，无法直接启停，当前匹配 ' + $oldProcesses.Count + ' 个；请先核对服务器进程。') }
         foreach ($old in $oldProcesses) {
             $ownerService = @(Get-CimInstance Win32_Service -Filter ("ProcessId=" + $old.ProcessId))
             if ($ownerService.Count -gt 0) { throw '目标由 Windows 服务托管；当前发布模式适用于独立 dotnet 程序，已中止且未停止服务。' }
+        }
+        if ($stopOnly) {
+            $stopAttempted = $oldProcesses.Count -gt 0
+            Report ('正在停止指定服务，匹配实例：' + $oldProcesses.Count)
+            Stop-ExactProcesses $oldProcesses
+            # 观察短时间内的自动拉起；停止失败不会进入重启/发布的恢复启动路径。
+            $deadline = [DateTime]::UtcNow.AddSeconds(2)
+            do {
+                if (@(Find-Targets $true).Count -gt 0) { throw '停止后仍有目标实例，可能被其他程序自动拉起；请核查服务器。' }
+                Start-Sleep -Milliseconds 250
+            } while ([DateTime]::UtcNow -lt $deadline)
+            $completed = if ($oldProcesses.Count -eq 0) { '目标服务已处于停止状态。' } else { '目标服务已停止，不会自动重新启动。' }
+            Report $completed
+            $finishedUtc = [DateTime]::UtcNow.ToString('o')
+            Save-State 'Succeeded' ($completed + ' 执行记录：' + $runDirectory)
+            return
         }
         # 先确认两个操作所需的 WMI 类存在；实际调用失败仍会中止或回滚。
         Get-CimClass Win32_ProcessStartup | Out-Null
@@ -1021,10 +1134,14 @@ try {
     }
     if ($request.Backend) {
         if (@(Find-Targets $false).Count -gt 0) { throw '更新期间出现了目标实例，已拒绝重复启动。' }
-        Report '正在后台启动 dotnet 程序。'
-        $command = '"' + $dotnet + '" "' + $dllFull + '" ' + [string]$request.Arguments
+        Report '正在后台启动 .NET 程序。'
+        $command = if ($processName) { '"' + $exeFull + '" ' + [string]$request.Arguments } else { '"' + $dotnet + '" "' + $dllFull + '" ' + [string]$request.Arguments }
         $newProcess = New-DetachedProcess $command $target
         Check-Started $newProcess ([string]$request.HealthCheckUrl)
+        # 就绪后再次读取完整路径，供下次更换进程名时识别原实例。
+        $readyProcess = Get-ProcessRecord ([int]$newProcess.ProcessId)
+        if (!(Is-SameProcess $readyProcess $newProcess)) { throw '启动后的进程身份发生变化。' }
+        $newProcess = $readyProcess
         if ([string]::IsNullOrWhiteSpace($request.HealthCheckUrl)) {
             Report ('进程已持续运行 10 秒，PID：' + $newProcess.ProcessId + '（未配置 HTTP 健康检查）。')
         } else { Report ('进程与 HTTP 健康检查通过，PID：' + $newProcess.ProcessId) }
@@ -1071,7 +1188,7 @@ try {
             if ($restoreErrors.Count -gt 0) { throw ($restoreErrors -join '；') }
             $recovery = '已恢复旧文件，新文件与备份均已保留。'
         }
-        if ($stopAttempted -and $oldProcesses.Count -gt 0) {
+        if (!$stopOnly -and $stopAttempted -and $oldProcesses.Count -gt 0) {
             # 仅恢复本次实际停止的实例，仍然存活的实例不重复启动。
             $restoredProcesses = New-Object 'System.Collections.Generic.List[object]'
             foreach ($old in $oldProcesses) {
@@ -1096,6 +1213,10 @@ try {
     } catch { $recoveryState = 'Incomplete'; $recovery = '自动恢复未全部完成：' + $_.Exception.Message + '。请检查备份目录和进程状态。' }
     $message = '发布失败：' + $failure + '；' + $recovery + ' 记录目录：' + $runDirectory
     if ($restartOnly) { $message = '远端 .NET 重启失败：' + $failure + '；' + $recovery + ' 记录目录：' + $runDirectory }
+    if ($stopOnly) {
+        $recoveryState = if ($stopAttempted) { 'Incomplete' } else { 'NotNeeded' }
+        $message = '远端服务停止未完成：' + $failure + '；未自动启动任何程序。请核查当前进程。记录目录：' + $runDirectory
+    }
     $lines.Add($message)
     $finishedUtc = [DateTime]::UtcNow.ToString('o')
     Save-State 'Failed' $message
