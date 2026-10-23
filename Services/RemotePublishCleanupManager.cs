@@ -306,7 +306,8 @@ function Inspect-Batch([IO.DirectoryInfo]$directory) {
             }
             if ($request.PSObject.Properties.Name -contains 'ReleaseId' -and ![string]::IsNullOrWhiteSpace([string]$request.ReleaseId)) { Assert-CompletedRelease ([string]$request.ReleaseId) }
         }
-        $restart = $request.PSObject.Properties.Name -contains 'RestartOnly' -and [bool]$request.RestartOnly
+        $restart = ($request.PSObject.Properties.Name -contains 'RestartOnly' -and [bool]$request.RestartOnly) -or
+            ($request.PSObject.Properties.Name -contains 'StopOnly' -and [bool]$request.StopOnly)
         $row.Publication = !$restart
         if ($updated -ge $cutoff) { throw '尚未超过保留期，保留原处。' }
         if ([int]$state.WorkerPid -le 0 -or @(Get-Process -ErrorAction Stop | Where-Object { $_.Id -eq [int]$state.WorkerPid }).Count -gt 0) {

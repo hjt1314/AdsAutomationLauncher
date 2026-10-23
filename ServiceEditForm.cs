@@ -39,6 +39,7 @@ public class ServiceEditForm : Form
     private readonly TextBox _remoteDirBox = new() { PlaceholderText = @"例如 D:\Services\Ads.Api 或 D:\Sites\web" };
     private readonly TextBox _dotnetBox = new();
     private readonly TextBox _dllBox = new() { PlaceholderText = "例如 Ads.Automation.Api.dll" };
+    private readonly TextBox _processNameBox = new() { PlaceholderText = "可选，例如 api；不含 .exe，留空沿用 dotnet" };
     private readonly TextBox _argumentsBox = new() { PlaceholderText = "例如 --environment=Production" };
     private readonly TextBox _healthBox = new() { PlaceholderText = "可选；按服务器视角访问，留空检查进程持续运行 10 秒" };
     private readonly TextBox _processBox = new() { ReadOnly = true };
@@ -53,6 +54,7 @@ public class ServiceEditForm : Form
     private readonly Font _connectionSuccessFont;
     private int _initialProcessId;
     private string _initialProcessCreatedUtc = "";
+    private string _initialExecutablePath = "";
 
     public ServiceConfig? Result { get; private set; }
 
@@ -162,6 +164,7 @@ public class ServiceEditForm : Form
         AddTip(publishTable, "本地构建成功或已有产物打包完成后，才会上传并更新下方目录。发布方式和源码目录在“本地构建”页设置。", 52);
         AddRow(publishTable, "远程目标目录", _remoteDirBox);
         AddRow(publishTable, "目标 DLL 相对路径", _dllBox);
+        AddRow(publishTable, "进程名称", _processNameBox);
         AddRow(publishTable, "远程 dotnet 路径", _dotnetBox);
         AddRow(publishTable, "远程启动参数", _argumentsBox);
         AddRow(publishTable, "HTTP 健康检查", _healthBox);
@@ -169,11 +172,11 @@ public class ServiceEditForm : Form
         var clearProcess = new Button { Text = "清除选择", AutoSize = true };
         clearProcess.Click += (_, _) =>
         {
-            _initialProcessId = 0; _initialProcessCreatedUtc = ""; ShowProcessSelection();
+            _initialProcessId = 0; _initialProcessCreatedUtc = ""; _initialExecutablePath = ""; ShowProcessSelection();
         };
         AddRow(publishTable, "当前 / 首次进程", processRow);
         AddRow(publishTable, "", clearProcess);
-        _backendControls.AddRange(new Control[] { _dllBox, _dotnetBox, _argumentsBox, _healthBox, processRow, clearProcess });
+        _backendControls.AddRange(new Control[] { _dllBox, _processNameBox, _dotnetBox, _argumentsBox, _healthBox, processRow, clearProcess });
         AddTip(publishTable, "后端：先准备本地发布包，上传并校验后停止指定程序、备份更新、后台启动。首次接管相对 DLL 启动的程序时选择现有进程；发布成功会自动保存新进程 ID 和创建时间。\n前端：构建或打包后上传并更新文件，不执行 .NET 启停。旧文件、失败文件和发布记录保留在目标目录旁的 .ads-publish 目录中。", 76);
 
         var skipTable = AddPage(tabs, new TabPage("跳过规则"));
@@ -216,10 +219,12 @@ public class ServiceEditForm : Form
         _remoteDirBox.Text = remote.RemoteDirectory;
         _dotnetBox.Text = remote.DotNetPath;
         _dllBox.Text = remote.DllPath;
+        _processNameBox.Text = remote.ProcessName;
         _argumentsBox.Text = remote.Arguments;
         _healthBox.Text = remote.HealthCheckUrl;
         _initialProcessId = remote.InitialProcessId;
         _initialProcessCreatedUtc = remote.InitialProcessCreatedUtc;
+        _initialExecutablePath = remote.InitialExecutablePath;
         ShowProcessSelection();
         _kindBox.SelectedIndexChanged += (_, _) => UpdateMode();
         _buildModeBox.SelectedIndexChanged += (_, _) => UpdateMode();
@@ -373,6 +378,7 @@ public class ServiceEditForm : Form
             // 首次接管的 PID 与创建时间只对原服务器有效，不随连接方案复制。
             _initialProcessId = 0;
             _initialProcessCreatedUtc = "";
+            _initialExecutablePath = "";
             ShowProcessSelection();
             ConnectionSettingsChanged(this, EventArgs.Empty);
             SetConnectionStatus("已套用“" + profile.Name + "”，请测试连接并核对发布目标目录；保存服务后生效。");
@@ -426,7 +432,8 @@ public class ServiceEditForm : Form
             HostKeyFingerprint = _fingerprintBox.Text.Trim(), SftpParentDirectory = _sftpParentBox.Text.Trim(),
             RemoteDirectory = _remoteDirBox.Text.Trim(), DotNetPath = _dotnetBox.Text.Trim(),
             DllPath = _dllBox.Text.Trim(), Arguments = _argumentsBox.Text.Trim(), HealthCheckUrl = _healthBox.Text.Trim(),
-            InitialProcessId = _initialProcessId, InitialProcessCreatedUtc = _initialProcessCreatedUtc
+            ProcessName = _processNameBox.Text.Trim(),
+            InitialProcessId = _initialProcessId, InitialProcessCreatedUtc = _initialProcessCreatedUtc, InitialExecutablePath = _initialExecutablePath
         };
     }
 
@@ -498,8 +505,12 @@ public class ServiceEditForm : Form
         await WithConnectionAsync(async settings =>
         {
             var processes = await Task.Run(() => RemotePublishManager.GetProcesses(settings, TrustHost));
-            SetConnectionStatus($"已查询到 {processes.Count} 个 dotnet 进程");
-            if (processes.Count == 0) { MessageBox.Show(this, "服务器没有 dotnet.exe 进程。"); return; }
+            processes = processes.Where(process => process.Name.Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase)
+                || process.Name.Equals(Path.GetFileName(RemotePublishManager.ExecutableRelativePath(settings)), StringComparison.OrdinalIgnoreCase)
+                || process.Name.Equals(Path.GetFileName(Path.ChangeExtension(settings.DllPath, ".exe")), StringComparison.OrdinalIgnoreCase)
+                || process.Name.Equals(Path.GetFileName(settings.InitialExecutablePath), StringComparison.OrdinalIgnoreCase)).ToList();
+            SetConnectionStatus($"已查询到 {processes.Count} 个候选进程");
+            if (processes.Count == 0) { MessageBox.Show(this, "服务器没有符合当前设置的候选进程。"); return; }
             using var picker = new Form { Text = "选择首次接管的 .NET 进程", Size = new Size(900, 360), StartPosition = FormStartPosition.CenterParent };
             var list = new ListBox { Dock = DockStyle.Fill, HorizontalScrollbar = true };
             foreach (var process in processes) list.Items.Add(process);
@@ -510,6 +521,7 @@ public class ServiceEditForm : Form
                 if (string.IsNullOrWhiteSpace(selected.CommandLine)) { MessageBox.Show(picker, "无权读取此进程命令行，请更换有权限的账号。"); return; }
                 _initialProcessId = selected.ProcessId;
                 _initialProcessCreatedUtc = selected.CreatedUtc;
+                _initialExecutablePath = selected.ExecutablePath;
                 ShowProcessSelection();
                 picker.DialogResult = DialogResult.OK;
             };
@@ -537,6 +549,8 @@ public class ServiceEditForm : Form
                     .Select(s => s.Trim()).Where(s => s.Length > 0).ToList(),
                 Publish = ReadRemoteSettings()
             };
+            if (!RemotePublishManager.IsValidProcessName(Result.Publish.ProcessName))
+                throw new InvalidOperationException("进程名须以英文字母开头，仅含字母、数字、点、横线或下划线，最多 64 字符；不含 .exe，不能使用 dotnet 或 Windows 保留名称。");
             if (_connectionOnly)
             {
                 var errors = RemotePublishManager.Validate(Result, forPublish: false);

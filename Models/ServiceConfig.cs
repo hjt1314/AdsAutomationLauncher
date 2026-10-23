@@ -61,11 +61,15 @@ public class RemotePublishSettings
     public string SftpParentDirectory { get; set; } = "";
     public string DotNetPath { get; set; } = "dotnet";
     public string DllPath { get; set; } = "";
+    /// <summary>可选的 EXE 进程名（不含扩展名）；留空沿用 dotnet DLL 启动。</summary>
+    public string ProcessName { get; set; } = "";
     public string Arguments { get; set; } = "";
     public string HealthCheckUrl { get; set; } = "";
     /// <summary>首次手动接管或最近一次发布成功确认的进程身份；PID 与创建时间配对，避免 PID 复用误判。</summary>
     public int InitialProcessId { get; set; }
     public string InitialProcessCreatedUtc { get; set; } = "";
+    /// <summary>与已确认 PID、创建时间绑定的 EXE 完整路径；改名时用于识别原实例。</summary>
+    public string InitialExecutablePath { get; set; } = "";
 
     public RemotePublishSettings Copy() => (RemotePublishSettings)MemberwiseClone();
 }

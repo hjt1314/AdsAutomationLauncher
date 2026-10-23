@@ -13,7 +13,7 @@ public record RemoteRuntimeStatus(string Text, string Detail, DateTime CheckedUt
     public static RemoteRuntimeStatus Create(string text, string detail) => new(text, detail, DateTime.UtcNow);
 }
 
-/// <summary>只读查询服务器进程；按连接分组，使用真实 DLL 参数和进程创建时间识别目标。</summary>
+/// <summary>只读查询服务器进程；按连接分组，使用 DLL 参数或 EXE 完整路径及进程身份识别目标。</summary>
 public static class RemoteRuntimeMonitor
 {
     public static string ConfigurationKey(RemotePublishSettings settings)
@@ -88,10 +88,32 @@ public static class RemoteRuntimeMonitor
     public static RemoteRuntimeStatus Match(RemotePublishSettings settings, IReadOnlyList<RemoteProcessInfo> processes)
     {
         var target = Path.GetFullPath(Path.Combine(settings.RemoteDirectory, settings.DllPath));
+        var executable = Path.GetFullPath(Path.Combine(settings.RemoteDirectory, RemotePublishManager.ExecutableRelativePath(settings)));
+        var defaultExecutable = Path.ChangeExtension(target, ".exe");
         var absolute = new List<RemoteProcessInfo>();
         var relative = new List<RemoteProcessInfo>();
         foreach (var process in processes)
         {
+            if (!string.IsNullOrEmpty(process.Name) && !process.Name.Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase))
+            {
+                var selected = process.ProcessId == settings.InitialProcessId && SameCreation(process.CreatedUtc, settings.InitialProcessCreatedUtc)
+                    && !string.IsNullOrEmpty(settings.InitialExecutablePath)
+                    && string.Equals(Path.GetDirectoryName(settings.InitialExecutablePath), Path.GetDirectoryName(target), StringComparison.OrdinalIgnoreCase);
+                var candidate = process.Name.Equals(Path.GetFileName(executable), StringComparison.OrdinalIgnoreCase)
+                    || process.Name.Equals(Path.GetFileName(defaultExecutable), StringComparison.OrdinalIgnoreCase)
+                    || process.Name.Equals(Path.GetFileName(settings.InitialExecutablePath), StringComparison.OrdinalIgnoreCase) || selected;
+                if (!candidate) continue;
+                if (string.IsNullOrWhiteSpace(process.ExecutablePath))
+                    return RemoteRuntimeStatus.Create("查询受限", "无法读取候选 EXE 完整路径，不能可靠确认目标状态。");
+                if (!selected && process.ExecutablePath.Equals(settings.InitialExecutablePath, StringComparison.OrdinalIgnoreCase)
+                    && !process.ExecutablePath.Equals(executable, StringComparison.OrdinalIgnoreCase)
+                    && !process.ExecutablePath.Equals(defaultExecutable, StringComparison.OrdinalIgnoreCase))
+                    return RemoteRuntimeStatus.Create("待选择进程", "原命名 EXE 的进程身份已变化，请在服务配置中重新选择现有进程。");
+                if (process.ExecutablePath.Equals(executable, StringComparison.OrdinalIgnoreCase)
+                    || process.ExecutablePath.Equals(defaultExecutable, StringComparison.OrdinalIgnoreCase)
+                    || selected && process.ExecutablePath.Equals(settings.InitialExecutablePath, StringComparison.OrdinalIgnoreCase)) absolute.Add(process);
+                continue;
+            }
             if (string.IsNullOrWhiteSpace(process.CommandLine)) return RemoteRuntimeStatus.Create("查询受限", "无法读取部分 dotnet 进程命令行，不能可靠确认目标状态。");
             var parts = SplitCommandLine(process.CommandLine);
             var index = parts.Length > 1 && parts[1].Equals("exec", StringComparison.OrdinalIgnoreCase) ? 2 : 1;
@@ -122,6 +144,7 @@ public static class RemoteRuntimeMonitor
             !DateTimeOffset.TryParse(result.ApplicationCreatedUtc, out _) || ConfigurationKey(current) != ConfigurationKey(published)) return false;
         current.InitialProcessId = result.ApplicationPid;
         current.InitialProcessCreatedUtc = result.ApplicationCreatedUtc;
+        current.InitialExecutablePath = result.ApplicationExecutablePath;
         return true;
     }
 
