@@ -548,3 +548,14 @@
 - 当前状态：本地实现及上述隔离验收完成，准备提交本轮八文件差异和草稿PR，后续目标账户SSH/业务健康联调仍待授权；不部署、不合并。
 
 - Git交付补充（2026-10-23 19:05 +0800）：功能提交 deb2af58abf98acc2a4ae8c3ab0177f1c3716076 已推送 feature/named-process-stop；草稿 PR #68 https://github.com/hjt1314/AdsAutomationLauncher/pull/68，基线 fix/57-desktop-worker-start（依赖 #66），关联 Issue #67。远端功能 SHA 和八文件范围核对通过，原有未提交历史及 deliveries/ 未混入。Issue 今日完成/下一步/验收限制已更新 https://github.com/hjt1314/AdsAutomationLauncher/issues/67#issuecomment-6363439657。交付包、DLL 和源码保持已验收字节；本地隔离验收完成，目标环境验收未完成，不合并、不部署、不替换原实例。
+
+### 2026-10-23 21:08 +08:00 桌面进程名称默认跟随服务名称
+- 用户授权：说明七文件清单、自动跟随/手动覆盖/改名后原实例启停方案后，用户明确“确认”，并确认重新打包到桌面。Issue #69，分支 feature/auto-process-name，基线 f2ba505cdd8c2942a61ee7b475926cee04cccca7，依赖前轮 PR #68。起始 project.md 的 +352/-1 历史与未跟踪 deliveries/ 保留，不纳入本轮提交。
+- 修改文件：MainForm.cs、Models/ServiceConfig.cs、ServiceEditForm.cs、Services/LocalBuildManager.cs、Services/RemotePublishManager.cs、Services/RemoteRuntimeMonitor.cs、project.md。
+- 原因及方案：用户希望服务名 api 直接生成 api.exe，不再额外填写进程名。统一从服务名解析空进程名，使用配置副本，避免自动结果被固化为手动覆盖；显式进程名保持优先。状态缓存、任务配置核对及回执保存纳入有效进程名称，防止发布过程中改名后写入旧任务身份。源码发布沿用 apphost；界面展示自动/自定义名称并支持清空恢复自动、保存重开。
+- 兼容与影响：名称允许文字、数字、空格、点、横线与下划线，支持中文/数字开头，最多64字符，保持路径、保留设备名、dotnet、扩展名及尾随字符限制；非法名称明确提示。改名只在下次发布生效，自动模式重启沿用唯一运行实例或已确认路径；旧 DLL 启停兼容，即使新名称文件已存在也优先重启原实例。身份不一致、多实例、缺失自定义EXE和锁保护保持。仅桌面后端发布/状态/编辑受影响，未升级网页或Agent、修改依赖/配置/数据库/生产服务。
+- Diff：六个源码文件 +81/-34；project.md 仅追加本记录。修改前已跟踪文件和差异保存在 C:\Users\EDY\.codex\visualizations\2026\10\23\01a1684e-eff1-7711-9907-7ad0b0647e2e\auto-process-name\before 与 before.patch，可按文件恢复；原有工作保持。
+- 实际验收：产品 Release 构建 0警告0错误，自包含 win-x64 发布成功；31项解析/旧配置/自动空值保持/缓存失效/显式覆盖/实际源码构建/命名ZIP/路径身份检查通过。15个真实Windows场景覆盖旧DLL重启和停后启动、自动api完整发布、改名后原实例重启/停止/停后启动、中文与空格名称完整发布、显式覆盖、异目录同名隔离、身份变化/非法名/缺失EXE/多实例/目录锁拒绝；两次完整发布的文件哈希、备份、无关文件保持通过。12项实际WinForms预览/清空覆盖/非法名保存拒绝/保存重开/按钮可达/改名回执保护通过，截图已检查。测试辅助代码7条nullable编译警告不在产品中；UI控制台中文按系统编码输出，结构化UTF-8验收结果和界面中文正常。
+- 最终交付核验：最终DLL重新运行31项检查及源码构建，通过；其导出工作脚本与已执行脚本逐字节一致。ZIP共 275 文件、52911269 字节，全部条目哈希一致；ZIP SHA256 C2FBC0BFB67AD932A9FA06C2C6C5EBCED1639E17FE300182A84B3EA492940F0F，DLL SHA256 2FD872A0B8D4F92853023DF9F22ED2882F11CB7DDF74A8934BF50C5F99F712B6。已复制完整程序和ZIP到 C:\Users\EDY\Desktop\AdsAutomationLauncher-20261023-auto-process-name-win-x64（及同名.zip），新增“服务发布启动器-自动跟随名称-20261023.lnk”，275文件及ZIP再核对通过，旧文件零覆盖，未启动原配置下的交付EXE。
+- 验收边界：成功的工作脚本场景只限制进程枚举范围到本任务目录；实际原生启动、WMI终止和文件操作未模拟。原脚本全局枚举遇不可读dotnet命令行的保守拒绝也已验证。UI副本仅重定向配置路径。未连接真实SSH/SFTP，未验目标生产账户权限/业务健康，目标环境验收未完成；本地自建测试进程已按路径/创建时间/命令行核对后结束，UI测试已退出。
+- 证据保留：C:\Users\EDY\.codex\visualizations\2026\10\23\01a1684e-eff1-7711-9907-7ad0b0647e2e\auto-process-name；源码构建临时目录 C:\Users\EDY\AppData\Local\Temp\AdsLauncherBuild\0d79cce71dfc4423ab5905995e1abfae 和 C:\Users\EDY\AppData\Local\Temp\AdsLauncherBuild\4d5a257843904c798dcce1d4faccc341。按用户禁止永久删除规则均保留。当前状态：自动跟随名称已实现并完成上述本地验收及桌面交付，准备聚焦提交/草稿PR，不合并或部署。

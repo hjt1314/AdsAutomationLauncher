@@ -39,7 +39,8 @@ public class ServiceEditForm : Form
     private readonly TextBox _remoteDirBox = new() { PlaceholderText = @"例如 D:\Services\Ads.Api 或 D:\Sites\web" };
     private readonly TextBox _dotnetBox = new();
     private readonly TextBox _dllBox = new() { PlaceholderText = "例如 Ads.Automation.Api.dll" };
-    private readonly TextBox _processNameBox = new() { PlaceholderText = "可选，例如 api；不含 .exe，留空沿用 dotnet" };
+    private readonly TextBox _processNameBox = new() { PlaceholderText = "留空跟随服务名称；填写可覆盖，不含 .exe" };
+    private readonly Label _processNameHint = new() { AutoSize = true, ForeColor = SystemColors.GrayText };
     private readonly TextBox _argumentsBox = new() { PlaceholderText = "例如 --environment=Production" };
     private readonly TextBox _healthBox = new() { PlaceholderText = "可选；按服务器视角访问，留空检查进程持续运行 10 秒" };
     private readonly TextBox _processBox = new() { ReadOnly = true };
@@ -164,7 +165,8 @@ public class ServiceEditForm : Form
         AddTip(publishTable, "本地构建成功或已有产物打包完成后，才会上传并更新下方目录。发布方式和源码目录在“本地构建”页设置。", 52);
         AddRow(publishTable, "远程目标目录", _remoteDirBox);
         AddRow(publishTable, "目标 DLL 相对路径", _dllBox);
-        AddRow(publishTable, "进程名称", _processNameBox);
+        AddRow(publishTable, "自定义进程名称", _processNameBox);
+        AddRow(publishTable, "", _processNameHint, 52);
         AddRow(publishTable, "远程 dotnet 路径", _dotnetBox);
         AddRow(publishTable, "远程启动参数", _argumentsBox);
         AddRow(publishTable, "HTTP 健康检查", _healthBox);
@@ -176,7 +178,7 @@ public class ServiceEditForm : Form
         };
         AddRow(publishTable, "当前 / 首次进程", processRow);
         AddRow(publishTable, "", clearProcess);
-        _backendControls.AddRange(new Control[] { _dllBox, _processNameBox, _dotnetBox, _argumentsBox, _healthBox, processRow, clearProcess });
+        _backendControls.AddRange(new Control[] { _dllBox, _processNameBox, _processNameHint, _dotnetBox, _argumentsBox, _healthBox, processRow, clearProcess });
         AddTip(publishTable, "后端：先准备本地发布包，上传并校验后停止指定程序、备份更新、后台启动。首次接管相对 DLL 启动的程序时选择现有进程；发布成功会自动保存新进程 ID 和创建时间。\n前端：构建或打包后上传并更新文件，不执行 .NET 启停。旧文件、失败文件和发布记录保留在目标目录旁的 .ads-publish 目录中。", 76);
 
         var skipTable = AddPage(tabs, new TabPage("跳过规则"));
@@ -220,6 +222,9 @@ public class ServiceEditForm : Form
         _dotnetBox.Text = remote.DotNetPath;
         _dllBox.Text = remote.DllPath;
         _processNameBox.Text = remote.ProcessName;
+        _nameBox.TextChanged += (_, _) => UpdateProcessNameHint();
+        _processNameBox.TextChanged += (_, _) => UpdateProcessNameHint();
+        UpdateProcessNameHint();
         _argumentsBox.Text = remote.Arguments;
         _healthBox.Text = remote.HealthCheckUrl;
         _initialProcessId = remote.InitialProcessId;
@@ -244,6 +249,19 @@ public class ServiceEditForm : Form
             Disposed += (_, _) => { foreach (var page in hiddenPages) page.Dispose(); };
         }
         else ReloadProfiles();
+    }
+
+    private void UpdateProcessNameHint()
+    {
+        var automatic = string.IsNullOrWhiteSpace(_processNameBox.Text);
+        var name = RemotePublishManager.ResolveSettings(new ServiceConfig {
+            Name = _nameBox.Text.Trim(), Publish = new() { ProcessName = _processNameBox.Text.Trim() }
+        }).ProcessName;
+        var valid = !string.IsNullOrWhiteSpace(name) && RemotePublishManager.IsValidProcessName(name);
+        _processNameHint.ForeColor = valid ? SystemColors.GrayText : Color.Firebrick;
+        _processNameHint.Text = valid
+            ? (automatic ? "自动跟随服务名：" : "使用自定义名称：") + name + ".exe；下次发布生效。"
+            : "当前名称不能作为进程名，请调整服务名称或填写自定义名称。";
     }
 
     private static void SetupTable(TableLayoutPanel table)
@@ -506,7 +524,7 @@ public class ServiceEditForm : Form
         {
             var processes = await Task.Run(() => RemotePublishManager.GetProcesses(settings, TrustHost));
             processes = processes.Where(process => process.Name.Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase)
-                || process.Name.Equals(Path.GetFileName(RemotePublishManager.ExecutableRelativePath(settings)), StringComparison.OrdinalIgnoreCase)
+                || process.Name.Equals(Path.GetFileName(RemotePublishManager.ExecutableRelativePath(RemotePublishManager.ResolveSettings(new ServiceConfig { Name = _nameBox.Text.Trim(), Publish = settings }))), StringComparison.OrdinalIgnoreCase)
                 || process.Name.Equals(Path.GetFileName(Path.ChangeExtension(settings.DllPath, ".exe")), StringComparison.OrdinalIgnoreCase)
                 || process.Name.Equals(Path.GetFileName(settings.InitialExecutablePath), StringComparison.OrdinalIgnoreCase)).ToList();
             SetConnectionStatus($"已查询到 {processes.Count} 个候选进程");
@@ -549,8 +567,10 @@ public class ServiceEditForm : Form
                     .Select(s => s.Trim()).Where(s => s.Length > 0).ToList(),
                 Publish = ReadRemoteSettings()
             };
-            if (!RemotePublishManager.IsValidProcessName(Result.Publish.ProcessName))
-                throw new InvalidOperationException("进程名须以英文字母开头，仅含字母、数字、点、横线或下划线，最多 64 字符；不含 .exe，不能使用 dotnet 或 Windows 保留名称。");
+            if (!_connectionOnly && Result.Publish.Kind == PublishKind.DotNet &&
+                (!string.IsNullOrWhiteSpace(Result.Publish.Host) || !string.IsNullOrWhiteSpace(Result.Publish.ProcessName)) &&
+                !RemotePublishManager.IsValidProcessName(RemotePublishManager.ResolveSettings(Result).ProcessName))
+                throw new InvalidOperationException(RemotePublishManager.ProcessNameError);
             if (_connectionOnly)
             {
                 var errors = RemotePublishManager.Validate(Result, forPublish: false);

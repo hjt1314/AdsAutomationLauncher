@@ -73,9 +73,20 @@ public static class RemotePublishManager
         return true;
     }
 
+    internal const string ProcessNameError = "进程名须以文字、数字或下划线开头，可含中文、字母、数字、空格、点、横线和下划线，最多 64 字符；不能以点或空格结尾，不含 .exe，不能使用 dotnet 或 Windows 保留名称。请调整服务名称或填写自定义进程名称。";
+
+    /// <summary>按当前服务名称解析默认进程名；返回副本，避免把自动名称固化为手动覆盖。</summary>
+    public static RemotePublishSettings ResolveSettings(ServiceConfig service)
+    {
+        var settings = (service.Publish ?? new RemotePublishSettings()).Copy();
+        if (settings.Kind == PublishKind.DotNet && string.IsNullOrWhiteSpace(settings.ProcessName))
+            settings.ProcessName = (service.Name ?? "").Trim();
+        return settings;
+    }
+
     public static bool IsValidProcessName(string name)
-        => string.IsNullOrEmpty(name) || (Regex.IsMatch(name, @"^[A-Za-z][A-Za-z0-9._-]{0,63}$") &&
-            !name.EndsWith('.') && !name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
+        => string.IsNullOrEmpty(name) || (Regex.IsMatch(name, @"^[\p{L}\p{N}_][\p{L}\p{N} ._-]{0,63}$") &&
+            !name.EndsWith('.') && !name.EndsWith(' ') && !name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
             !name.Equals("dotnet", StringComparison.OrdinalIgnoreCase) && IsSafeRelativePath(name + ".exe"));
 
     internal static string ExecutableRelativePath(RemotePublishSettings settings)
@@ -84,7 +95,7 @@ public static class RemotePublishManager
 
     public static List<string> Validate(ServiceConfig svc, bool forPublish = true, bool restartOnly = false, bool stopOnly = false)
     {
-        var p = svc.Publish ?? new RemotePublishSettings();
+        var p = ResolveSettings(svc);
         var errors = new List<string>();
         if (!Enum.IsDefined(p.Kind) || !Enum.IsDefined(p.Authentication)) errors.Add("发布类型或登录方式无效。");
         if (string.IsNullOrWhiteSpace(p.Host) || p.Host.Any(char.IsWhiteSpace)) errors.Add("请填写服务器地址（不带协议和路径）。");
@@ -97,8 +108,9 @@ public static class RemotePublishManager
         if (!string.IsNullOrWhiteSpace(p.HostKeyFingerprint) &&
             !Regex.IsMatch(p.HostKeyFingerprint.Trim(), @"^SHA256:[A-Za-z0-9+/]{43}=?$"))
             errors.Add("服务器指纹应为 SHA256: 开头的完整指纹。");
-        if (!IsValidProcessName(p.ProcessName)) errors.Add("进程名须以英文字母开头，仅含字母、数字、点、横线或下划线，最多 64 字符；不含 .exe，不能使用 dotnet 或 Windows 保留名称。");
+        if (p.Kind == PublishKind.DotNet && !IsValidProcessName(p.ProcessName)) errors.Add(ProcessNameError);
         if (!forPublish) return errors;
+        if (p.Kind == PublishKind.DotNet && string.IsNullOrWhiteSpace(p.ProcessName)) errors.Add("请填写服务名称或自定义进程名称。");
         if ((restartOnly || stopOnly) && p.Kind != PublishKind.DotNet) errors.Add("只有 .NET 后端支持远端启停。");
         if (!restartOnly && !stopOnly)
         {
@@ -120,7 +132,7 @@ public static class RemotePublishManager
         {
             if (!IsSafeRelativePath(p.DllPath) || !p.DllPath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
                 errors.Add("目标 DLL 必须是发布目录内的相对 .dll 路径。");
-            if (!stopOnly && string.IsNullOrEmpty(p.ProcessName) && (string.IsNullOrWhiteSpace(p.DotNetPath) || p.DotNetPath.Contains('"') || p.DotNetPath.Any(c => c < 32)))
+            if (!stopOnly && (string.IsNullOrEmpty(p.ProcessName) || restartOnly && string.IsNullOrWhiteSpace(svc.Publish.ProcessName)) && (string.IsNullOrWhiteSpace(p.DotNetPath) || p.DotNetPath.Contains('"') || p.DotNetPath.Any(c => c < 32)))
                 errors.Add("请填写 dotnet 或服务器上的 dotnet.exe 完整路径。");
             if ((p.Arguments ?? "").Any(c => c < 32)) errors.Add("启动参数不能包含换行或控制字符。");
         }
@@ -256,7 +268,7 @@ $state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UT
         {
             var errors = Validate(svc, restartOnly: restartOnly, stopOnly: stopOnly);
             if (errors.Count > 0) throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
-            var p = svc.Publish;
+            var p = ResolveSettings(svc);
             var runId = DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N")[..12];
             var files = new List<PackageFile>();
             BuildResult? completedBuild = null;
@@ -350,6 +362,7 @@ $state=[IO.File]::ReadAllText((Join-Path $run 'status.json'),[Text.Encoding]::UT
             {
                 RemoteDirectory = target, Backend = p.Kind == PublishKind.DotNet, RestartOnly = restartOnly, StopOnly = stopOnly, ReleaseId = releaseId ?? "", Files = files, AgentRetention = agentRetention,
                 ExpectedPackageHash = packageHash, p.DotNetPath, p.DllPath, p.ProcessName, p.Arguments, p.HealthCheckUrl,
+                AutomaticProcessName = string.IsNullOrWhiteSpace(svc.Publish.ProcessName),
                 p.InitialProcessId, p.InitialProcessCreatedUtc, p.InitialExecutablePath
             };
             var lastPercent = -10;
@@ -1032,7 +1045,7 @@ try {
         Import-Module (Join-Path $PSHOME 'Modules\CimCmdlets\CimCmdlets.psd1') -ErrorAction Stop
         $dllFull = Resolve-PackagePath $target ([string]$request.DllPath)
         $processName = if ($request.PSObject.Properties.Name -contains 'ProcessName') { [string]$request.ProcessName } else { '' }
-        if ($processName -and ($processName -cnotmatch '^[A-Za-z][A-Za-z0-9._-]{0,63}$' -or $processName.EndsWith('.') -or $processName.EndsWith('.exe', [StringComparison]::OrdinalIgnoreCase) -or $processName -ieq 'dotnet')) {
+        if ($processName -and ($processName -cnotmatch '^[\p{L}\p{N}_][\p{L}\p{N} ._-]{0,63}$' -or $processName.EndsWith('.') -or $processName.EndsWith(' ') -or $processName.EndsWith('.exe', [StringComparison]::OrdinalIgnoreCase) -or $processName -ieq 'dotnet')) {
             throw '进程名称无效。'
         }
         $defaultExe = [IO.Path]::ChangeExtension($dllFull, '.exe')
@@ -1048,16 +1061,6 @@ try {
         if ($restartOnly) {
             if (!(Test-Path -LiteralPath $dllFull -PathType Leaf)) { throw '服务器目标 DLL 不存在，未停止程序。' }
         } elseif (!$stopOnly -and !$manifest.ContainsKey(([string]$request.DllPath).Replace('\','/'))) { throw '清单中缺少目标 DLL。' }
-        if (!$stopOnly) {
-            if ($processName) {
-                if ($restartOnly) {
-                    if (!(Test-Path -LiteralPath $exeFull -PathType Leaf)) { throw '服务器命名 EXE 不存在，请先发布命名版本；未停止程序。' }
-                } elseif (!$manifest.ContainsKey($exeRelative.Replace('\','/'))) { throw '清单中缺少命名 EXE。' }
-            } else {
-                $dotnet = (Get-Command -Name ([string]$request.DotNetPath) -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
-                if ([IO.Path]::GetFileName($dotnet) -ne 'dotnet.exe') { throw '启动程序必须是 dotnet.exe。' }
-            }
-        }
         # 采用 Windows 原生命令行解析，避免把参数中的相似 DLL 或相同 PID 当作目标。
         $nativeCode = 'using System; using System.Runtime.InteropServices; namespace AdsLauncher {
             public static class NativeArguments {
@@ -1074,6 +1077,26 @@ try {
         Add-Type -TypeDefinition $nativeCode
         $oldProcesses = @(Find-Targets $true)
         if (($restartOnly -or $stopOnly) -and $oldProcesses.Count -gt 1) { throw ('发现多个匹配实例，无法直接启停，当前匹配 ' + $oldProcesses.Count + ' 个；请先核对服务器进程。') }
+        $launchExe = if ($processName) { $exeFull } else { '' }
+        $automaticName = $request.PSObject.Properties.Name -contains 'AutomaticProcessName' -and [bool]$request.AutomaticProcessName
+        if ($restartOnly -and $automaticName) {
+            # 自动改名仅在发布生效；重启沿用实际实例或已确认路径，不切换到尚未发布的新名称。
+            if ($oldProcesses.Count -eq 1) {
+                $launchExe = if ($oldProcesses[0].Name -ieq 'dotnet.exe') { '' } else { [string]$oldProcesses[0].ExecutablePath }
+            } elseif ($recordedExe) { $launchExe = $recordedExe }
+            elseif (($request.PSObject.Properties.Name -contains 'InitialExecutablePath' -and [IO.Path]::GetFileName([string]$request.InitialExecutablePath) -ieq 'dotnet.exe') -or !(Test-Path -LiteralPath $exeFull -PathType Leaf)) { $launchExe = '' }
+        }
+        if (!$stopOnly) {
+            if ($launchExe) {
+                if ($restartOnly) {
+                    Assert-SafeTree $launchExe
+                    if (!(Test-Path -LiteralPath $launchExe -PathType Leaf)) { throw '服务器命名 EXE 不存在，请先发布命名版本；未停止程序。' }
+                } elseif (!$manifest.ContainsKey($exeRelative.Replace('\','/'))) { throw '清单中缺少命名 EXE。' }
+            } else {
+                $dotnet = (Get-Command -Name ([string]$request.DotNetPath) -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+                if ([IO.Path]::GetFileName($dotnet) -ne 'dotnet.exe') { throw '启动程序必须是 dotnet.exe。' }
+            }
+        }
         foreach ($old in $oldProcesses) {
             $ownerService = @(Get-CimInstance Win32_Service -Filter ("ProcessId=" + $old.ProcessId))
             if ($ownerService.Count -gt 0) { throw '目标由 Windows 服务托管；当前发布模式适用于独立 dotnet 程序，已中止且未停止服务。' }
@@ -1135,7 +1158,7 @@ try {
     if ($request.Backend) {
         if (@(Find-Targets $false).Count -gt 0) { throw '更新期间出现了目标实例，已拒绝重复启动。' }
         Report '正在后台启动 .NET 程序。'
-        $command = if ($processName) { '"' + $exeFull + '" ' + [string]$request.Arguments } else { '"' + $dotnet + '" "' + $dllFull + '" ' + [string]$request.Arguments }
+        $command = if ($launchExe) { '"' + $launchExe + '" ' + [string]$request.Arguments } else { '"' + $dotnet + '" "' + $dllFull + '" ' + [string]$request.Arguments }
         $newProcess = New-DetachedProcess $command $target
         Check-Started $newProcess ([string]$request.HealthCheckUrl)
         # 就绪后再次读取完整路径，供下次更换进程名时识别原实例。

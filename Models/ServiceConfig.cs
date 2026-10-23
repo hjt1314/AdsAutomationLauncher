@@ -61,7 +61,7 @@ public class RemotePublishSettings
     public string SftpParentDirectory { get; set; } = "";
     public string DotNetPath { get; set; } = "dotnet";
     public string DllPath { get; set; } = "";
-    /// <summary>可选的 EXE 进程名（不含扩展名）；留空沿用 dotnet DLL 启动。</summary>
+    /// <summary>自定义 EXE 进程名（不含扩展名）；留空在发布时跟随服务名称，不把自动名称写回配置。</summary>
     public string ProcessName { get; set; } = "";
     public string Arguments { get; set; } = "";
     public string HealthCheckUrl { get; set; } = "";
