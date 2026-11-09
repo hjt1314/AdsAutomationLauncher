@@ -29,6 +29,7 @@ public class MainForm : Form
     private bool _schedulingPublishTasks;
     private bool _exitAfterPublishTasks;
     private RemoteScriptUpdateForm? _scriptUpdateForm;
+    private readonly RemoteSshSelfCheckManager _sshSelfCheck = new();
     private const int MaximumPublishTasks = 2;
 
     private sealed class PublishTaskState
@@ -57,7 +58,7 @@ public class MainForm : Form
         BuildUi();
         RefreshGrid();
         StartRefreshTimer();
-        Disposed += (_, _) => _scriptUpdateForm?.Dispose();
+        Disposed += (_, _) => { _scriptUpdateForm?.Dispose(); _sshSelfCheck.Dispose(); };
         var scriptBlock = GetScriptUpdateBlockReason();
         if (scriptBlock.Length > 0) _statusLabel.Text = scriptBlock;
     }
@@ -267,7 +268,14 @@ public class MainForm : Form
         _refreshTimer.Tick += (_, _) =>
         {
             RefreshStatusOnly();
-            if (DateTime.UtcNow >= _nextRemoteStatusCheck) _ = RefreshRemoteStatusAsync();
+            if (_sshSelfCheck.Enabled && !_sshSelfCheck.IsBusy && DateTime.UtcNow >= _sshSelfCheck.NextCheckUtc && !_remoteStatusBusy)
+            {
+                var block = _publishTasks.Any(task => !task.Finished || task.Pending && !task.PendingAcknowledged)
+                    ? "发布、重启、停止任务进行中或结果待确认"
+                    : _scriptUpdateForm?.Visible == true ? "SQL 脚本更新窗口已打开" : GetScriptUpdateBlockReason();
+                _ = _sshSelfCheck.TickAsync(_services, block);
+            }
+            if (!_sshSelfCheck.IsBusy && DateTime.UtcNow >= _nextRemoteStatusCheck) _ = RefreshRemoteStatusAsync();
         };
         FormClosed += (_, _) => { _refreshTimer.Stop(); _refreshTimer.Dispose(); };
         _refreshTimer.Start();
@@ -1287,36 +1295,11 @@ public class MainForm : Form
         }
     }
 
-    /// <summary>显示检测诊断：列出所有可见窗口 + 每个服务的匹配结果。</summary>
+    /// <summary>显示自动 SSH 自检状态，并保留本地窗口与服务匹配诊断。</summary>
     private void ShowDiagnostics()
     {
         var text = ProcessManager.BuildDiagnostics(_services);
-        using var form = new Form
-        {
-            Text = "检测诊断",
-            Font = new Font("Consolas", 9F),
-            Size = new Size(820, 560),
-            StartPosition = FormStartPosition.CenterParent,
-            ShowInTaskbar = false,
-        };
-        var box = new TextBox
-        {
-            Dock = DockStyle.Fill,
-            Multiline = true,
-            ReadOnly = true,
-            ScrollBars = ScrollBars.Both,
-            WordWrap = false,
-            Text = text,
-        };
-        var btn = new Button
-        {
-            Text = "关闭",
-            Dock = DockStyle.Bottom,
-            Height = 34,
-        };
-        btn.Click += (_, _) => form.Close();
-        form.Controls.Add(box);
-        form.Controls.Add(btn);
+        using var form = new SshSelfCheckForm(_sshSelfCheck, text);
         form.ShowDialog(this);
     }
 
@@ -1400,7 +1383,7 @@ public class MainForm : Form
     {
         if (service.Publish.Kind == PublishKind.StaticFiles) return new("静态文件", "前端没有独立 .NET 进程。", DateTime.MinValue);
         if (string.IsNullOrWhiteSpace(service.Publish.Host)) return new("未配置远程", "请填写服务器连接。", DateTime.MinValue);
-        if (_remoteStatuses.TryGetValue(service.Id, out var cached) && cached.Key == RemoteRuntimeMonitor.ConfigurationKey(service.Publish))
+        if (_remoteStatuses.TryGetValue(service.Id, out var cached) && cached.Key == RemoteRuntimeMonitor.ConfigurationKey(service))
             return DateTime.UtcNow - cached.Status.CheckedUtc > TimeSpan.FromSeconds(45)
                 ? cached.Status with { Text = "状态过期", Detail = "上次结果：" + cached.Status.Text + "\n" + cached.Status.Detail }
                 : cached.Status;
@@ -1418,23 +1401,24 @@ public class MainForm : Form
             if (IsDisposed || Disposing) return;
             foreach (var service in snapshot)
                 if (results.TryGetValue(service.Id, out var status))
-                    _remoteStatuses[service.Id] = (RemoteRuntimeMonitor.ConfigurationKey(service.Publish), status);
+                    _remoteStatuses[service.Id] = (RemoteRuntimeMonitor.ConfigurationKey(service), status);
             RefreshStatusOnly();
         }
         catch (Exception ex)
         {
             if (IsDisposed || Disposing) return;
             foreach (var service in snapshot)
-                _remoteStatuses[service.Id] = (RemoteRuntimeMonitor.ConfigurationKey(service.Publish), RemoteRuntimeMonitor.Failure(ex));
+                _remoteStatuses[service.Id] = (RemoteRuntimeMonitor.ConfigurationKey(service), RemoteRuntimeMonitor.Failure(ex));
             RefreshStatusOnly();
         }
         finally { _remoteStatusBusy = false; _nextRemoteStatusCheck = DateTime.UtcNow.AddSeconds(10); }
     }
 
-    private bool SavePublishedProcess(ServiceConfig service, RemotePublishSettings published, RemotePublishResult outcome, Action<string> log)
+    private bool SavePublishedProcess(ServiceConfig service, ServiceConfig published, RemotePublishResult outcome, Action<string> log)
     {
         var updated = service.Publish.Copy();
-        if (!RemoteRuntimeMonitor.ApplyPublishedProcess(updated, published, outcome))
+        if (RemoteRuntimeMonitor.ConfigurationKey(service) != RemoteRuntimeMonitor.ConfigurationKey(published) ||
+            !RemoteRuntimeMonitor.ApplyPublishedProcess(updated, published.Publish, outcome))
         {
             log("远程操作成功，但未获得可回写的进程身份或配置已变更；请在服务器状态中确认。" + Environment.NewLine);
             return false;
@@ -1719,7 +1703,7 @@ public class MainForm : Form
     private bool ConfirmPublishHost(PublishTaskState task, string fingerprint)
     {
         var service = _services.FirstOrDefault(item => item.Id == task.Snapshot.Id);
-        if (service == null || RemoteRuntimeMonitor.ConfigurationKey(service.Publish) != RemoteRuntimeMonitor.ConfigurationKey(task.Snapshot.Publish))
+        if (service == null || RemoteRuntimeMonitor.ConfigurationKey(service) != RemoteRuntimeMonitor.ConfigurationKey(task.Snapshot))
             throw new InvalidOperationException("服务连接配置已变化，本次任务不能保存服务器指纹。");
         if (!string.IsNullOrWhiteSpace(service.Publish.HostKeyFingerprint))
             return string.Equals(service.Publish.HostKeyFingerprint.Trim().TrimEnd('='), fingerprint, StringComparison.Ordinal);
@@ -1769,7 +1753,7 @@ public class MainForm : Form
         if (task.Success && !task.StopOnly && task.Snapshot.Publish.Kind == PublishKind.DotNet)
         {
             var service = _services.FirstOrDefault(item => item.Id == task.Snapshot.Id);
-            task.HasWarning = service == null || !SavePublishedProcess(service, task.Snapshot.Publish, outcome, line => AddPublishLog(task, line));
+            task.HasWarning = service == null || !SavePublishedProcess(service, task.Snapshot, outcome, line => AddPublishLog(task, line));
             if (service == null) AddPublishLog(task, "服务器操作成功，但服务配置已不存在，未保存新进程身份。");
             if (task.HasWarning) task.Message += "\n服务器操作成功，但进程信息需要确认，请查看日志。";
         }

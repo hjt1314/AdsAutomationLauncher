@@ -16,6 +16,9 @@ public record RemoteRuntimeStatus(string Text, string Detail, DateTime CheckedUt
 /// <summary>只读查询服务器进程；按连接分组，使用 DLL 参数或 EXE 完整路径及进程身份识别目标。</summary>
 public static class RemoteRuntimeMonitor
 {
+    public static string ConfigurationKey(ServiceConfig service)
+        => ConfigurationKey(RemotePublishManager.ResolveSettings(service));
+
     public static string ConfigurationKey(RemotePublishSettings settings)
         => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(settings))));
 
@@ -59,7 +62,7 @@ public static class RemoteRuntimeMonitor
             {
                 try
                 {
-                    var status = Match(service.Publish, processes);
+                    var status = Match(RemotePublishManager.ResolveSettings(service), processes);
                     if (status.Text.StartsWith("运行中", StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(service.Publish.HealthCheckUrl))
                     {
                         var health = RemotePublishManager.CheckRemoteHealth(service.Publish);

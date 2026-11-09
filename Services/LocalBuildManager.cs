@@ -141,7 +141,7 @@ public static class LocalBuildManager
             foreach (var argument in new[] { "publish", projectFile, "-c", "Release", "-o", publishDir, "--artifacts-path", artifactsDir, "--nologo" })
                 start.ArgumentList.Add(argument);
             // 命名进程依赖 Windows apphost，保留目标项目自身的运行时与架构选择。
-            if (remote && !string.IsNullOrEmpty(svc?.Publish.ProcessName))
+            if (remote && svc != null && !string.IsNullOrEmpty(RemotePublishManager.ResolveSettings(svc).ProcessName))
                 start.ArgumentList.Add("-p:UseAppHost=true");
             if (!RunBuild(start, result, log))
                 throw new InvalidOperationException("dotnet publish 失败，未上传文件，请查看构建日志。");
