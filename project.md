@@ -561,3 +561,17 @@
 - 证据保留：C:\Users\EDY\.codex\visualizations\2026\10\23\01a1684e-eff1-7711-9907-7ad0b0647e2e\auto-process-name；源码构建临时目录 C:\Users\EDY\AppData\Local\Temp\AdsLauncherBuild\0d79cce71dfc4423ab5905995e1abfae 和 C:\Users\EDY\AppData\Local\Temp\AdsLauncherBuild\4d5a257843904c798dcce1d4faccc341。按用户禁止永久删除规则均保留。当前状态：自动跟随名称已实现并完成上述本地验收及桌面交付，准备聚焦提交/草稿PR，不合并或部署。
 
 - Git交付补充（2026-10-23 21:10 +08:00）：功能提交 c1ca9b7597385f565bd734e8e1cf07c4ca5057aa 已推送 feature/auto-process-name，草稿PR #70 https://github.com/hjt1314/AdsAutomationLauncher/pull/70，基线 feature/named-process-stop（依赖 #68）。远端SHA及七文件范围核对通过；Issue #69 今日完成/下一步/限制已更新 https://github.com/hjt1314/AdsAutomationLauncher/issues/69#issuecomment-6365644266。最终桌面程序与ZIP保持已验收哈希，旧版保留；未合并、未部署。原 project.md +352/-1 与 deliveries/ 保持未暂存。
+
+### 2026-11-09 +08:00 启动器低频 SSH 无效子进程自检
+- 授权：用户确认将 57、77 的 SSH 自检接入既有“检测诊断”，启动器开启后每 2 分钟自动检查，连续 3 轮异常且复核确认无效后结束；随后要求 EXE 程序也提交远端。范围为 MainForm.cs、SshSelfCheckForm.cs、Services/RemoteSshSelfCheckManager.cs、本文及独立发布目录 deliveries/20261109-ssh-selfcheck。没有修改服务连接、凭据、依赖、构建配置、数据库或 OpenSSH 配置。
+- 实现：每主机每轮仅一条固定指纹 SSH 连接，正常仅读取 sshd 累计 CPU/精确创建时间；3 个完整 110–300 秒间隔均达到 70% 单核才进入复核。初次建基线后约 6 分钟可能触发。忙碌、失败、暂停恢复、时间间隔异常、配置/PID/创建时间变化均重置连续证据；不重叠、不阻塞 UI。发布/重启/停止进行中或结果待确认、SQL 窗口打开或 SQL 结果待确认时跳过。
+- 保护：固定服务器机器名、当前 sshd 服务直属子进程、标准 System32/OpenSSH 路径、精确 -R 命令、SYSTEM 身份、无子任务、无其他活动 SSH 连接；持有原句柄并在3秒内再次校验身份、无所有IO增量及持续高CPU后才终止。Windows可能把会话TCP归主服务，不能只看候选PID无连接；另有连接就保守跳过。当前检查链和监听主服务保护，每台每轮最多一个，失败/未知不自动重试终止。示例：4核机器某进程连续约6分钟每轮占单核70%以上，无会话无任务且全部守卫通过才处理；正常SFTP上传或任务执行会保留。
+- 入口：原“检测诊断”新增SSH页，原本地进程诊断保留独立页，展示周期、下次时间、原因和最近150条记录；暂停/恢复仅当前会话有效。关闭诊断窗继续，退出启动器停止。审计按天追加至LocalAppData/AdsAutomationLauncher/ssh-self-check，处理前意图强制落盘；不可写则暂停，不自动清理旧日志。
+- 验证：隔离Release构建0警告0错误，自包含win-x64发布成功。最终包DLL执行21项检查通过，其中原生组合包含13个真实进程/套接字/专属测试进程场景，覆盖精确身份、PID复用、错误身份拒绝终止、真实已持句柄终止、活动连接保护和异常输入。57、77各3轮真实采样完成（约2分钟间隔），最终包另完成真实采样；两台原生父进程/TCP探测可执行，实际主服务均返回ProtectedProcess/Skipped，没有终止线上进程。隔离WinForms已检查暂停/恢复、原诊断页和关闭，主窗最终EXE另行验收回执补充。
+- 性能：最终正常采样主体57/77耗时111/33ms；PowerShell累计CPU含启动分别5125/453ms。按4核120秒折算约1.1%/0.1%整机CPU，只是短样本且不含完整SSH/安全软件开销，不能称零开销或长期保证。初版Get-Process自动加载成本已改用System.Diagnostics进程API；不为此改变既有10秒业务状态检查。
+- 失败和修正：首次直接仓库构建因覆盖默认排除项包含既有obj而失败，改为只复制已跟踪源码及本任务新文件到仓外构建，没有改项目配置或删除旧产物。Windows PowerShell5.1压缩流构造语法和远端cmd的8191字符限制已在真实执行中发现并修正；最终压缩命令上限8000，真实两台通过。早期无主窗口的隔离UI不出现在窗口清单，改为可见隔离宿主验证；本任务3个遗留UI助手按路径/命令及精确创建时间核对后退出，未停止用户旧启动器。
+- 发布物：ZIP含275文件，54,548,820字节；SHA256=0A267F864019AA8F038E7A633DD1763EDA388A4C89982EB311D6B75DBE4DD839；DLL SHA256=1D816A4AD6D58564216FE7A9D83C2577CE29F5B05B42B2BD030A7539E63FF1D9。ZIP解压全部文件逐一SHA核对一致，敏感配置/私钥文件排除。包内使用说明以及独立files.sha256/package.sha256一起交付；必须完整解压运行EXE，不能只拷EXE。
+- Git及保留：当前feature/auto-process-name，起始HEAD74e1790；fetch后与origin同分支一致。原project.md的352新增/1删除及既有deliveries未跟踪内容保留，仅暂存本任务追加文档与明确文件；未创建Issue/分支/PR、合并或强推，推送回执另存。本轮未发现2026-11-08提交，无依据编造昨日变更。仓外证据D:/CodexTaskArtifacts/launcher-ssh-selfcheck-20261109，含源码前像、构建失败/成功日志、真实验收、ZIP核对及最终包；按可恢复规则保留，不永久删除。
+- 服务：仅桌面启动器需更新；Api、Back、Job、Meta、Web无需更新。服务器无安装计划任务、部署、业务重启或SQL写入。旧启动器保留，下载完整新包并退出旧版后使用；启动器退出后不会继续巡检。
+- 验收边界：用户已手动结束现场异常，未复现生产异常自动终止，长期防复发未验收；实际终止只针对本任务专属本地测试进程。不声称OpenSSH内部根因已修复，权限不足/另有会话可保守跳过。
+- 最终EXE补充验收（2026-11-09 11:51–11:54 +08）：从上述已核对ZIP解压出的自包含AdsAutomationLauncher.exe真实启动，原20条服务加载正常；通过原“检测诊断”进入SSH页，未点击检查按钮即在11:53:06/08分别完成57/77采样并显示下一轮11:55:08。实际PowerShell CPU含启动5125/500ms，主体耗时114/45ms。随后通过界面正常退出测试实例，旧桌面启动器仍在；原services.json前后SHA256完全一致，未发起业务发布/停止/SQL。222旧服务器状态仍显示连接失败，未调整指纹、不属于57/77自检范围，不将其作为本功能恢复成果。

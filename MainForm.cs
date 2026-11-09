@@ -29,6 +29,7 @@ public class MainForm : Form
     private bool _schedulingPublishTasks;
     private bool _exitAfterPublishTasks;
     private RemoteScriptUpdateForm? _scriptUpdateForm;
+    private readonly RemoteSshSelfCheckManager _sshSelfCheck = new();
     private const int MaximumPublishTasks = 2;
 
     private sealed class PublishTaskState
@@ -57,7 +58,7 @@ public class MainForm : Form
         BuildUi();
         RefreshGrid();
         StartRefreshTimer();
-        Disposed += (_, _) => _scriptUpdateForm?.Dispose();
+        Disposed += (_, _) => { _scriptUpdateForm?.Dispose(); _sshSelfCheck.Dispose(); };
         var scriptBlock = GetScriptUpdateBlockReason();
         if (scriptBlock.Length > 0) _statusLabel.Text = scriptBlock;
     }
@@ -267,7 +268,14 @@ public class MainForm : Form
         _refreshTimer.Tick += (_, _) =>
         {
             RefreshStatusOnly();
-            if (DateTime.UtcNow >= _nextRemoteStatusCheck) _ = RefreshRemoteStatusAsync();
+            if (_sshSelfCheck.Enabled && !_sshSelfCheck.IsBusy && DateTime.UtcNow >= _sshSelfCheck.NextCheckUtc && !_remoteStatusBusy)
+            {
+                var block = _publishTasks.Any(task => !task.Finished || task.Pending && !task.PendingAcknowledged)
+                    ? "发布、重启、停止任务进行中或结果待确认"
+                    : _scriptUpdateForm?.Visible == true ? "SQL 脚本更新窗口已打开" : GetScriptUpdateBlockReason();
+                _ = _sshSelfCheck.TickAsync(_services, block);
+            }
+            if (!_sshSelfCheck.IsBusy && DateTime.UtcNow >= _nextRemoteStatusCheck) _ = RefreshRemoteStatusAsync();
         };
         FormClosed += (_, _) => { _refreshTimer.Stop(); _refreshTimer.Dispose(); };
         _refreshTimer.Start();
@@ -1287,36 +1295,11 @@ public class MainForm : Form
         }
     }
 
-    /// <summary>显示检测诊断：列出所有可见窗口 + 每个服务的匹配结果。</summary>
+    /// <summary>显示自动 SSH 自检状态，并保留本地窗口与服务匹配诊断。</summary>
     private void ShowDiagnostics()
     {
         var text = ProcessManager.BuildDiagnostics(_services);
-        using var form = new Form
-        {
-            Text = "检测诊断",
-            Font = new Font("Consolas", 9F),
-            Size = new Size(820, 560),
-            StartPosition = FormStartPosition.CenterParent,
-            ShowInTaskbar = false,
-        };
-        var box = new TextBox
-        {
-            Dock = DockStyle.Fill,
-            Multiline = true,
-            ReadOnly = true,
-            ScrollBars = ScrollBars.Both,
-            WordWrap = false,
-            Text = text,
-        };
-        var btn = new Button
-        {
-            Text = "关闭",
-            Dock = DockStyle.Bottom,
-            Height = 34,
-        };
-        btn.Click += (_, _) => form.Close();
-        form.Controls.Add(box);
-        form.Controls.Add(btn);
+        using var form = new SshSelfCheckForm(_sshSelfCheck, text);
         form.ShowDialog(this);
     }
 
