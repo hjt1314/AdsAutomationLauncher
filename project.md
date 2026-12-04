@@ -575,3 +575,63 @@
 - 服务：仅桌面启动器需更新；Api、Back、Job、Meta、Web无需更新。服务器无安装计划任务、部署、业务重启或SQL写入。旧启动器保留，下载完整新包并退出旧版后使用；启动器退出后不会继续巡检。
 - 验收边界：用户已手动结束现场异常，未复现生产异常自动终止，长期防复发未验收；实际终止只针对本任务专属本地测试进程。不声称OpenSSH内部根因已修复，权限不足/另有会话可保守跳过。
 - 最终EXE补充验收（2026-11-09 11:51–11:54 +08）：从上述已核对ZIP解压出的自包含AdsAutomationLauncher.exe真实启动，原20条服务加载正常；通过原“检测诊断”进入SSH页，未点击检查按钮即在11:53:06/08分别完成57/77采样并显示下一轮11:55:08。实际PowerShell CPU含启动5125/500ms，主体耗时114/45ms。随后通过界面正常退出测试实例，旧桌面启动器仍在；原services.json前后SHA256完全一致，未发起业务发布/停止/SQL。222旧服务器状态仍显示连接失败，未调整指纹、不属于57/77自检范围，不将其作为本功能恢复成果。
+
+
+### 2026-12-03 下载期间的本地记录（原文保留）
+以下为源码检出前初始化的本地记录，描述当时的未完成状态；最新状态见后续下载完成记录。
+
+# 项目状态
+
+- 项目：AdsAutomationLauncher
+- 目标目录：D:\Lanuncher
+- 来源：https://github.com/hjt1314/AdsAutomationLauncher
+- 默认分支：main
+- 远端 HEAD（下载前查询）：103de7c123d3f3fda558c0278fbb1ed5bb06d29c
+- 当前状态：下载未完成；存在初始化的 .git 和未完成的传输文件，尚无有效本地 HEAD，源码尚未检出。尚未构建或测试。
+
+## 变更记录
+
+### 2026-12-03（Asia/Shanghai）首次下载与文档初始化
+- 修改前状态：目标目录为空，无 project.md，无可检查的昨日项目改动。
+- 用户确认：将仓库直接下载到 D:\Lanuncher，保留 Git 历史；缺少项目文档时初始化。
+- 文件范围：Git 克隆生成的 .git 元数据和未完成传输文件；新增 project.md。
+- 原因和摘要：尝试克隆和 fetch，遇到传输超时、early EOF、TLS 握手失败；最后一次重试无有效进展，已停止。
+- 影响范围：仅本地下载目标目录；未修改仓库业务代码，未修改系统环境或持久化网络配置，未发布。
+- 恢复依据：原目录为空；当前不是完整仓库，不应视为可运行项目。后续先完成 fetch 和 main 检出；检出前检查远端是否自带 project.md，避免覆盖。
+
+
+### 2026-12-03 仓库下载完成
+- 修改时间：2026-12-03 16:18:42 +08:00。
+- 用户授权：确认将仓库下载到 D:\Lanuncher，并在首次失败后要求再次尝试。
+- 修改前状态：本地无有效 HEAD，源码尚未检出；仅有未完成 Git 数据和初始化的项目文档。此前原文完整保留于上一节，另有副本 .git/download-record-20261203.md。
+- 来源：https://github.com/hjt1314/AdsAutomationLauncher.git；分支 main；检出提交 103de7c123d3f3fda558c0278fbb1ed5bb06d29c。
+- 文件范围：下载仓库跟踪文件与 Git 历史；仅对 project.md 追加本地下载记录及完成状态。远端文档原文保留。
+- 原因和摘要：首次重试低速超时，后续连接出现 TLS 错误；使用仅对命令生效的 HTTP/1.1、OpenSSL 和低速超时设置后 fetch 成功，已检出 main 并跟踪 origin/main。未持久化这些网络参数。
+- 验证：git fsck --full 通过；追加前工作区干净，HEAD 与 origin/main 一致。未构建、运行程序或执行发布。
+- 影响和 Diff 摘要：仓库业务代码、项目配置和依赖与远端一致；本地差异仅为 project.md 追加记录。
+- 路径说明：上文 D:\AdsAutomationLauncher 及旧用户目录是原开发环境历史；本次本地项目目录为 D:\Lanuncher。
+- 昨日核对：本地首次访问前为空目录，没有本地昨日改动需要补记；远端既有历史原样保留。
+- 当前状态：源码和 Git 历史下载完成，可在 D:\Lanuncher 继续工作；构建与运行环境尚未验证。
+
+### 2026-12-04 将最新分支快进到 main
+- 用户已确认：将 feature/auto-process-name 的最新代码推送到 main，保留本地下载记录并追加操作记录。
+- 修改前基线：本地及远端 main 为 103de7c123d3f3fda558c0278fbb1ed5bb06d29c；本地只有 project.md 下载记录未提交。完整修改前文档保存于 .git/project-before-main-update-20261204.md。
+- 昨日检查：2026-12-03 下载和文档初始化已记录；无其他未记录的本地代码或配置修改。
+- 更新方式：本地 main 已快进 14 个提交到 387272359a0afb53c06c535cd8a7388fcf7b654d，与已核验的远端 feature/auto-process-name 相同，保留原提交历史。
+- 文件清单：MainForm.cs、Models/ServiceConfig.cs、ServiceEditForm.cs、Services/LocalBuildManager.cs、Services/RemoteDatabaseUpgradeManager.cs、Services/RemoteDatabaseUpgradeScript.cs、Services/RemotePublishCleanupManager.cs、Services/RemotePublishManager.cs、Services/RemoteRuntimeLogCleanup.cs、Services/RemoteRuntimeMonitor.cs、Services/RemoteSshSelfCheckManager.cs、Services/SshStartupRetry.cs、SshSelfCheckForm.cs、project.md，以及 deliveries/20261109-ssh-selfcheck/ 下 ACCEPTANCE.md、AdsAutomationLauncher-20261109-ssh-selfcheck-win-x64.zip、README.md、files.sha256、package.sha256。
+- 内容和影响：同步现有分支中的发布、数据库升级、运行日志清理、进程命名、SSH 自检及交付包；基线到目标为 19 文件、2230 行新增、201 行删除及新增二进制包。本次未额外修改业务实现、依赖或项目配置。
+- 文档处理：远端文档与本地下载记录均完整保留；本地记录保持未提交，不包含在本次代码推送中。
+- 当前状态：本地快进完成，准备普通推送 main；不强制推送、不改写历史。未执行构建、运行或部署；历史验证结果不视为本机重新验证。
+- 推送完成核验（2026-12-04 09:04:53 +08:00）：普通 push 成功；重新查询 GitHub 确认 main 与 feature/auto-process-name 均为 387272359a0afb53c06c535cd8a7388fcf7b654d。本地 main 同步；代码树一致，唯一未提交变更为 project.md 本地记录。
+
+### 2026-12-04 补充仓库首页 README
+- 修改时间：2026-12-04 10:54:28 +08:00。
+- 用户已确认：新增中文 README.md，追加 project.md，并将这两个文档提交、推送到 main；不修改业务代码。
+- 修改前状态：main 为 387272359a0afb53c06c535cd8a7388fcf7b654d，根目录无 README.md；project.md 包含尚未提交的下载与 main 更新记录。此前记录原样保留，本次一并纳入文档提交。昨日变更已在下载记录中记载，无新增待补记项。
+- 修改文件：新增 README.md；仅追加 project.md。
+- 原因及摘要：为仓库首页提供用途、主要功能、Windows/.NET 环境、发布包及源码启动方式、基本操作、配置存储和目录说明。明确 SSH 自检限定服务器且可能终止异常子进程、同盘归档不释放空间。
+- 核对依据：Program.cs、MainForm.cs、AdsAutomationLauncher.csproj、ConfigStore、RemotePublishManager、RemoteSshSelfCheckManager、RemoteDatabaseUpgradeManager 和既有交付说明。
+- 影响范围：仅文档；未修改实现、接口、数据库、依赖或配置，未运行程序或连接业务服务器。
+- 恢复依据：原始跟踪文档可从上述基线提交读取；本地既有记录保留在追加段落及 .git/project-before-main-update-20261204.md 备份中。
+- 当前状态：文档已编写，待差异和链接核对；本机缺少 Git 提交姓名及邮箱，已向用户请求本次提交署名，不修改 Git 配置。
+- 提交准备补充（2026-12-04）：用户再次要求推送 main；已通过已登录 GitHub 账号核验身份，采用 hjt1314 与其历史提交使用的 56643121+hjt1314@users.noreply.github.com，仅对本次命令生效。README 本地链接、编码和暂存差异检查通过；此次只提交 README.md 与 project.md，随后普通推送 main 并查询远端核验。
