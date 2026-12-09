@@ -30,6 +30,8 @@ public class MainForm : Form
     private bool _exitAfterPublishTasks;
     private RemoteScriptUpdateForm? _scriptUpdateForm;
     private readonly RemoteSshSelfCheckManager _sshSelfCheck = new();
+    private readonly RemoteResourceMonitor _resources = new();
+    private ResourceMonitorForm? _resourceForm;
     private const int MaximumPublishTasks = 2;
 
     private sealed class PublishTaskState
@@ -58,7 +60,7 @@ public class MainForm : Form
         BuildUi();
         RefreshGrid();
         StartRefreshTimer();
-        Disposed += (_, _) => { _scriptUpdateForm?.Dispose(); _sshSelfCheck.Dispose(); };
+        Disposed += (_, _) => { _scriptUpdateForm?.Dispose(); _sshSelfCheck.Dispose(); _resourceForm?.Close(); _resources.Dispose(); };
         var scriptBlock = GetScriptUpdateBlockReason();
         if (scriptBlock.Length > 0) _statusLabel.Text = scriptBlock;
     }
@@ -129,6 +131,7 @@ public class MainForm : Form
         _toolbar.Items.Add(new ToolStripSeparator());
         _toolbar.Items.Add(new ToolStripButton("🔄 刷新", null, (_, _) => RefreshGrid()));
         _toolbar.Items.Add(new ToolStripButton("🔍 检测诊断", null, (_, _) => ShowDiagnostics()));
+        _toolbar.Items.Add(new ToolStripButton("资源监控", null, (_, _) => ShowResourceMonitor()));
         _toolbar.Items.Add(new ToolStripButton("📂 打开配置目录", null, (_, _) => OpenConfigDir()));
         _toolbar.Items.Add(new ToolStripSeparator());
         _toolbar.Items.Add(new ToolStripButton("📤 导出配置", null, (_, _) => ExportConfig()));
@@ -269,6 +272,7 @@ public class MainForm : Form
         _refreshTimer.Tick += (_, _) =>
         {
             RefreshStatusOnly();
+            _ = _resources.TickAsync(_services);
             if (_sshSelfCheck.Enabled && !_sshSelfCheck.IsBusy && DateTime.UtcNow >= _sshSelfCheck.NextCheckUtc && !_remoteStatusBusy)
             {
                 var block = _publishTasks.Any(task => !task.Finished || task.Pending && !task.PendingAcknowledged)
@@ -283,6 +287,13 @@ public class MainForm : Form
     }
 
     // ---------- 数据 ----------
+    private void ShowResourceMonitor()
+    {
+        if (_resourceForm == null || _resourceForm.IsDisposed) _resourceForm = new ResourceMonitorForm(_resources);
+        if (!_resourceForm.Visible) _resourceForm.Show(this);
+        if (_resourceForm.WindowState == FormWindowState.Minimized) _resourceForm.WindowState = FormWindowState.Normal;
+        _resourceForm.Activate();
+    }
 
     private static SftpGroupKey GetSftpGroup(ServiceConfig service)
     {

@@ -89,7 +89,12 @@ public static class RemoteRuntimeMonitor
     }
 
     public static RemoteRuntimeStatus Match(RemotePublishSettings settings, IReadOnlyList<RemoteProcessInfo> processes)
+        => Match(settings, processes, out _);
+
+    internal static RemoteRuntimeStatus Match(RemotePublishSettings settings, IReadOnlyList<RemoteProcessInfo> processes,
+        out List<RemoteProcessInfo> matches)
     {
+        matches = new();
         var target = Path.GetFullPath(Path.Combine(settings.RemoteDirectory, settings.DllPath));
         var executable = Path.GetFullPath(Path.Combine(settings.RemoteDirectory, RemotePublishManager.ExecutableRelativePath(settings)));
         var defaultExecutable = Path.ChangeExtension(target, ".exe");
@@ -129,7 +134,7 @@ public static class RemoteRuntimeMonitor
             else if (dll.Replace('/', '\\').Equals(settings.DllPath.Replace('/', '\\'), StringComparison.OrdinalIgnoreCase)) relative.Add(process);
         }
         var chosen = relative.Where(process => process.ProcessId == settings.InitialProcessId && SameCreation(process.CreatedUtc, settings.InitialProcessCreatedUtc));
-        var matches = absolute.Concat(chosen).ToList();
+        matches = absolute.Concat(chosen).ToList();
         if (matches.Count == 0 && relative.Count > 0)
             return RemoteRuntimeStatus.Create("待选择进程", "发现相对路径启动的同名 DLL，需在服务配置中选择实际进程。候选 PID：" + string.Join(", ", relative.Select(p => p.ProcessId)));
         if (matches.Count == 0) return RemoteRuntimeStatus.Create("未运行", "服务器查询成功，未找到目标 DLL 进程：" + target);
