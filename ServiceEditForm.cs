@@ -7,6 +7,7 @@ namespace AdsAutomationLauncher;
 public class ServiceEditForm : Form
 {
     private readonly ServiceConfig _source;
+    private GitHubPublishSettings _gitHub;
     private RemotePublishSettings _connectionBaseline;
     private readonly bool _connectionOnly;
     private readonly SftpProfileStore _profileStore;
@@ -63,6 +64,7 @@ public class ServiceEditForm : Form
         Action<ServiceConfig>? saveConnection = null)
     {
         _source = source;
+        _gitHub = source.GitHub?.Copy() ?? new();
         var remote = source.Publish ?? new RemotePublishSettings();
         _connectionBaseline = remote.Copy();
         _connectionOnly = connectionOnly;
@@ -185,6 +187,26 @@ public class ServiceEditForm : Form
         AddRow(skipTable, "默认过滤", _defaultSkipCheck, 64);
         AddRow(skipTable, "自定义跳过规则", _skipBox, 160);
         AddTip(skipTable, "每行一条，支持 * 和 ?，匹配文件名或相对路径。后端默认保留 appsettings、web.config 等；前端默认保留服务器 web.config，robots.txt、JSON 和站点资源正常打包。");
+
+        if (!connectionOnly)
+        {
+            var githubTable = AddPage(tabs, new TabPage("GitHub 发布"));
+            var summary = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical };
+            void ShowBinding() => summary.Text = _gitHub.IsConfigured
+                ? $"仓库：{_gitHub.Repository}\r\n固定分支：{_gitHub.Branch}\r\n工作流：{_gitHub.Workflow}\r\n项目：{_gitHub.ProjectPath}" : "尚未配置 GitHub 发布。";
+            ShowBinding();
+            AddRow(githubTable, "服务绑定", summary, 130);
+            AddRow(githubTable, "", GitHubUi.Button("配置 GitHub 发布", () =>
+            {
+                try
+                {
+                    using var editor = new GitHubServiceForm(_gitHub);
+                    if (editor.ShowDialog(this) == DialogResult.OK) { _gitHub = editor.Result!; ShowBinding(); }
+                }
+                catch (Exception ex) { GitHubUi.Error(this, ex); }
+            }));
+            AddTip(githubTable, "保存服务后，在主界面选中服务并点击“GitHub 发布”。实际构建、服务器凭据及部署步骤由仓库的 Actions 工作流负责；SFTP 配置不会传给 GitHub。", 80);
+        }
 
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, Height = 48, Padding = new Padding(8) };
         var cancel = new Button { Text = "取消", Width = 96, Height = 32, DialogResult = DialogResult.Cancel };
@@ -565,7 +587,7 @@ public class ServiceEditForm : Form
                 SkipDefaultConfigs = _defaultSkipCheck.Checked,
                 UpdateSkipPatterns = _skipBox.Text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
                     .Select(s => s.Trim()).Where(s => s.Length > 0).ToList(),
-                Publish = ReadRemoteSettings()
+                Publish = ReadRemoteSettings(), GitHub = _gitHub.Copy()
             };
             if (!_connectionOnly && Result.Publish.Kind == PublishKind.DotNet &&
                 (!string.IsNullOrWhiteSpace(Result.Publish.Host) || !string.IsNullOrWhiteSpace(Result.Publish.ProcessName)) &&

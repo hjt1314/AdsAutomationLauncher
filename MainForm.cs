@@ -132,6 +132,8 @@ public class MainForm : Form
         _toolbar.Items.Add(new ToolStripButton("🔄 刷新", null, (_, _) => RefreshGrid()));
         _toolbar.Items.Add(new ToolStripButton("🔍 检测诊断", null, (_, _) => ShowDiagnostics()));
         _toolbar.Items.Add(new ToolStripButton("资源监控", null, (_, _) => ShowResourceMonitor()));
+        _toolbar.Items.Add(new ToolStripButton("GitHub 授权", null, (_, _) => ShowGitHubAccounts()));
+        _toolbar.Items.Add(new ToolStripButton("GitHub 发布", null, (_, _) => ShowGitHubPublish()));
         _toolbar.Items.Add(new ToolStripButton("📂 打开配置目录", null, (_, _) => OpenConfigDir()));
         _toolbar.Items.Add(new ToolStripSeparator());
         _toolbar.Items.Add(new ToolStripButton("📤 导出配置", null, (_, _) => ExportConfig()));
@@ -287,6 +289,26 @@ public class MainForm : Form
     }
 
     // ---------- 数据 ----------
+    private void ShowGitHubAccounts()
+    {
+        try { using var form = new GitHubAccountForm(); form.ShowDialog(this); }
+        catch (Exception ex) { GitHubUi.Error(this, ex); }
+    }
+
+    private void ShowGitHubPublish()
+    {
+        if (_grid.CurrentRow == null) return;
+        var service = GetServiceForRow(_grid.CurrentRow.Index);
+        if (service == null) return;
+        try
+        {
+            using var form = new GitHubPublishForm(service, () =>
+                _publishTasks.Any(t => t.Snapshot.Id == service.Id && (!t.Finished || t.Pending && !t.PendingAcknowledged)) || GetScriptUpdateBlockReason().Length > 0);
+            form.ShowDialog(this);
+        }
+        catch (Exception ex) { GitHubUi.Error(this, ex); }
+    }
+
     private void ShowResourceMonitor()
     {
         if (_resourceForm == null || _resourceForm.IsDisposed) _resourceForm = new ResourceMonitorForm(_resources);
@@ -501,6 +523,7 @@ public class MainForm : Form
             SkipDefaultConfigs = svc.SkipDefaultConfigs,
             UpdateSkipPatterns = svc.UpdateSkipPatterns,
             Publish = svc.Publish?.Copy() ?? new RemotePublishSettings(),
+            GitHub = svc.GitHub?.Copy() ?? new(),
         });
         if (form.ShowDialog(this) == DialogResult.OK)
         {
@@ -1569,6 +1592,11 @@ public class MainForm : Form
         if (error.Length > 0) return false;
         try
         {
+            if (new GitHubRunStore().Load().Any(r => r.ServiceId == service.Id && r.Pending))
+            {
+                error = "该服务有未完成或结果待确认的 GitHub 任务，请先在 GitHub 发布窗口查询。";
+                return false;
+            }
             if (_publishTasks.Any(task => task.Snapshot.Id == service.Id && !task.Finished))
             {
                 error = "已有执行或排队中的任务，可在任务菜单查看。";

@@ -34,6 +34,7 @@ public class ServiceConfig
 
     /// <summary>远程发布独立配置；旧配置未包含此字段时保留原有本机行为。</summary>
     public RemotePublishSettings Publish { get; set; } = new();
+    public GitHubPublishSettings GitHub { get; set; } = new();
 }
 
 public enum PublishKind { DotNet, StaticFiles }

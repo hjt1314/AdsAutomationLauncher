@@ -113,7 +113,8 @@ public class ServiceCopyForm : Form
             WorkingDirectory = source.WorkingDirectory, Command = source.Command,
             LocalSourceDir = publish.BuildBeforePublish ? Path.GetFullPath(localDirectory) : source.LocalSourceDir,
             ProjectPath = source.ProjectPath, SkipDefaultConfigs = source.SkipDefaultConfigs,
-            UpdateSkipPatterns = source.UpdateSkipPatterns.ToList(), Publish = publish
+            UpdateSkipPatterns = source.UpdateSkipPatterns.ToList(), Publish = publish,
+            GitHub = source.GitHub?.Copy() ?? new()
         };
     }
 
