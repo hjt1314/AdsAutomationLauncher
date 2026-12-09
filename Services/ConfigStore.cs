@@ -94,8 +94,11 @@ public static class ConfigStore
     }
 
     /// <summary>序列化为 JSON 字符串。</summary>
-    public static string Serialize(List<ServiceConfig> services) =>
-        JsonSerializer.Serialize(services, new JsonSerializerOptions { WriteIndented = true });
+    public static string Serialize(List<ServiceConfig> services)
+    {
+        ValidateStructure(services);
+        return JsonSerializer.Serialize(services, new JsonSerializerOptions { WriteIndented = true });
+    }
 
     /// <summary>把 JSON 字符串解析为服务列表；失败返回 null。</summary>
     public static List<ServiceConfig>? Deserialize(string json)
@@ -103,6 +106,7 @@ public static class ConfigStore
         try
         {
             var list = JsonSerializer.Deserialize<List<ServiceConfig>>(json);
+            if (list != null) ValidateStructure(list);
             return list;
         }
         catch
@@ -117,12 +121,37 @@ public static class ConfigStore
     /// </summary>
     public static void EnsureUniqueIds(List<ServiceConfig> services)
     {
+        ValidateStructure(services);
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var svc in services)
         {
             if (string.IsNullOrWhiteSpace(svc.Id) || !used.Add(svc.Id))
                 svc.Id = Guid.NewGuid().ToString("N");
             used.Add(svc.Id);
+        }
+    }
+
+    private static void ValidateStructure(IReadOnlyList<ServiceConfig> services)
+    {
+        if (services == null) throw new InvalidDataException("服务配置必须是列表。");
+        for (var i = 0; i < services.Count; i++)
+        {
+            var service = services[i];
+            if (service == null || service.Publish == null || service.GitHub == null ||
+                service.UpdateSkipPatterns == null || service.UpdateSkipPatterns.Any(pattern => pattern == null))
+                throw new InvalidDataException($"第 {i + 1} 项服务包含空对象或空规则，请检查配置结构。");
+            var remote = service.Publish;
+            var github = service.GitHub;
+            // 省略字段仍沿用模型默认值；显式 null 不传入界面、路径或命令处理。
+            // Id 保留兼容旧配置的自动生成行为。
+            if (new[] { service.Name, service.WorkingDirectory, service.Command, service.LocalSourceDir, service.ProjectPath,
+                remote.LocalDirectory, remote.FrontendBuildCommand, remote.FrontendOutputDirectory, remote.Host, remote.Username,
+                remote.ProtectedSecret, remote.PrivateKeyPath, remote.HostKeyFingerprint, remote.RemoteDirectory, remote.SftpParentDirectory,
+                remote.DotNetPath, remote.DllPath, remote.ProcessName, remote.Arguments, remote.HealthCheckUrl,
+                remote.InitialProcessCreatedUtc, remote.InitialExecutablePath,
+                github.AccountId, github.Repository, github.Branch, github.Workflow, github.ProjectPath, github.ProjectInput, github.OtherInputsJson
+            }.Any(value => value == null))
+                throw new InvalidDataException($"第 {i + 1} 项服务包含 null 字符串；未填写的字段请使用空字符串或省略字段。");
         }
     }
 

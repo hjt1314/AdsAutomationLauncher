@@ -1412,7 +1412,7 @@ public class MainForm : Form
             var list = ConfigStore.Deserialize(File.ReadAllText(ofd.FileName));
             if (list == null)
             {
-                MessageBox.Show(this, "文件内容无效或为空，无法导入。", "导入失败",
+                MessageBox.Show(this, "文件内容或服务配置结构无效，无法导入。", "导入失败",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
@@ -1424,9 +1424,9 @@ public class MainForm : Form
                 MessageBoxIcon.Question);
             if (confirm != DialogResult.Yes) return;
 
+            ConfigStore.Save(list);
             _services.Clear();
             _services.AddRange(list);
-            ConfigStore.Save(_services);
             RefreshGrid();
             _statusLabel.Text = $"已从 {ofd.FileName} 导入 {list.Count} 个服务";
         }

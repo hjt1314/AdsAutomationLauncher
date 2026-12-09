@@ -33,14 +33,14 @@ public sealed class RemoteResourceMonitor : IDisposable
     public async Task TickAsync(IReadOnlyList<ServiceConfig> services)
     {
         if (_stop.IsCancellationRequested || DateTimeOffset.UtcNow < _next || Interlocked.CompareExchange(ref _busy, 1, 0) != 0) return;
-        // 在 UI 线程拍快照，不让后台枚举正在编辑的配置。
-        var copied = services.Select(s => new ServiceConfig { Id = s.Id, Name = s.Name, Publish = s.Publish.Copy() }).ToArray();
         try
         {
+            // 在 UI 线程拍快照；快照异常也必须进入 finally 释放忙碌状态。
+            var copied = services.Select(s => new ServiceConfig { Id = s.Id, Name = s.Name, Publish = s.Publish.Copy() }).ToArray();
             await Task.Run(() => Collect(copied), _stop.Token);
         }
         catch (OperationCanceledException) { }
-        catch (Exception) { LastStatus = "采样或历史存储失败，请检查监控目录权限；下轮重试。"; }
+        catch (Exception) { LastStatus = "采样或历史存储失败，请检查服务配置及监控目录权限；下轮重试。"; }
         finally
         {
             _next = DateTimeOffset.UtcNow.AddMinutes(1);
