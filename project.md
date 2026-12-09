@@ -736,3 +736,13 @@
 - 验证：8 项真实创建句柄并显示窗口的隔离检查通过，覆盖重复刷新、选项缺失不擅自切换分支、空列表保留、枚举异常后恢复，以及真实仓库/分支修改联动；当前源码 Release 编译通过。测试目录沿用 LauncherAuditFixVerify-95a0858620c24e7caad54843ec206e9c，未请求真实 GitHub API。
 - 影响与恢复：仅窗口选项刷新，不改变绑定模型、校验规则或发布流程；恢复点 207ef86。固定值已被远端删除时保留原值，仍由现有配置检查和发布前校验提示错误。
 - 当前状态：第 4 项完成，独立提交并普通推送 main；接下来按用户明确同意升级 SSH.NET，作为第 5 个独立提交。
+
+### 2026-12-09 自检修复 5：SSH.NET 安全版本升级及完整交付
+- 修改前基线：8eb5820，第 4 项已独立推送 main。用户明确同意将 SSH.NET 2025.1.0 升级到 2026.0.0，并作为第 5 个独立提交；本项仅修改 AdsAutomationLauncher.csproj 的该依赖版本及追加 project.md。
+- 原因：NuGet 扫描原版本报告 GHSA-q939-rpr3-3284、GHSA-mggc-4xg6-vcxf 两项高危公告，官方标记修复版均为 2026.0.0。公告涉及 ScpClient，本项目实际使用 SshClient/SftpClient，未发现 ScpClient 调用，未宣称已经证明本项目 SFTP 路径可利用。官方资料：https://github.com/sshnet/SSH.NET/releases/tag/2026.0.0 、https://github.com/sshnet/SSH.NET/security/advisories/GHSA-q939-rpr3-3284 、https://github.com/sshnet/SSH.NET/security/advisories/GHSA-mggc-4xg6-vcxf 。
+- 验证：还原成功，Release 构建 0 警告/0 错误，无需修改现有 SSH/SFTP 调用；包含传递依赖的 NuGet 漏洞扫描当前未发现易受攻击包。升级后重新运行网页授权 48 项、GitHub 功能 51 项、资源监控 26 项，及本次配置持久化 16 项、空值/监控恢复 17 项、任务恢复 14 项、下拉刷新 8 项，共 180 项隔离检查全部通过。
+- 测试边界：使用仓外临时目录、模拟 GitHub HTTP、本机回环回调及测试窗口，不读写真实服务配置、不启动主窗体、不连接业务 SSH/SFTP、不执行真实授权或 Actions 发布。生产服务器兼容性仍需实际连接验证；漏洞扫描结论以当前源公告为准。
+- 桌面交付（2026-12-09 19:42:54 +08:00）：win-x64 自包含单文件打包成功，包含全部五项修复；C:\Users\12198\Desktop\AdsAutomationLauncher-20261209-194254.exe，大小 123161977 字节，SHA256 0DBC704637FDC999966D559511DEF626823D4DBBCFF0BE9976B38668732F937C。源包和桌面副本哈希一致，旧 EXE 保留。
+- 影响与恢复：本提交影响 SSH.NET 运行库，不改变 .NET 目标版本、业务配置、DTO、数据库或发布流程；源码恢复点 8eb5820，上一版 EXE 保留。测试与打包证据位于 LauncherAuditFixVerify-95a0858620c24e7caad54843ec206e9c 及前述各功能验证目录，不纳入 Git。
+- 总体 Diff：四项功能修复涉及 Services/ConfigStore.cs、Program.cs、Services/RemoteResourceMonitor.cs、MainForm.cs、Services/GitHubRunStore.cs、GitHubPublishForm.cs、GitHubServiceForm.cs，帮助文档同步任务恢复说明；第五项仅升级项目依赖，每次记录均追加保留。前四提交为 cebdf1f、7d6e2c1、207ef86、8eb5820。
+- 当前状态：五项实现、180 项隔离检查和统一桌面交付完成；本项独立提交并普通推送 main，随后核验远端 SHA 和工作区状态。
