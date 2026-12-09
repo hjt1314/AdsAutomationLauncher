@@ -124,6 +124,7 @@ public class MainForm : Form
         _toolbar.Items.Add(new ToolStripSeparator());
         _toolbar.Items.Add(new ToolStripButton("➕ 添加服务", null, (_, _) => AddService()));
         _toolbar.Items.Add(new ToolStripButton("✏️ 编辑服务", null, (_, _) => EditService()));
+        _toolbar.Items.Add(new ToolStripButton("复制服务", null, (_, _) => CopyService()));
         _toolbar.Items.Add(new ToolStripButton("🗑️ 删除服务", null, (_, _) => DeleteService()));
         _toolbar.Items.Add(new ToolStripSeparator());
         _toolbar.Items.Add(new ToolStripButton("🔄 刷新", null, (_, _) => RefreshGrid()));
@@ -497,6 +498,29 @@ public class MainForm : Form
             RefreshGrid();
             _statusLabel.Text = $"已保存服务：{form.Result!.Name}";
         }
+    }
+
+    private void CopyService()
+    {
+        if (_grid.CurrentRow == null) return;
+        var source = GetServiceForRow(_grid.CurrentRow.Index);
+        if (source == null || IsPublishing(source)) return;
+
+        using var form = new ServiceCopyForm(source);
+        if (form.ShowDialog(this) != DialogResult.OK || form.Result == null) return;
+        var copy = form.Result;
+        try
+        {
+            ConfigStore.Save(_services.Append(copy).ToList());
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "复制保存失败：" + ex.Message, "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+        _services.Add(copy);
+        RefreshGrid();
+        _statusLabel.Text = $"已复制服务：{copy.Name}";
     }
 
     private void DeleteService()
