@@ -29,31 +29,33 @@ public static class ConfigStore
     }
 
     /// <summary>读取配置：exe 同目录优先，其次用户目录，都没有则生成默认配置。</summary>
-    public static List<ServiceConfig> Load()
+    public static List<ServiceConfig> Load() => Load(PortableConfigPath, ConfigPath);
+
+    internal static List<ServiceConfig> Load(string portablePath, string configPath)
     {
         // 1) exe 同目录的便携配置优先（切机器时整个目录拷走即可）
-        var portable = TryRead(PortableConfigPath);
+        var portable = TryRead(portablePath);
         if (portable != null)
         {
             EnsureUniqueIds(portable);
             // 顺手同步一份到用户目录，作为主配置
-            Save(portable);
+            Save(portable, portablePath, configPath);
             return portable;
         }
 
         // 2) 用户目录主配置
-        var user = TryRead(ConfigPath);
+        var user = TryRead(configPath);
         if (user != null)
         {
             EnsureUniqueIds(user);
-            Save(user);
+            Save(user, portablePath, configPath);
             return user;
         }
 
         // 3) 首次运行：生成默认配置
         var defaults = GetDefaults();
         EnsureUniqueIds(defaults);
-        Save(defaults);
+        Save(defaults, portablePath, configPath);
         return defaults;
     }
 
@@ -62,14 +64,33 @@ public static class ConfigStore
     /// 同步更新它，保证"配置跟着 exe 走"模式下拷走整个目录永远是最新配置。
     /// 保存前保证每个服务都有唯一 Id。
     /// </summary>
-    public static void Save(List<ServiceConfig> services)
+    public static void Save(List<ServiceConfig> services) => Save(services, PortableConfigPath, ConfigPath);
+
+    internal static void Save(List<ServiceConfig> services, string portablePath, string configPath)
     {
         EnsureUniqueIds(services);
         var json = Serialize(services);
-        File.WriteAllText(ConfigPath, json);
-
-        if (File.Exists(PortableConfigPath))
-            File.WriteAllText(PortableConfigPath, json);
+        // 先检查所有原文件，不能将损坏或不可读的配置当作首次使用并覆盖。
+        var targets = (File.Exists(portablePath) ? new[] { portablePath, configPath } : new[] { configPath })
+            .Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        foreach (var path in targets) _ = TryRead(path);
+        var staged = new List<(string Path, string Pending)>();
+        foreach (var path in targets)
+        {
+            if (File.Exists(path) && File.ReadAllText(path) == json) continue;
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var pending = path + ".pending-" + Guid.NewGuid().ToString("N");
+            File.WriteAllText(pending, json, new System.Text.UTF8Encoding(false));
+            staged.Add((path, pending));
+        }
+        // 优先更新读取优先级最高的便携配置；每个文件原子替换并保留修改前备份。
+        // 写入中断时保留 pending 文件，避免为了清理而丢失可恢复的数据。
+        foreach (var (path, pending) in staged)
+        {
+            if (File.Exists(path))
+                File.Replace(pending, path, path + "." + DateTime.UtcNow.ToString("yyyyMMddHHmmssfff") + "-" + Guid.NewGuid().ToString("N") + ".bak");
+            else File.Move(pending, path);
+        }
     }
 
     /// <summary>序列化为 JSON 字符串。</summary>
@@ -82,7 +103,7 @@ public static class ConfigStore
         try
         {
             var list = JsonSerializer.Deserialize<List<ServiceConfig>>(json);
-            return list is { Count: > 0 } ? list : null;
+            return list;
         }
         catch
         {
@@ -105,19 +126,16 @@ public static class ConfigStore
         }
     }
 
-    /// <summary>尝试读取文件并解析；不存在或损坏返回 null。</summary>
+    /// <summary>仅文件不存在时返回 null；损坏或无权读取时停止，保留原文件。</summary>
     private static List<ServiceConfig>? TryRead(string path)
     {
         try
         {
-            if (File.Exists(path))
-                return Deserialize(File.ReadAllText(path));
+            return Deserialize(File.ReadAllText(path)) ?? throw new InvalidDataException(
+                $"服务配置内容无效，原文件已保留：{path}\n请检查该文件或从 services.json.*.bak 恢复后重新打开程序。");
         }
-        catch
-        {
-            // 忽略，回退
-        }
-        return null;
+        catch (FileNotFoundException) { return null; }
+        catch (DirectoryNotFoundException) { return null; }
     }
 
     /// <summary>默认配置：用户的两个服务，工作目录是占位符，需在配置页修改。</summary>
