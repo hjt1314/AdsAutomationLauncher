@@ -17,6 +17,7 @@ public sealed class GitHubServiceForm : Form
     private readonly CancellationTokenSource _cancel = new();
     private bool _busy;
     private bool _closeRequested;
+    private bool _refreshingOptions;
     public GitHubPublishSettings? Result { get; private set; }
 
     public GitHubServiceForm(GitHubPublishSettings source, GitHubAccountStore? store = null)
@@ -64,8 +65,12 @@ public sealed class GitHubServiceForm : Form
         ReloadAccounts(source.AccountId);
         _repo.Text = source.Repository; _branch.Text = source.Branch; _workflow.Text = source.Workflow;
         _project.Text = source.ProjectPath; _input.Text = source.ProjectInput; _inputs.Text = source.OtherInputsJson;
-        _repo.TextChanged += (_, _) => { _branch.Items.Clear(); _branch.Text = ""; _workflow.Items.Clear(); _workflow.Text = ""; _project.Clear(); };
-        _branch.TextChanged += (_, _) => _project.Clear();
+        _repo.TextChanged += (_, _) =>
+        {
+            if (_refreshingOptions) return;
+            _branch.Items.Clear(); _branch.Text = ""; _workflow.Items.Clear(); _workflow.Text = ""; _project.Clear();
+        };
+        _branch.TextChanged += (_, _) => { if (!_refreshingOptions) _project.Clear(); };
         FormClosing += (_, e) => { if (_busy) { _closeRequested = true; _cancel.Cancel(); e.Cancel = true; } };
         FormClosed += (_, _) => _cancel.Dispose();
     }
@@ -85,9 +90,15 @@ public sealed class GitHubServiceForm : Form
             Branch = _branch.Text.Trim(), Workflow = _workflow.Text.Trim(), ProjectPath = _project.Text.Trim(), ProjectInput = _input.Text.Trim(), OtherInputsJson = _inputs.Text.Trim() };
         result.Validate(); return result;
     }
-    private static void SetItems(ComboBox box, IEnumerable<string> values)
+    private void SetItems(ComboBox box, IEnumerable<string> values)
     {
-        var current = box.Text; box.Items.Clear(); box.Items.AddRange(values.Cast<object>().ToArray()); box.Text = current;
+        var items = values.Cast<object>().ToArray();
+        var current = box.Text;
+        var wasRefreshing = _refreshingOptions;
+        _refreshingOptions = true;
+        box.BeginUpdate();
+        try { box.Items.Clear(); box.Items.AddRange(items); box.Text = current; }
+        finally { box.EndUpdate(); _refreshingOptions = wasRefreshing; }
     }
     private async Task RunAsync(Func<GitHubApiClient, Task> action)
     {
