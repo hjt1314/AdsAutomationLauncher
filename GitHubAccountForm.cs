@@ -6,6 +6,7 @@ namespace AdsAutomationLauncher;
 public sealed class GitHubAccountForm : Form
 {
     private readonly GitHubAccountStore _store;
+    private readonly GitHubAppSettingsStore _appSettings;
     private readonly ListBox _accounts = new() { Dock = DockStyle.Fill };
     private readonly TextBox _clientId = new() { PlaceholderText = "GitHub App 的 Client ID（不是 App ID 或 Client Secret）" };
     private readonly TextBox _status = new() { Multiline = true, ReadOnly = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical };
@@ -13,16 +14,19 @@ public sealed class GitHubAccountForm : Form
     private CancellationTokenSource? _authorization;
     private bool _closeRequested;
 
-    public GitHubAccountForm(GitHubAccountStore? store = null)
+    public GitHubAccountForm(GitHubAccountStore? store = null, GitHubAppSettingsStore? appSettings = null)
     {
         _store = store ?? new();
+        _appSettings = appSettings ?? new();
         GitHubUi.Setup(this, "GitHub 授权", new Size(760, 510));
         var table = GitHubUi.Table();
-        GitHubUi.Row(table, "准备工作", new Label { AutoSize = true, Text = "创建 GitHub App，启用 Device flow；授予 Actions 读写、Contents 只读权限，\n并安装到要发布的仓库。登录时只在 github.com 输入授权码。" });
+        GitHubUi.Row(table, "准备工作", new Label { AutoSize = true, Text = "自用：首次配置自己的 GitHub App，之后点击网页授权，在浏览器同意即可。\nApp 需有 Actions 读写、Contents 只读权限，并安装到所需仓库；无需域名。" });
         GitHubUi.Row(table, "Client ID", _clientId);
         GitHubUi.Row(table, "已授权账号", _accounts, 130);
         GitHubUi.Row(table, "", _buttons);
-        var authorize = GitHubUi.Button("请求 GitHub 授权", async () => await AuthorizeAsync());
+        var authorize = GitHubUi.Button("GitHub 网页授权", async () => await AuthorizeInBrowserAsync());
+        var configure = GitHubUi.Button("首次配置 / 更换 App", () => ConfigureApp());
+        var device = GitHubUi.Button("设备码授权（备用）", async () => await AuthorizeAsync());
         var forget = GitHubUi.Button("移除本地授权", () =>
         {
             if (_accounts.SelectedItem is not GitHubAccount account) return;
@@ -31,8 +35,11 @@ public sealed class GitHubAccountForm : Form
             catch (Exception ex) { GitHubUi.Error(this, ex); }
         });
         var cancel = GitHubUi.Button("取消授权", () => _authorization?.Cancel());
-        _buttons.Controls.AddRange(new Control[] { authorize, forget });
+        _buttons.Controls.AddRange(new Control[] { authorize, configure, device, forget });
         GitHubUi.Row(table, "授权状态", _status, 140);
+        table.AutoScroll = false;
+        table.RowStyles[table.RowStyles.Count - 1].SizeType = SizeType.Percent;
+        table.RowStyles[table.RowStyles.Count - 1].Height = 100;
         var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 46, Padding = new Padding(12, 3, 12, 3) };
         bottom.Controls.Add(cancel);
         Controls.Add(table);
@@ -45,14 +52,56 @@ public sealed class GitHubAccountForm : Form
                 if (_authorization == null) _status.Text = "账号：" + account.Login + "\r\n有效期：" + (account.ExpiresAt?.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss") ?? "以 GitHub 授权状态为准") + "\r\n到期后使用原 Client ID 重新授权，可保留服务绑定。";
             }
         };
-        Shown += (_, _) => { try { Reload(); } catch (Exception ex) { GitHubUi.Error(this, ex); } };
+        Shown += (_, _) =>
+        {
+            try { Reload(); if (string.IsNullOrWhiteSpace(_clientId.Text)) _clientId.Text = _appSettings.Load().ClientId; }
+            catch (Exception ex) { GitHubUi.Error(this, ex); }
+        };
         FormClosing += (_, e) => { if (_authorization != null) { _closeRequested = true; _authorization.Cancel(); e.Cancel = true; } };
     }
-    private void Reload()
+    private void Reload(string? selectedId = null)
     {
+        selectedId ??= (_accounts.SelectedItem as GitHubAccount)?.Id;
         _accounts.Items.Clear();
         _accounts.Items.AddRange(_store.Load().Cast<object>().ToArray());
-        if (_accounts.Items.Count > 0) _accounts.SelectedIndex = 0;
+        if (_accounts.Items.Count > 0) _accounts.SelectedItem = _accounts.Items.Cast<GitHubAccount>().FirstOrDefault(a => a.Id == selectedId) ?? _accounts.Items[0];
+    }
+    private bool ConfigureApp()
+    {
+        try
+        {
+            using var form = new GitHubAppSettingsForm(_appSettings, _clientId.Text.Trim());
+            if (form.ShowDialog(this) != DialogResult.OK) return false;
+            if (form.Result == null) { _status.Text = "已清除该 App 的本机配置；已授权账号仍保留。"; return false; }
+            _clientId.Text = form.Result.ClientId;
+            _status.Text = "App 配置已加密保存。请确认 GitHub App 中的 Callback URL 为：\r\n" + form.Result.CallbackUrl + "\r\n然后点击 GitHub 网页授权。";
+            return true;
+        }
+        catch (Exception ex) { GitHubUi.Error(this, ex); return false; }
+    }
+    private async Task AuthorizeInBrowserAsync()
+    {
+        if (_authorization != null) return;
+        using var cancel = new CancellationTokenSource();
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_appSettings.Load(_clientId.Text.Trim()).ProtectedClientSecret) && !ConfigureApp()) return;
+            var settings = _appSettings.Load(_clientId.Text.Trim());
+            var secret = _appSettings.Secret(settings.ClientId);
+            _authorization = cancel;
+            _buttons.Enabled = _clientId.Enabled = _accounts.Enabled = false;
+            _status.Text = "正在打开 GitHub 网页，请登录并核对 App 后同意授权。\r\n无需输入设备码，授权后自动返回本机。\r\n等待时限 5 分钟；本机回调：" + settings.CallbackUrl;
+            using var api = new GitHubApiClient();
+            var token = await GitHubLoopbackAuthorization.AuthorizeAsync(settings, secret, api, GitHubUi.Open, cancel.Token);
+            var login = await api.LoginAsync(token.AccessToken, cancel.Token);
+            cancel.Token.ThrowIfCancellationRequested();
+            var saved = _store.Save(login, settings.ClientId, token.AccessToken, token.ExpiresIn.HasValue ? DateTimeOffset.UtcNow.AddSeconds(token.ExpiresIn.Value) : null);
+            Reload(saved.Id);
+            _status.Text = $"网页授权完成：{saved.Login}\r\n令牌已按当前 Windows 用户加密，本机回调已关闭。\r\n原 Client ID 下的服务绑定可继续使用；授权过期后再次点击网页授权。";
+        }
+        catch (OperationCanceledException) { _status.Text = "授权已取消或请求超时，本机回调已关闭。"; }
+        catch (Exception ex) { _status.Text = "网页授权未完成，本机回调已关闭。"; GitHubUi.Error(this, ex); }
+        finally { _authorization = null; _buttons.Enabled = _clientId.Enabled = _accounts.Enabled = true; if (_closeRequested) Close(); }
     }
     private async Task AuthorizeAsync()
     {
@@ -70,7 +119,7 @@ public sealed class GitHubAccountForm : Form
             var token = await api.WaitAuthorizationAsync(clientId, code, cancel.Token);
             var login = await api.LoginAsync(token.AccessToken, cancel.Token);
             var saved = _store.Save(login, clientId, token.AccessToken, token.ExpiresIn.HasValue ? DateTimeOffset.UtcNow.AddSeconds(token.ExpiresIn.Value) : null);
-            Reload();
+            Reload(saved.Id);
             _status.Text = $"已授权：{saved.Login}\r\n凭据已按当前 Windows 用户加密。可在服务配置中选择此账号。\r\n授权过期后需重新授权；本机不保存刷新令牌。";
         }
         catch (OperationCanceledException) { _status.Text = "授权已取消或请求超时，可重新发起。"; }

@@ -689,3 +689,18 @@
 - 当前状态：本地实现、隔离验证、说明文档及桌面交付完成；修改尚未提交或推送，HEAD/main 仍为 ef63ba3。授权凭据不随服务导出；工作流负责实际构建与部署，未自动创建或执行工作流。
 - 桌面交付：C:\Users\12198\Desktop\AdsAutomationLauncher-20261209-141715.exe；SHA256：49F27E581576EFB33CD240D09AF0BFFBC0CF1F5300B4F13AE766C119E3A39B6A；大小 122891128 字节，源包与桌面副本一致。
 - 提交交付（2026-12-09）：用户明确要求推送到 main。提交前 fetch 核验本地 HEAD 与 origin/main 均为 ef63ba3，无远端新增提交；本次范围限定上述 14 文件，沿用已完成的构建、51 项隔离检查及 UI 复核结果。采用普通提交和推送，不改写历史；推送后核验本地与远端提交一致。测试目录、凭据、运行配置及桌面 EXE 不纳入源码提交。
+
+### 2026-12-09 自用 GitHub 本机网页授权
+- 用户已确认网页同意后自动完成授权，并说明没有域名、仅自己使用。沿用已确认的授权改造，采用启动器内的本机回调，不新增公网后端项目，不修改 .csproj 或依赖。
+- 修改前基线：main / 9cd963cb613272ab319694edb8d84665cb9b21c4，工作区干净；补记上一版 GitHub 功能已推送并核验 main。昨日检查沿用本日记录，无未记录改动。
+- 文件：GitHubAccountForm.cs 增加网页授权及 App 配置入口，保留设备码备用；Services/GitHubApiClient.cs 增加授权码兑换；新增 GitHubAppSettingsForm.cs、Services/GitHubAppSettingsStore.cs、Services/GitHubLoopbackAuthorization.cs；更新 README.md、帮助文档.md；project.md 仅追加。
+- 实现：自有 App 的 Client ID/Client Secret 首次在本机设置，按 Client ID 隔离保存，Secret 使用当前 Windows 用户 DPAPI 加密；沿用已有账号 ID 与服务绑定。本机只在授权期间监听 127.0.0.1 固定可配置端口，默认回调 http://127.0.0.1:43821/github/callback；使用随机 state 与 PKCE，限制回调路径/Host/方法/长度，取消、失败和超时后关闭监听。浏览器不显示令牌或授权码。
+- 影响：仅 GitHub 授权入口和专用 App 配置，不改变服务发布工作流、SFTP、CPU/GPU 或数据库逻辑；不把 App 密钥写入源码、服务导出或 EXE，不修改防火墙、系统环境或 GitHub App 实际设置。
+- 当前状态：实现完成待构建和隔离 HTTP/回调/UI 验证；真实 App Client ID/Secret 尚未配置，不执行实际授权、Actions 发布或业务服务器操作。恢复依据为上述提交，新模块在基线中不存在。
+- 验证完成（2026-12-09 15:27 +08:00）：Release 构建 0 警告、0 错误；48 项隔离检查通过，覆盖 App 密钥 DPAPI/同 ID 保留/不同 ID 隔离/端口校验/清除范围/损坏配置保留、旧账号引用复用、真实本机 TCP 回调收发、随机 state 和 PKCE 对应、错误 state/重复参数/路径/Host/方法拒绝、8 KiB 请求上限、响应不回显授权码、单次 HTTPS 兑换、拒绝授权、等待或半开连接时取消、端口占用、浏览器启动失败、监听释放和可读 OAuth 错误。
+- UI：授权窗口和首次配置窗口的默认/最小尺寸截图已核对；修正状态区随窗口剩余空间布局后，5 项 UI/配置检查再次通过。App 密钥不会回填为明文；取消设置窗口保留旧配置；文件 UTF-8、帮助锚点及 git diff --check 通过。
+- 测试边界和证据：仅在回环地址使用隔离测试数据、模拟 GitHub HTTP；未调用真实 GitHub 授权或 Actions，没有实际 App 密钥，不连接业务服务器，也未启动主窗体的巡检。测试源码、配置、截图及 publish 产物保留于 C:\Users\12198\AppData\Local\Temp\LauncherWebAuthVerify-5dea7f485c434d6492c0b6786d0d0155。五分钟等待上限由代码设置；取消路径已实测，没有运行五分钟空等待测试。
+- Diff 与影响：8 文件，2 个现有授权代码文件局部修改，新增 3 个 App 配置/窗口/本机回调模块，更新 3 份文档；服务模型、工作流触发、SFTP、项目文件和依赖未改动。实际配置需由用户在程序中填写并在 GitHub 登记同一回调地址，真实授权仍待该配置后联调。
+- 当前状态：本地实现、构建、48 项隔离检查及 UI 复核完成，win-x64 自包含单文件已交付；尚未提交或推送，本地 HEAD/main 仍为 9cd963c。旧 EXE 保留，无 App 密钥或测试数据进入源码。
+- 桌面交付：C:\Users\12198\Desktop\AdsAutomationLauncher-20261209-152714.exe；SHA256：88A6C801782FA75A9FEF8ECBFF9799C62415BEC8CE0D3F53C95CD4D7AB716BDC；大小 122915704 字节，源包与桌面副本一致。
+- 提交交付（2026-12-09）：用户要求“推送到 mian”，按既有目标 main 执行。提交前 fetch 核验 HEAD 与 origin/main 均为 9cd963c，无远端新增提交；提交范围为上述 8 个文件，沿用已完成的构建、48 项隔离检查和 UI 复核结果。普通提交与推送，不改写历史；随后查询远端提交并核验工作区。测试数据、运行配置、密钥和桌面 EXE 不纳入提交。

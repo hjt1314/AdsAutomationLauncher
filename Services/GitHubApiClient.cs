@@ -64,6 +64,25 @@ public sealed class GitHubApiClient : IDisposable
         return new(json.GetProperty("device_code").GetString()!, json.GetProperty("user_code").GetString()!,
             json.GetProperty("expires_in").GetInt32(), json.TryGetProperty("interval", out var interval) ? Math.Max(1, interval.GetInt32()) : 5);
     }
+    public async Task<GitHubToken> ExchangeAuthorizationCodeAsync(string clientId, string secret, string code, string callback, string verifier, CancellationToken cancel)
+    {
+        var json = await OAuthAsync("login/oauth/access_token", new()
+        {
+            ["client_id"] = clientId, ["client_secret"] = secret, ["code"] = code,
+            ["redirect_uri"] = callback, ["code_verifier"] = verifier
+        }, cancel);
+        if (json.TryGetProperty("error", out var error))
+            throw new InvalidOperationException(error.GetString() switch
+            {
+                "incorrect_client_credentials" => "GitHub App 的 Client ID 或 Client Secret 不正确，请检查本机 App 配置。",
+                "redirect_uri_mismatch" => "回调地址不匹配，请将本机显示的 Callback URL 原样填写到 GitHub App 设置中。",
+                "bad_verification_code" => "本次授权码已失效或已使用，请重新点击网页授权。",
+                _ => "GitHub 未能完成网页授权，请核对 App 配置后重新发起。"
+            });
+        if (!json.TryGetProperty("access_token", out var token) || string.IsNullOrWhiteSpace(token.GetString()))
+            throw new InvalidOperationException("GitHub 未返回有效授权令牌，请重新发起授权。");
+        return new(token.GetString()!, json.TryGetProperty("expires_in", out var lifetime) ? lifetime.GetInt32() : null);
+    }
     public async Task<GitHubToken> WaitAuthorizationAsync(string clientId, GitHubDeviceCode code, CancellationToken cancel)
     {
         var expires = DateTimeOffset.UtcNow.AddSeconds(code.ExpiresIn);

@@ -13,7 +13,7 @@ AdsAutomationLauncher 是一个基于 **.NET 10 / Windows Forms** 的 Windows �
 | 服务与连接管理 | 添加、编辑、导入和导出服务配置，管理 SFTP 连接，按服务器连接分组查看服务。 |
 | 服务复制 | 从现有服务创建副本，只需设置新名称、本地发布目录和服务器发布目录，其余发布设置继承。 |
 | 远程发布 | 打包本地文件，通过 SFTP 上传，并通过 SSH 执行校验、备份与更新；支持 .NET 后端和前端静态文件。 |
-| GitHub Actions 发布 | 设备码授权 GitHub App，为每个服务绑定仓库、固定分支、工作流及项目路径；触发发布，查询实际提交版本和运行结果，打开 GitHub 日志。 |
+| GitHub Actions 发布 | 自用 GitHub App 网页授权，本机接收回调，无需域名；保留设备码备用。每个服务独立绑定仓库、固定分支、工作流及项目路径，触发发布并查看状态、提交版本和日志。 |
 | 批量任务 | 勾选多个服务执行发布，查看任务进度和结果。 |
 | 远程进程管理 | 查看服务器运行状态，重启或停止目标 .NET 服务进程，支持按服务名称命名发布后的进程。 |
 | 运行日志 | 查看远程程序运行日志，辅助定位启动和运行问题。 |
@@ -30,7 +30,7 @@ AdsAutomationLauncher 是一个基于 **.NET 10 / Windows Forms** 的 Windows �
 - **远程服务器**：当前发布和运维流程面向 Windows，通过 SSH/SFTP 连接，并使用 Windows PowerShell 执行相关操作。
 - **连接条件**：服务器需提供 SSH/SFTP 服务，账号需具备对应目录和操作权限；首次连接时核对主机指纹。
 - **应用运行条件**：目标服务器需满足被发布应用自身的运行要求，例如非自包含 .NET 应用需要相应运行时。
-- **GitHub 发布**：需自行创建并安装 GitHub App，启用 Device flow，提供 Client ID；仓库需有支持 `workflow_dispatch` 的发布工作流。服务器连接和部署由工作流配置，详见 [GitHub 配置步骤](帮助文档.md#github)。
+- **GitHub 发布**：需自行创建并安装 GitHub App。自用网页授权首次设置 Client ID/Client Secret，并登记本机 Callback URL，之后在浏览器同意即可；设备码备用方式需启用 Device flow。仓库需有支持 `workflow_dispatch` 的工作流，详见 [GitHub 配置步骤](帮助文档.md#github)。
 
 SSH 自检目前限定于代码中预设的服务器身份，并非自动适用于所有服务器。启动器运行时默认启用，可在“检测诊断”中暂停或恢复；退出启动器后停止。具体行为和验证边界见 [SSH 自检交付说明](deliveries/20261109-ssh-selfcheck/README.md)。
 
@@ -67,6 +67,7 @@ dotnet run --project AdsAutomationLauncher.csproj
 - 如果程序目录存在 `services.json`，启动时优先读取该便携配置；保存时同步维护用户目录配置与已存在的便携配置。
 - 连接密码和私钥口令使用 Windows 当前用户的 DPAPI 加密，跨机器或跨 Windows 用户迁移后可能需要重新填写。
 - GitHub 授权及运行记录独立保存在 `%LOCALAPPDATA%\AdsAutomationLauncher\GitHub`，令牌按当前 Windows 用户加密；导出服务配置只包含账号引用和发布绑定，迁移后需重新授权。其他工作流输入会明文保存，请勿填写密钥。
+- 自用 GitHub App 设置保存在同目录 `app-auth.json`，Client Secret 单独加密，不随服务导出或打包进 EXE；更换电脑或 Windows 用户后需重新配置。
 - 仓库忽略运行配置、密钥和本地日志；使用发布包时需自行配置服务与连接。
 
 ## 项目结构
