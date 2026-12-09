@@ -134,6 +134,7 @@ public class MainForm : Form
         _toolbar.Items.Add(new ToolStripButton("资源监控", null, (_, _) => ShowResourceMonitor()));
         _toolbar.Items.Add(new ToolStripButton("GitHub 授权", null, (_, _) => ShowGitHubAccounts()));
         _toolbar.Items.Add(new ToolStripButton("GitHub 发布", null, (_, _) => ShowGitHubPublish()));
+        _toolbar.Items.Add(new ToolStripButton("GitHub 任务", null, (_, _) => ShowGitHubTasks()));
         _toolbar.Items.Add(new ToolStripButton("📂 打开配置目录", null, (_, _) => OpenConfigDir()));
         _toolbar.Items.Add(new ToolStripSeparator());
         _toolbar.Items.Add(new ToolStripButton("📤 导出配置", null, (_, _) => ExportConfig()));
@@ -307,6 +308,24 @@ public class MainForm : Form
             form.ShowDialog(this);
         }
         catch (Exception ex) { GitHubUi.Error(this, ex); }
+    }
+
+    private void ShowGitHubTasks()
+    {
+        try { using var form = new GitHubPublishForm(null); form.ShowDialog(this); }
+        catch (Exception ex) { GitHubUi.Error(this, ex); }
+    }
+
+    private bool HasBlockingGitHubTasks(string? serviceId = null)
+    {
+        try
+        {
+            if (!new GitHubRunStore().HasPending(serviceId)) return false;
+            MessageBox.Show(this, "存在未结束或结果待确认的 GitHub 任务，请先在“GitHub 任务”中查询或核查后，再删除服务或导入配置。",
+                "GitHub 任务待处理", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (Exception ex) { GitHubUi.Error(this, ex); }
+        return true;
     }
 
     private void ShowResourceMonitor()
@@ -565,6 +584,7 @@ public class MainForm : Form
         if (svc == null) return;
 
         if (IsPublishing(svc)) return;
+        if (HasBlockingGitHubTasks(svc.Id)) return;
 
         var confirm = MessageBox.Show(
             this,
@@ -574,6 +594,7 @@ public class MainForm : Form
             MessageBoxIcon.Warning);
         if (confirm != DialogResult.Yes) return;
 
+        if (HasBlockingGitHubTasks(svc.Id)) return;
         _services.Remove(svc);
         ConfigStore.Save(_services);
         RefreshGrid();
@@ -1392,6 +1413,7 @@ public class MainForm : Form
     /// <summary>从 JSON 文件导入配置（替换当前配置）。</summary>
     private void ImportConfig()
     {
+        if (HasBlockingGitHubTasks()) return;
         if (_publishTasks.Any(task => !task.Finished))
         {
             MessageBox.Show(this, "仍有任务执行或排队，请全部结束后再导入配置。", "任务进行中", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -1424,6 +1446,7 @@ public class MainForm : Form
                 MessageBoxIcon.Question);
             if (confirm != DialogResult.Yes) return;
 
+            if (HasBlockingGitHubTasks()) return;
             ConfigStore.Save(list);
             _services.Clear();
             _services.AddRange(list);

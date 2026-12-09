@@ -6,7 +6,7 @@ public sealed record GitHubRunRecord(string Id, string ServiceId, string Service
     DateTimeOffset SentAt, string State, long? RunId = null, string Conclusion = "", string HeadSha = "")
 {
     public bool Pending => State is not ("completed" or "rejected" or "acknowledged");
-    public override string ToString() => $"{SentAt.LocalDateTime:MM-dd HH:mm:ss} · {Binding.Branch} · {State} · {Conclusion}";
+    public override string ToString() => $"{SentAt.LocalDateTime:MM-dd HH:mm:ss} · {ServiceName} · {Binding.Branch} · {State} · {Conclusion}";
 }
 
 public sealed class GitHubRunStore
@@ -14,6 +14,10 @@ public sealed class GitHubRunStore
     private readonly GitHubLocalFiles _files;
     public GitHubRunStore(string? root = null) { _files = new(root); }
     public List<GitHubRunRecord> Load() => _files.Read<List<GitHubRunRecord>>("runs.json") ?? new();
+    public bool HasPending(string? serviceId = null) => Load().Any(r => r.Pending && (serviceId == null || r.ServiceId == serviceId));
+    public List<GitHubRunRecord> History(string? serviceId = null, GitHubPublishSettings? binding = null) => Load()
+        .Where(r => serviceId == null || r.ServiceId == serviceId || binding != null && SameTarget(r.Binding, binding))
+        .OrderByDescending(r => r.SentAt).ToList();
     public static bool SameTarget(GitHubPublishSettings a, GitHubPublishSettings b) => a.Repository.Equals(b.Repository, StringComparison.OrdinalIgnoreCase) &&
         a.Branch == b.Branch && a.Workflow == b.Workflow && a.ProjectPath == b.ProjectPath;
     public GitHubRunRecord Begin(string serviceId, string serviceName, GitHubPublishSettings binding)
